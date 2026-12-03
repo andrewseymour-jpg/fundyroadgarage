@@ -1,0 +1,424 @@
+window.FRG = window.FRG || {};
+
+/**
+ * FRG.Jobs: work orders. The board on the garage desk, the job in bay 1, and the six steps of every job:
+ *   1 Complaint  2 Think (what could cause it)  3 Test (with shop tools; each costs shop time)
+ *   4 Diagnose + Repair (a short minigame)  5 Write-up (3C sentence builder)  6 Customer question
+ * Each step records evidence for its outcome (FRG.Grades). Mistakes cost a little time, never progress.
+ *
+ * Help by level: Helper and Level 1 see the mentor's tip at every step; from Level 2 the tip is behind the
+ * Hint button. Using Hint marks that step as hinted (75% credit).
+ *
+ *   current()          the job in bay 1 (merged with its template), or null
+ *   openBoard()        the work order board
+ *   work()             open the job in bay 1 at the step it's on
+ *   refill()           top up the board (each morning); the job balancer favours the weakest outcomes
+ *   orderGame(el, steps, onDone), questionGame(el, q, onDone)   minigames, reused by the bike rebuild
+ */
+FRG.Jobs = (function () {
+  const G = () => FRG.Game, st = () => FRG.Game.state, D = FRG.JobData;
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const $ = (id) => document.getElementById(id);
+  const MENTOR = "Mr. Ainsley";
+  const STEPS = ["complaint", "think", "test", "diagnose", "repair", "writeup", "question"];
+  const STEP_NAMES = ["Complaint", "Think", "Test", "Diagnose", "Repair", "Write-up", "Question"];
+  // which Think option matches each cause
+  const THINK_FOR = { plug: "spark", fuel: "fuel", pads: "pads", drained: "battery", corroded: "cables" };
+
+  function jobsState() {
+    const s = st();
+    if (!s.jobs) s.jobs = { board: [], active: null, seq: 0, done: 0 };
+    return s.jobs;
+  }
+  // a small seeded random so a job's details are stable once made
+  const rnd = (n) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
+  const pick = (arr, n) => arr[Math.floor(rnd(n) * arr.length) % arr.length];
+  function shuffled(arr, seed) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(seed + i) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  /* ------------------------------------------------------------------ the board */
+  function makeOrder(tplId, variantId) {
+    const J = jobsState();
+    const n = ++J.seq + st().dayCount * 31;
+    const t = D.get(tplId);
+    const v = variantId ? t.variants.find((x) => x.id === variantId) : pick(t.variants, n);
+    return { id: "WO" + (100 + J.seq), tpl: t.id, variant: v.id, customer: pick(t.customers, n + 3), sprite: t.sprites ? pick(t.sprites, n + 5) : null, step: "complaint", think: [], tests: [], hints: {}, tries: {}, day: st().dayCount };
+  }
+  // the job balancer: templates whose outcomes have the least evidence come up most
+  function chooseTemplate(exclude) {
+    const s = st();
+    const ev = s.evidence || {};
+    let best = null, bestScore = -1e9;
+    D.TEMPLATES.forEach((t, i) => {
+      if (exclude.includes(t.id)) return;
+      const tags = Object.values(t.tags).concat(t.variants.map((v) => v.question.outcome));
+      const n = tags.reduce((a, o) => a + (ev[o] ? ev[o].n : 0), 0) / tags.length;
+      const avg = tags.reduce((a, o) => a + (ev[o] ? ev[o].avg : 0), 0) / tags.length;
+      const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5;
+      if (score > bestScore) { bestScore = score; best = t; }
+    });
+    return best || D.TEMPLATES[0];
+  }
+  function refill() {
+    const J = jobsState(), s = st();
+    const max = s.level === 0 ? 1 : 2;
+    if (J.done === 0 && !J.active && !J.board.length) { J.board.push(makeOrder("mowerNoStart", "A")); return; }
+    while (J.board.length < max) {
+      const t = chooseTemplate(J.board.map((o) => o.tpl).concat(J.active ? [J.active.tpl] : []));
+      J.board.push(makeOrder(t.id));
+    }
+  }
+  function full(o) {
+    if (!o) return null;
+    const t = D.get(o.tpl), v = t.variants.find((x) => x.id === o.variant);
+    return Object.assign({}, o, { t, v, title: t.title, machine: t.machine, cust: D.CUSTOMERS[o.customer] });
+  }
+  const current = () => full(jobsState().active);
+
+  function openBoard() {
+    refill();
+    const J = jobsState();
+    const rows = J.board.map((o, i) => { const f = full(o); return `
+      <div class="wo-card">
+        <div><b>${esc(f.title)}</b><div class="item-meta">${esc(f.cust.name)}, ${esc(f.cust.who)} &middot; pays $${f.t.pay}</div>
+        <div class="wo-quote">"${esc(f.t.complaint(f.v))}"</div></div>
+        <button class="btn btn-primary btn-sm" data-take="${i}" ${J.active ? "disabled" : ""}>Take this job</button>
+      </div>`; }).join("");
+    const act = current();
+    G().openModal("Work orders", `
+      ${act ? `<p class="wo-active">In bay 1: <b>${esc(act.title)}</b> for ${esc(act.cust.name)}. Finish it before taking another.</p>` : ""}
+      ${rows || `<p>No new work orders. More come in each morning.</p>`}
+      <p class="item-meta">Jobs finished: ${J.done}</p>
+      <div class="dialog-actions">${act ? `<button class="btn btn-primary" id="wo-go">Work on the job in bay 1</button>` : ""}<button class="btn" id="wo-close">Close</button></div>`);
+    document.querySelectorAll("[data-take]").forEach((b) => (b.onclick = () => {
+      const o = J.board.splice(Number(b.dataset.take), 1)[0];
+      J.active = o;
+      if (FRG.World.map().id === "garage") FRG.World.refresh();
+      G().toast(`${full(o).cust.name}'s ${o.tpl === "mowerNoStart" ? "mower" : "car"} is in bay 1.`, "good");
+      G().closeModal();
+      G().objectiveChanged();
+    }));
+    $("wo-close").onclick = G().closeModal;
+    if ($("wo-go")) $("wo-go").onclick = work;
+  }
+
+  /* ------------------------------------------------------------------ the work order screen */
+  let o = null;   // the full job being worked on
+  const tipShown = () => st().level <= 1;
+  function rec(outcome, score, weight, step) { FRG.Grades.record(outcome, score, weight, { hinted: !!o.hints[step], job: o.tpl, step }); }
+
+  function frame(body, step, opts) {
+    opts = opts || {};
+    const i = STEPS.indexOf(step);
+    const stepper = STEP_NAMES.map((n, k) => `<span class="${k < i ? "done" : k === i ? "now" : ""}">${k + 1}. ${n}</span>`).join("");
+    const tip = opts.tip ? (tipShown() || o.hints[step]
+      ? `<div class="mentor"><b>${MENTOR}:</b> ${esc(opts.tip)}</div>`
+      : `<div class="mentor-hint"><button class="btn btn-sm" id="wo-hint">Ask ${MENTOR} for a hint</button></div>`) : "";
+    G().openModal(`${o.id}: ${o.title}`, `
+      <div class="wo">
+        <div class="wo-steps">${stepper}</div>
+        <div class="wo-main">
+          <div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas><div class="item-meta" id="bp-cap"></div></div>
+          <div class="wo-side">${body}</div>
+        </div>
+        ${tip}
+      </div>`, { wide: true });
+    if ($("wo-hint")) $("wo-hint").onclick = () => { o.hints[step] = true; jobsState().active.hints[step] = true; if (opts.onHint) opts.onHint(); show(); };
+    picture(opts.picture || o.t.picture);
+  }
+  function picture(key, extra, cap) { const cv = $("bp"); if (cv) FRG.Blueprint.draw(cv, key, extra); if ($("bp-cap")) $("bp-cap").textContent = cap || ""; }
+  function save() { Object.assign(jobsState().active, { step: o.step, think: o.think, tests: o.tests, hints: o.hints, tries: o.tries, diag: o.diag, repaired: o.repaired }); }
+  function go(step) { o.step = step; save(); show(); }
+
+  function work() {
+    const a = current();
+    if (!a) { G().toast("There's no job in bay 1. Check the work orders on the desk."); return; }
+    o = a;
+    show();
+  }
+  function show() {
+    switch (o.step) {
+      case "complaint": return stepComplaint();
+      case "think": return stepThink();
+      case "test": return stepTest();
+      case "diagnose": return stepDiagnose();
+      case "repair": return stepRepair();
+      case "writeup": return stepWriteup();
+      case "question": return stepQuestion();
+    }
+  }
+
+  function stepComplaint() {
+    frame(`
+      <p class="wo-who"><b>${esc(o.cust.name)}</b>, ${esc(o.cust.who)}</p>
+      <p class="wo-quote big">"${esc(o.t.complaint(o.v))}"</p>
+      <p class="item-meta">This is the <b>concern</b>: the problem in the customer's own words.</p>
+      <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Start the job</button></div>`, "complaint");
+    $("s-next").onclick = () => go("think");
+  }
+
+  function stepThink() {
+    const T = o.t.think;
+    const sel = new Set(o.think);
+    frame(`
+      <p><b>What could cause this?</b> Pick up to 3.</p>
+      <div class="chips">${T.options.map((x) => `<button class="chip ${sel.has(x.id) ? "on" : ""} ${o.hints.think && x.likely === true ? "hinted" : ""}" data-c="${x.id}">${esc(x.label)}</button>`).join("")}</div>
+      <p class="wo-feedback" id="s-fb"></p>
+      <div class="dialog-actions"><button class="btn btn-primary" id="s-next" ${sel.size ? "" : "disabled"}>Done</button></div>`, "think", { tip: T.tip });
+    document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.c;
+      if (sel.has(id)) sel.delete(id); else if (sel.size < 3) sel.add(id);
+      o.think = [...sel]; save(); stepThink();
+    }));
+    $("s-next").onclick = () => {
+      const want = THINK_FOR[o.v.cause];
+      const unlikely = o.think.filter((id) => (T.options.find((x) => x.id === id) || {}).likely === false).length;
+      const score = Math.max(0, Math.min(1, (o.think.includes(want) ? 1 : 0.4) - 0.3 * unlikely));
+      rec(o.t.tags.think, score, 1, "think");
+      const bad = o.think.filter((id) => (T.options.find((x) => x.id === id) || {}).likely === false).map((id) => T.options.find((x) => x.id === id).label);
+      G().toast(score >= 0.99 ? "Good thinking." : bad.length ? `${bad.join(" and ")} probably isn't it. ${T.tip}` : "Keep those in mind while you test.", score >= 0.99 ? "good" : "");
+      go("test");
+    };
+  }
+
+  function stepTest() {
+    const tests = o.t.tests;
+    const done = new Set(o.tests);
+    const log = o.tests.map((id) => { const t = tests.find((x) => x.id === id); return `<li><b>${esc(t.label)}:</b> ${esc(t.result(o.v))}</li>`; }).join("");
+    const lastPic = [...o.tests].reverse().map((id) => tests.find((x) => x.id === id)).find((t) => t && t.picture);
+    frame(`
+      <p><b>Run tests.</b> Each one takes shop time.</p>
+      <div class="test-list">${tests.map((t) => `<button class="test-btn ${done.has(t.id) ? "done" : ""} ${o.hints.test && t.finds && t.finds.includes(o.v.cause) ? "hinted" : ""}" data-t="${t.id}" ${done.has(t.id) ? "disabled" : ""}><span>${esc(t.label)}</span><span class="mins">${t.min} min</span></button>`).join("")}</div>
+      <ul class="test-log">${log || `<li class="item-meta">No tests yet.</li>`}</ul>
+      <div class="dialog-actions"><button class="btn btn-primary" id="s-next" ${o.tests.length ? "" : "disabled"}>I know what's wrong</button></div>`, "test",
+      { tip: o.t.testTip, picture: lastPic ? lastPic.picture(o.v) : o.t.picture });
+    document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
+      const t = tests.find((x) => x.id === b.dataset.t);
+      const finish = () => { G().addMinutes(t.min); o.tests.push(t.id); save(); stepTest(); };
+      if (t.meter) meterGame(t, finish); else finish();
+    }));
+    $("s-next").onclick = () => go("diagnose");
+  }
+
+  function testScore() {
+    const tests = o.t.tests;
+    const found = o.tests.some((id) => { const t = tests.find((x) => x.id === id); return t.finds && t.finds.includes(o.v.cause); });
+    if (!found) return { score: 0.2, guessed: true };
+    let s = 1;
+    o.tests.forEach((id) => { const t = tests.find((x) => x.id === id); if (t.finds && t.finds.includes(o.v.cause)) return; s -= t.min >= 15 ? 0.3 : 0.1; });
+    return { score: Math.max(0.4, s), guessed: false };
+  }
+
+  function stepDiagnose() {
+    const opts = o.t.diagnose.options;
+    const removed = o.hints.diagnose ? opts.filter((x) => x.id !== o.v.cause).slice(0, 2).map((x) => x.id) : [];
+    frame(`
+      <p><b>What's wrong?</b></p>
+      <div class="pick-list">${opts.map((x) => `<button class="pick" data-d="${x.id}" ${removed.includes(x.id) ? "disabled" : ""}>${esc(x.label)}</button>`).join("")}</div>
+      <ul class="test-log">${o.tests.map((id) => { const t = o.t.tests.find((x) => x.id === id); return `<li><b>${esc(t.label)}:</b> ${esc(t.result(o.v))}</li>`; }).join("")}</ul>
+      <p class="wo-feedback" id="s-fb"></p>`, "diagnose", { tip: "Read your test results. Which one showed something wrong?" });
+    document.querySelectorAll("[data-d]").forEach((b) => (b.onclick = () => {
+      const right = b.dataset.d === o.v.cause;
+      o.tries.diagnose = (o.tries.diagnose || 0) + 1;
+      if (!right) {
+        b.disabled = true; b.classList.add("wrong");
+        $("s-fb").textContent = "Your test results don't show that. Look again at what each test found.";
+        G().addMinutes(5); save();
+        return;
+      }
+      const ts = testScore();
+      rec(o.t.tags.test, ts.score, 1, "test");
+      rec(o.t.tags.diag, o.tries.diagnose === 1 ? 1 : 0.4, 1, "diagnose");
+      jobsState().active.guessed = ts.guessed;
+      if (ts.guessed) G().toast("You found it, but none of your tests showed it. Test before you fix, or customers pay for guesses.", "bad");
+      go("repair");
+    }));
+  }
+
+  function stepRepair() {
+    const part = o.v.part;
+    const R = o.v.repair || o.t.variants[0].repair;
+    const inv = st().inv || (st().inv = {});
+    if (part && !inv[part]) {
+      frame(`
+        <p><b>${esc(R.title)}</b></p>
+        <p>You need a part: <b>${esc(D.PARTS[part].name)}</b>.</p>
+        <p>Get one at Bayside Parts &amp; Supply on Main Street. They'll put it on the garage's account.</p>
+        <div class="dialog-actions"><button class="btn btn-primary" id="s-close">OK</button></div>`, "repair");
+      $("s-close").onclick = G().closeModal;
+      G().objectiveChanged();
+      return;
+    }
+    const done = (score) => {
+      if (part) { inv[part] -= 1; if (!inv[part]) delete inv[part]; }
+      rec(o.t.tags.repair, score, 0.5, "repair");
+      G().addMinutes(20);
+      G().useEnergy(4);
+      go("writeup");
+    };
+    frame(`<p><b>${esc(R.title)}</b></p><div id="mini"></div>`, "repair", { tip: R.tip, picture: R.type === "gap" ? "gap" : o.t.picture });
+    if (R.type === "gap") gapGame($("mini"), R, done);
+    else orderGame($("mini"), R.steps, done, o.id.length * 7 + jobsState().seq);
+  }
+
+  function stepWriteup() {
+    const W = D.WRITEUP, ans = o.v.writeup;
+    const sel = (id, list, hintVal) => `<select id="${id}"><option value="">choose...</option>${list.map((x) => `<option ${o.hints.writeup && x === hintVal ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+    frame(`
+      <p><b>Write it up</b> on the work order: the 3 Cs.</p>
+      <div class="threec">
+        <div><span class="c">Concern</span> ${esc(o.t.complaint(o.v))}</div>
+        <div><span class="c">Cause</span> The ${sel("w-part", W.part, ans.part)} was ${sel("w-cond", W.cond, ans.cond)}.</div>
+        <div><span class="c">Correction</span> I ${sel("w-act", W.action, ans.action)}.</div>
+      </div>
+      <p class="wo-feedback" id="s-fb"></p>
+      <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Sign the work order</button></div>`, "writeup",
+      { tip: "Write what was wrong (the cause) and what you did about it (the correction). Keep it short." });
+    $("s-next").onclick = () => {
+      const p = $("w-part").value, c = $("w-cond").value, a = $("w-act").value;
+      if (!p || !c || !a) { $("s-fb").textContent = "Fill in all three blanks."; return; }
+      const cause = p === ans.part && c === ans.cond ? 1 : p === ans.part || c === ans.cond ? 0.5 : 0;
+      const corr = a === ans.action ? 1 : 0;
+      rec(o.t.tags.writeup, cause, 1, "writeup");
+      rec(o.t.tags.writeup, corr, 1, "writeup");
+      jobsState().active.writeup = `The ${p} was ${c}. I ${a}.`;
+      if (cause + corr < 2) G().toast(`The work order should say: the ${ans.part} was ${ans.cond}, and I ${ans.action}.`);
+      go("question");
+    };
+  }
+
+  function stepQuestion() {
+    const Q = o.v.question;
+    frame(`<p><b>${esc(o.cust.name)} asks:</b></p><div id="mini"></div>`, "question", { tip: "Explain it in plain words. Think about what you saw in this job." });
+    questionGame($("mini"), Q, (right) => {
+      rec(Q.outcome, right ? 1 : 0, 1, "question");
+      finish();
+    }, !!o.hints.question, jobsState().seq);
+  }
+
+  function finish() {
+    const s = st(), J = jobsState(), a = J.active;
+    const partCost = o.v.part ? D.PARTS[o.v.part].cost : 0;
+    const billed = Math.round(partCost * 1.3);
+    let pay = o.t.pay + billed;
+    if (a.guessed) pay = Math.round(pay * 0.8);
+    s.cash += pay;
+    let paid = 0;
+    if (s.owed > 0) { paid = Math.min(s.owed, s.cash); s.cash -= paid; s.owed -= paid; }
+    J.done += 1; J.active = null;
+    s.levelJobs = (s.levelJobs || 0) + 1;
+    s.log = s.log || [];
+    s.log.push({ d: s.dayCount, wo: o.id, job: o.title, who: o.cust.name, note: a.writeup || "", guessed: !!a.guessed, hints: Object.keys(o.hints).length });
+    if (s.log.length > 200) s.log.shift();
+    s.rep = Math.max(0, Math.min(100, (s.rep || 50) + (a.guessed ? -2 : 2)));
+    refill();
+    if (FRG.World.map().id === "garage") FRG.World.refresh();
+    const lvl = G().checkLevel();
+    G().openModal("Job done", `
+      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed ? ` ($${o.t.pay} labour + $${billed} parts)` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      ${paid ? `<p>You paid Bayside Parts $${paid} on the garage account.</p>` : ""}
+      <p>${MENTOR} signs your logbook. Jobs done: <b>${J.done}</b>.</p>
+      ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
+      <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
+    $("s-ok").onclick = () => { G().closeModal(); G().objectiveChanged(); };
+    if (FRG.Audio) FRG.Audio.sfx("coin");
+    G().save(true);
+  }
+
+  /* ------------------------------------------------------------------ minigames */
+  // tap the steps in the right order
+  function orderGame(el, steps, onDone, seed) {
+    let next = 0, mistakes = 0;
+    const mixed = shuffled(steps.map((s, i) => ({ s, i })), seed || 1);
+    const render = () => {
+      el.innerHTML = `
+        <p class="item-meta">Tap the steps in the order you'd do them.</p>
+        <ol class="order-done">${steps.slice(0, next).map((s) => `<li>${esc(s)}</li>`).join("")}</ol>
+        <div class="pick-list">${mixed.filter((m) => m.i >= next).map((m) => `<button class="pick" data-i="${m.i}">${esc(m.s)}</button>`).join("")}</div>
+        <p class="wo-feedback" id="og-fb"></p>`;
+      el.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => {
+        if (Number(b.dataset.i) === next) { next++; if (FRG.Audio) FRG.Audio.sfx("click"); if (next >= steps.length) { onDone(mistakes === 0 ? 1 : mistakes === 1 ? 0.7 : mistakes === 2 ? 0.5 : 0.3); return; } render(); }
+        else { mistakes++; b.classList.add("wrong"); if (FRG.Audio) FRG.Audio.sfx("bad"); el.querySelector("#og-fb").textContent = "Not yet. What has to happen first?"; }
+      }));
+    };
+    render();
+  }
+
+  // bend the side electrode until the gauge fits
+  function gapGame(el, R, onDone) {
+    let mm = 0.45, checks = 0;
+    const draw = () => picture("gap", { mm });
+    el.innerHTML = `
+      <div class="gap-ctrl">
+        <button class="btn" id="g-in2">Close it a lot</button><button class="btn" id="g-in">Close a little</button>
+        <button class="btn" id="g-out">Open a little</button><button class="btn" id="g-out2">Open it a lot</button>
+      </div>
+      <div class="dialog-actions"><button class="btn btn-primary" id="g-check">Check with the feeler gauge</button></div>
+      <p class="wo-feedback" id="g-fb"></p>`;
+    const set = (d) => { mm = Math.max(0.2, Math.min(1.4, Math.round((mm + d) * 100) / 100)); draw(); };
+    el.querySelector("#g-in2").onclick = () => set(-0.15); el.querySelector("#g-in").onclick = () => set(-0.03);
+    el.querySelector("#g-out").onclick = () => set(0.03); el.querySelector("#g-out2").onclick = () => set(0.15);
+    el.querySelector("#g-check").onclick = () => {
+      checks++;
+      if (mm >= 0.7 && mm <= 0.82) { if (FRG.Audio) FRG.Audio.sfx("good"); onDone(checks === 1 ? 1 : checks === 2 ? 0.7 : 0.5); }
+      else { if (FRG.Audio) FRG.Audio.sfx("bad"); el.querySelector("#g-fb").textContent = mm < 0.7 ? "The gauge won't go in. The gap is too small." : "The gauge flops around. The gap is too wide."; }
+    };
+    setTimeout(draw, 0);
+  }
+
+  // set the dial and the probes, then read
+  function meterGame(test, onDone) {
+    let dial = "OFF", red = "none", black = "none", tries = 0;
+    const back = () => { o.step = "test"; stepTest(); };
+    const render = (reading, msg) => {
+      frame(`
+        <p><b>${esc(test.label)}</b></p>
+        <p class="item-meta">Set the dial, put the probes on, then read the screen.</p>
+        <div class="meter-row"><span>Dial</span>${["OFF", "V DC", "V AC", "A", "OHM"].map((d) => `<button class="chip ${dial === d ? "on" : ""}" data-dial="${d}">${d}</button>`).join("")}</div>
+        <div class="meter-row"><span>Red probe</span>${[["pos", "+ terminal"], ["neg", "- terminal"]].map(([k, l]) => `<button class="chip ${red === k ? "on" : ""}" data-red="${k}">${l}</button>`).join("")}</div>
+        <div class="meter-row"><span>Black probe</span>${[["pos", "+ terminal"], ["neg", "- terminal"]].map(([k, l]) => `<button class="chip ${black === k ? "on" : ""}" data-black="${k}">${l}</button>`).join("")}</div>
+        <p class="wo-feedback" id="m-fb">${esc(msg || "")}</p>
+        <div class="dialog-actions"><button class="btn" id="m-back">Back</button><button class="btn btn-primary" id="m-read">Read the meter</button></div>`, "test",
+        { tip: "For battery voltage: dial on V DC (direct current). Red probe on +, black probe on -.", picture: "meter" });
+      picture("meter", { dial, red, black, reading });
+      document.querySelectorAll("[data-dial]").forEach((b) => (b.onclick = () => { dial = b.dataset.dial; render(); }));
+      document.querySelectorAll("[data-red]").forEach((b) => (b.onclick = () => { red = b.dataset.red; if (black === red) black = "none"; render(); }));
+      document.querySelectorAll("[data-black]").forEach((b) => (b.onclick = () => { black = b.dataset.black; if (red === black) red = "none"; render(); }));
+      $("m-back").onclick = back;
+      $("m-read").onclick = () => {
+        tries++;
+        const v = test.reading(o.v);
+        if (red === "none" || black === "none") return render(null, "Both probes need to touch the battery.");
+        if (dial === "OFF") return render(null, "The meter is off. Turn the dial first.");
+        if (dial === "A") return render("FUSE", "Never measure amps across a battery: that's a short circuit. The meter's fuse just blew. Use V DC.");
+        if (dial === "OHM") return render("OL", "Ohms is for resistance, and only with the power off. Use V DC for a battery.");
+        if (dial === "V AC") return render("0.0", "A car battery makes direct current (DC), not AC. Try V DC.");
+        if (red === "neg") return render("-" + v.toFixed(1), "The reading is negative: the probes are backwards. Red goes on +.");
+        render(v.toFixed(1));
+        rec("1.28", tries === 1 ? 1 : tries === 2 ? 0.6 : 0.3, 1, "meter");
+        setTimeout(onDone, 900);
+      };
+    };
+    render();
+  }
+
+  // a question with three answers; wrong answers show why
+  function questionGame(el, Q, onDone, hinted, seed) {
+    const opts = shuffled(Q.options.map((t, i) => ({ t, i })), seed || 3);
+    const drop = hinted ? opts.find((x) => x.i !== Q.answer).i : -1;
+    el.innerHTML = `
+      <p class="wo-quote big">"${esc(Q.q)}"</p>
+      <div class="pick-list">${opts.map((x) => `<button class="pick" data-a="${x.i}" ${x.i === drop ? "disabled" : ""}>${esc(x.t)}</button>`).join("")}</div>
+      <p class="wo-feedback" id="q-fb"></p>`;
+    el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => {
+      const right = Number(b.dataset.a) === Q.answer;
+      el.querySelectorAll("[data-a]").forEach((x) => { x.disabled = true; if (Number(x.dataset.a) === Q.answer) x.classList.add("right"); });
+      if (!right) b.classList.add("wrong");
+      if (FRG.Audio) FRG.Audio.sfx(right ? "good" : "bad");
+      el.querySelector("#q-fb").innerHTML = `${right ? "<b>Right.</b> " : "<b>Not quite.</b> "}${esc(Q.why)}`;
+      const btn = document.createElement("div"); btn.className = "dialog-actions"; btn.innerHTML = `<button class="btn btn-primary">Next</button>`;
+      el.appendChild(btn); btn.firstChild.onclick = () => onDone(right);
+    }));
+  }
+
+  return { current, openBoard, work, refill, orderGame, questionGame, full, state: jobsState };
+})();

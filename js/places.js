@@ -1,0 +1,302 @@
+window.FRG = window.FRG || {};
+
+/**
+ * FRG.Places: what happens when you use a door, a spot or talk to someone.
+ *   door(b), spot(s), npc(n)   called by the game when you press Use
+ *   logbook()                  your level, jobs and skills (outcome percents)
+ *   BUS                        the timetable
+ *
+ * Fundy Road: your house (sleep), the diner (food = energy, labelled in kJ), Bayside Parts (parts on account),
+ * the salvage yard (the bike frame), the bus stop. The garage: work orders, bay 1, the workbench, the tarps.
+ * The city: the trade college (training blocks = level ups), the bus terminal, the cafe.
+ */
+FRG.Places = (function () {
+  const G = () => FRG.Game, st = () => FRG.Game.state, D = FRG.JobData;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const MENTOR = "Mr. Ainsley";
+  const clock = (m) => { const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); return `${(h % 12) || 12}:${String(mm).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  const msg = (title, html, after) => {
+    G().openModal(title, `${html}<div class="dialog-actions"><button class="btn btn-primary" id="p-ok">OK</button></div>`);
+    $("p-ok").onclick = () => { G().closeModal(); if (after) after(); }; $("p-ok").focus();
+  };
+  const flags = () => st().flags || (st().flags = {});
+
+  /* ------------------------------------------------------------------ food and sleep */
+  const MENUS = {
+    diner: { title: "Tidewater Diner", items: [["Coffee and a muffin", 4, 1400], ["Fish chowder and a roll", 9, 2300], ["Breakfast plate", 11, 3400], ["Lobster roll and fries", 16, 3800]] },
+    cafe: { title: "Corner Cafe", items: [["Tea and a cookie", 3, 900], ["Ham sandwich", 7, 2100], ["Soup and sandwich", 10, 3000]] }
+  };
+  // 1 point of energy is about 75 kJ for this game's purposes
+  function food(id) {
+    const M = MENUS[id], s = st();
+    const rows = M.items.map(([n, p, kj], i) => `<div class="shop-row"><div><b>${esc(n)}</b><div class="item-meta">${kj.toLocaleString()} kJ of food energy</div></div><button class="btn btn-sm" data-f="${i}" ${s.cash < p ? "disabled" : ""}>$${p}</button></div>`).join("");
+    G().openModal(M.title, `
+      <p>Your energy: <b>${Math.round(s.energy)}%</b>. Food is your fuel: walking, riding and working all use it.</p>
+      ${rows}
+      <p class="item-meta">kJ = kilojoules, a measure of energy. A busy day uses about 10,000 kJ.</p>
+      <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
+    document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => {
+      const [n, p, kj] = M.items[Number(b.dataset.f)];
+      if (s.cash < p) return;
+      if (s.energy >= 99) { G().toast("You're too full to eat any more."); return; }
+      s.cash -= p; s.energy = Math.min(100, s.energy + kj / 75);
+      G().addMinutes(20);
+      if (FRG.Audio) FRG.Audio.sfx("coin");
+      G().toast(`${n}: +${kj.toLocaleString()} kJ.`, "good");
+      food(id);
+    }));
+    $("p-ok").onclick = G().closeModal;
+  }
+  function home() {
+    const s = st(), h = (s.timeMin / 60) % 24, late = h >= 19 || h < 5;
+    G().openModal("Your house", `
+      <p>A small, quiet house behind the garage.</p>
+      <p>${late ? "It's getting late. Sleeping restores your energy and starts a new day." : "It's a bit early to sleep, but you can if you're worn out."}</p>
+      <div class="dialog-actions"><button class="btn" id="p-no">Not yet</button><button class="btn btn-primary" id="p-sleep">Sleep until morning</button></div>`);
+    $("p-no").onclick = G().closeModal;
+    $("p-sleep").onclick = () => { G().closeModal(); G().sleep(); };
+  }
+
+  /* ------------------------------------------------------------------ parts and salvage */
+  function parts() {
+    const s = st(), inv = s.inv || (s.inv = {});
+    const need = FRG.Jobs.current();
+    const needPart = need && need.v.part;
+    const rows = Object.entries(D.PARTS).map(([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? " &middot; needed for the job in bay 1" : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${p.cost}</button></div>`).join("");
+    G().openModal("Bayside Parts & Supply", `
+      <p>"Parts go on the garage's account. You pay me when your customer pays you."</p>
+      ${rows}
+      <p class="item-meta">Garage account owed: <b>$${s.owed || 0}</b></p>
+      <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
+    document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
+      const id = b.dataset.p;
+      inv[id] = (inv[id] || 0) + 1; s.owed = (s.owed || 0) + D.PARTS[id].cost;
+      if (FRG.Audio) FRG.Audio.sfx("coin");
+      G().toast(`${D.PARTS[id].name}: on the account.`, "good");
+      G().objectiveChanged();
+      parts();
+    }));
+    $("p-ok").onclick = G().closeModal;
+  }
+  function salvage() {
+    const s = st(), f = flags();
+    let body = `<p>"Cars, parts, scrap. Used oil and old batteries come here too: we send them off to be recycled."</p>`;
+    let btn = "";
+    if (!f.bikeFrame) {
+      body += `<div class="shop-row"><div><b>Old bicycle frame</b><div class="item-meta">Rusty but straight. Needs a chain, air and a tune-up.</div></div><button class="btn btn-sm" id="p-frame" ${s.cash < 12 ? "disabled" : ""}>$12</button></div>`;
+    } else body += `<p class="item-meta">${f.bikeBuilt ? "How's that bike riding?" : "Fix that frame up on your workbench."}</p>`;
+    G().openModal("Salvage Yard Office", body + `<div class="dialog-actions">${btn}<button class="btn" id="p-ok">Done</button></div>`);
+    if ($("p-frame")) $("p-frame").onclick = () => {
+      if (s.cash < 12) return;
+      s.cash -= 12; f.bikeFrame = true;
+      if (FRG.Audio) FRG.Audio.sfx("coin");
+      G().closeModal();
+      msg("Old bicycle frame", `<p>You carry the frame back to the garage and put it by the workbench.</p><p>It needs <b>chain oil</b> from Bayside Parts, then you can rebuild it on the bench.</p>`, () => G().objectiveChanged());
+    };
+    $("p-ok").onclick = G().closeModal;
+  }
+
+  /* ------------------------------------------------------------------ the bike rebuild */
+  function bench() {
+    const s = st(), f = flags(), inv = s.inv || (s.inv = {});
+    if (!f.bikeFrame || f.bikeBuilt) { msg("Workbench", `<p>Your great-uncle's bench. Every tool has an outline painted on the pegboard, so you can see what's missing.</p>`); return; }
+    if (!inv.chainLube) { msg("The bike frame", `<p>The chain is dry and rusty. Get <b>bike chain oil</b> at Bayside Parts first.</p>`, () => G().objectiveChanged()); return; }
+    G().openModal("Rebuild the bicycle", `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div><div class="wo-side"><p><b>Get it rolling.</b></p><div id="mini"></div></div></div>
+      <div class="mentor"><b>${MENTOR}:</b> Chain first, then air, then brakes. Oil the chain last so it doesn't pick up grit while you work.</div></div>`, { wide: true });
+    FRG.Blueprint.draw($("bp"), "bikeGears");
+    FRG.Jobs.orderGame($("mini"), ["Put the chain on the gears", "Pump the tires to the pressure on the sidewall", "Adjust the brakes so they grab", "Oil the chain"], (score) => {
+      FRG.Grades.record("3.14", score, 0.5, { job: "bike", step: "repair" });
+      FRG.Grades.record("5.6", 1, 0.25, { job: "bike", step: "oil" });
+      $("mini").innerHTML = "";
+      FRG.Jobs.questionGame($("mini"), { q: "You're riding up a steep hill. Which gears make pedalling easier?",
+        options: ["A small front gear and a big back gear", "A big front gear and a small back gear", "Gears don't change how hard it is"], answer: 0,
+        why: "A small gear turning a big gear is slower but stronger. You get more turning force (torque) for the hill, but you go slower." }, (right) => {
+        FRG.Grades.record("3.14", right ? 1 : 0, 1, { job: "bike", step: "question" });
+        inv.chainLube -= 1; if (!inv.chainLube) delete inv.chainLube;
+        f.bikeBuilt = true;
+        G().addMinutes(40);
+        FRG.World.refresh();
+        msg("Your bicycle", `<p>It rolls! Take it outside from the garage door, then press <span class="kbd">${esc(FRG.Settings.keyLabel("ride"))}</span> to get on and off.</p>
+          <p>Riding is much faster than walking, but pedalling uses your energy. Eat to refuel.</p>`, () => G().objectiveChanged());
+      }, false, 5);
+    }, 9);
+  }
+
+  /* ------------------------------------------------------------------ the bus */
+  const BUS = { fundy: [8 * 60, 12 * 60, 16 * 60], city: [10 * 60 + 30, 14 * 60 + 30, 18 * 60 + 30], ride: 45, fare: 3 };
+  function bus(from) {
+    const s = st(), to = from === "fundy" ? "city" : "fundy";
+    const toName = FRG.Maps[to].name;
+    const now = s.timeMin % (24 * 60);
+    const next = BUS[from].find((t) => t >= now - 2);
+    const times = BUS[from].map((t) => `<span class="${t === next ? "now" : t < now ? "gone" : ""}">${clock(t)}</span>`).join(" ");
+    let body = `<p><b>Bus to ${esc(toName)}</b> &middot; fare $${BUS.fare} &middot; about ${BUS.ride} minutes</p><p class="timetable">${times}</p>`;
+    let actions = `<button class="btn" id="p-no">Not now</button>`;
+    if (next == null) body += `<p>The last bus has gone. The first bus tomorrow leaves at ${clock(BUS[from][0])}.</p>`;
+    else if (s.cash < BUS.fare) body += `<p>You need $${BUS.fare} for the fare.</p>`;
+    else actions += `<button class="btn btn-primary" id="p-ride">${next - now > 3 ? `Wait for the ${clock(next)} bus` : "Get on the bus"}</button>`;
+    G().openModal(from === "fundy" ? "Bus stop" : "Bus Terminal", body + `<div class="dialog-actions">${actions}</div>`);
+    $("p-no").onclick = G().closeModal;
+    if ($("p-ride")) $("p-ride").onclick = () => {
+      s.cash -= BUS.fare;
+      s.timeMin += Math.max(0, next - now);
+      rideBus(from, to);
+    };
+  }
+  const BUS_QS = [
+    { outcome: "6.4", q: "A full bus carries 40 people. Which uses less fuel for each person?", options: ["The full bus", "40 people each driving a car", "They use the same"], answer: 0,
+      why: "One big engine moving 40 people uses far less fuel per person than 40 car engines." },
+    { outcome: "3.12", q: "This bus has a diesel engine. What does a diesel NOT have?", options: ["Spark plugs", "Pistons", "Fuel"], answer: 0,
+      why: "A diesel squeezes air so hard it gets hot enough to light the fuel by itself. No spark needed." }
+  ];
+  function rideBus(from, to) {
+    const s = st();
+    s.busRides = (s.busRides || 0) + 1;
+    const Q = BUS_QS[s.busRides % BUS_QS.length];
+    G().openModal("On the bus", `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div>
+      <div class="wo-side"><p>The bus rumbles along the shore road. The driver says it's a diesel.</p><div id="mini"></div></div></div></div>`, { wide: true });
+    FRG.Blueprint.draw($("bp"), "bus");
+    FRG.Jobs.questionGame($("mini"), Q, (right) => {
+      FRG.Grades.record(Q.outcome, right ? 1 : 0, 0.25, { job: "bus", step: "ride" });
+      s.timeMin += BUS.ride;
+      G().closeModal();
+      G().goMap(to, FRG.Maps[to].spawn);
+      G().toast(`You arrive in ${FRG.Maps[to].name}.`, "good");
+    }, false, s.busRides);
+  }
+
+  /* ------------------------------------------------------------------ the trade college */
+  const BLOCK_QS = [
+    { outcome: "3.12", q: "What are the four strokes of an engine, in order?", options: ["Intake, compression, power, exhaust", "Power, intake, exhaust, compression", "Spark, fuel, air, smoke"], answer: 0, why: "Suck in, squeeze, bang, blow out." },
+    { outcome: "3.12", q: "How does a diesel engine light its fuel?", options: ["It squeezes air until it's hot enough", "With a spark plug", "With a battery heater on every piston"], answer: 0, why: "Squeezing air heats it. A diesel squeezes it so much the fuel lights by itself." },
+    { outcome: "4.5", q: "In an engine, the fuel's energy changes into...", options: ["Heat, then motion", "Light, then sound", "Electricity, then oil"], answer: 0, why: "Burning makes heat; hot gas pushes the piston: motion." },
+    { outcome: "5.4", q: "Why do brakes use fluid in the lines?", options: ["Fluid can't be squeezed, so it passes the push along", "Fluid keeps the brakes cool", "Fluid makes the brakes quiet"], answer: 0, why: "Liquid doesn't squash, so a push at one end comes out the other." },
+    { outcome: "1.28", q: "To measure a car battery's voltage, set the multimeter to...", options: ["V DC", "A (amps)", "OHM"], answer: 0, why: "A battery makes direct current. Volts DC, red on +, black on -." },
+    { outcome: "1.2", q: "A bulb only lights when...", options: ["There is a complete loop from + back to -", "The wire touches the + side only", "The battery is upside down"], answer: 0, why: "Current needs a complete circuit." },
+    { outcome: "3.14", q: "A small gear turns a big gear. The big gear turns...", options: ["Slower, but with more force", "Faster, with more force", "At the same speed"], answer: 0, why: "Trade speed for force: that's how low gears climb hills." },
+    { outcome: "5.6", q: "What does engine oil do?", options: ["Cuts friction so parts don't wear out", "Makes the fuel burn", "Charges the battery"], answer: 0, why: "Less friction means less wear and less wasted energy." },
+    { outcome: "3.10", q: "What does a carburetor do?", options: ["Mixes fuel and air", "Makes the spark", "Cools the engine"], answer: 0, why: "Fuel and air have to mix in the right amounts to burn well." },
+    { outcome: "1.1", q: "Voltage is...", options: ["The push that moves current through a circuit", "How heavy a battery is", "The speed of the engine"], answer: 0, why: "Voltage pushes; current flows; resistance slows it." },
+    { outcome: "6.6", q: "What should happen to used engine oil?", options: ["It goes to a recycling depot", "Pour it down a drain", "Bury it in the yard"], answer: 0, why: "Used oil can be cleaned and reused. One litre can pollute a huge amount of water." },
+    { outcome: "3.2", q: "Which of these uses a small engine?", options: ["A chainsaw", "A toaster", "A bicycle"], answer: 0, why: "Chainsaws, mowers, generators and outboards all use small engines." }
+  ];
+  function college() {
+    const s = st();
+    const due = s.blockDue;
+    if (!due) {
+      const need = G().jobsToNext();
+      msg(`${FRG.Maps.city.name} Trades College`, `
+        <p>Apprentices from all over Nova Scotia come here for training blocks: a few weeks of school between work.</p>
+        ${s.level >= 5 ? "<p>You're a Red Seal technician. Congratulations!</p>" : `<p>Your next training block opens after <b>${need}</b> more job${need === 1 ? "" : "s"}.</p>`}
+        <p class="item-meta">Careers board: automotive service technician, heavy-duty equipment technician, truck and transport mechanic, small engine technician, motorcycle technician, marine mechanic. All are Red Seal or provincial trades in Nova Scotia.</p>`);
+      FRG.Grades.record("7.1", 1, 0.25, { job: "college", step: "careers" });
+      return;
+    }
+    const title = G().LEVELS[due];
+    const seed = s.dayCount * 13 + due;
+    const qs = BLOCK_QS.map((q, i) => ({ q, k: Math.sin(seed + i * 7.1) })).sort((a, b) => a.k - b.k).slice(0, 5).map((x) => x.q);
+    let i = 0, right = 0;
+    const ask = () => {
+      G().openModal(`Training block: ${title}`, `<div class="wo"><div class="wo-steps">${qs.map((_, k) => `<span class="${k < i ? "done" : k === i ? "now" : ""}">${k + 1}</span>`).join("")}</div><div id="mini"></div></div>`, { wide: true });
+      FRG.Jobs.questionGame($("mini"), qs[i], (ok) => {
+        FRG.Grades.record(qs[i].outcome, ok ? 1 : 0, 1, { job: "block" + due, step: "q" + i });
+        if (ok) right++;
+        i++;
+        if (i < qs.length) ask(); else done();
+      }, false, seed + i);
+    };
+    const PASS = 3;
+    const done = () => {
+      if (right < PASS) {
+        s.timeMin += 120;
+        G().objectiveChanged();
+        msg("Training block: not yet", `<p>You got <b>${right} of ${qs.length}</b>. You need ${PASS} to pass.</p>
+          <p>Read the "why" under each answer: the questions come from the jobs you've done. Look in your logbook, then try again. The block stays open.</p>`);
+        G().save(true);
+        return;
+      }
+      s.level = due; s.levelTitle = title; s.levelJobs = 0; s.blockDue = 0;
+      s.timeMin += 120;
+      G().objectiveChanged();
+      if (FRG.Audio) FRG.Audio.sfx("heart");
+      msg("Training block done", `<p>You got <b>${right} of ${qs.length}</b>.</p><p class="levelup">You are now: ${esc(title)}</p>
+        <p>${due === 1 ? `${MENTOR} will still show you each step, but now you copy. Head back to Fundy Road: there's work waiting.` : "Less help from here on: hints are there when you ask."}</p>`);
+      G().save(true);
+    };
+    G().openModal(`${FRG.Maps.city.name} Trades College`, `<p>"You're here for your training block? Good. Five questions, mostly about the jobs you've been doing. Take your time."</p>
+      <div class="dialog-actions"><button class="btn" id="p-no">Later</button><button class="btn btn-primary" id="p-go">Start</button></div>`);
+    $("p-no").onclick = G().closeModal; $("p-go").onclick = ask;
+  }
+
+  /* ------------------------------------------------------------------ the mentor and the logbook */
+  function mentor() {
+    const s = st();
+    const line = G().objective();
+    G().openModal(MENTOR, `
+      <p>"${esc(mentorLine(s))}"</p>
+      <p class="item-meta">Your next goal: ${esc(line)}</p>
+      <div class="dialog-actions"><button class="btn" id="p-log">Open my logbook</button><button class="btn btn-primary" id="p-ok">Thanks</button></div>`);
+    $("p-ok").onclick = G().closeModal; $("p-log").onclick = logbook;
+  }
+  function mentorLine(s) {
+    const J = FRG.Jobs.state(), f = flags(), a = FRG.Jobs.current();
+    if (s.blockDue) return `You've done the work. Now you need your training block at the trades college in ${FRG.Maps.city.name}. The bus stops on Main Street.`;
+    if (a && a.v.part && a.step === "repair" && !(s.inv || {})[a.v.part]) return `You'll need a part for that. Bayside Parts will put it on the account.`;
+    if (a) return `Take your time with ${a.cust.name}'s job. Test before you replace anything. Guessing costs the customer money.`;
+    if (J.done === 0) return "Your great-uncle would be glad to see the lights on in here. There's a work order on the desk. Let's start with something small.";
+    if (J.done >= 1 && !f.bikeFrame) return "You'll wear out your boots walking everywhere. The salvage yard has an old bike frame, cheap.";
+    if (s.level === 0) return `Every job you finish goes in your logbook. Three jobs and you can register as an apprentice.`;
+    return "A good technician tests first, fixes second, and writes it up so the next person understands.";
+  }
+  function logbook() {
+    const s = st(), J = FRG.Jobs.state();
+    const rows = FRG.Grades.list().filter((o) => o.n > 0 || o.core).map((o) => `
+      <div class="skill"><div class="skill-name">${esc(o.name)} <span class="item-meta">(${o.id})</span></div>
+      <div class="skill-bar">${o.pct == null ? `<span class="item-meta">${o.n ? `${o.n} of 3 tries` : "not started"}</span>` : `<i style="width:${o.pct}%"></i><b>${o.pct}%</b>`}</div></div>`).join("");
+    const recent = (s.log || []).slice(-5).reverse().map((l) => `<li><b>${esc(l.job)}</b> for ${esc(l.who)} &middot; day ${l.d}${l.note ? ` &middot; "${esc(l.note)}"` : ""}</li>`).join("");
+    G().openModal("Logbook", `
+      <p><b>${esc(s.levelTitle)}</b> &middot; jobs finished: ${J.done}${s.level < 5 ? ` &middot; next level after ${G().jobsToNext()} more` : ""}</p>
+      <h3 class="set-h">Skills</h3>
+      <div class="skills">${rows}</div>
+      <p class="item-meta">A skill shows a percent after 3 tries. Recent work counts most.</p>
+      ${recent ? `<h3 class="set-h">Recent jobs</h3><ul class="test-log">${recent}</ul>` : ""}
+      <div class="dialog-actions"><button class="btn btn-primary" id="p-ok">Close</button></div>`);
+    $("p-ok").onclick = G().closeModal;
+  }
+
+  /* ------------------------------------------------------------------ dispatch */
+  function door(b) {
+    switch (b.id) {
+      case "home": return home();
+      case "diner": return food("diner");
+      case "cafe": return food("cafe");
+      case "parts": return parts();
+      case "salvage": return salvage();
+      case "mentor": return msg(b.name, `<p>Nobody answers. ${MENTOR} spends the days at the garage.</p>`);
+      case "college": return college();
+      case "terminal": return bus("city");
+    }
+    msg(b.name, `<p>${esc(b.desc || "Nobody answers the door.")}</p><p class="item-meta">You can go inside in a later update.</p>`);
+  }
+  function spot(s) {
+    const f = flags();
+    switch (s.id) {
+      case "busStop": return bus("fundy");
+      case "trailhead": return msg("Old logging road", `<p>The road past the gate is washed out and rough: rocks, mud and roots. Too far and too rough to walk or pedal.</p><p class="item-meta">You'd need something with an engine and knobby tires.</p>`);
+      case "desk": return FRG.Jobs.openBoard();
+      case "bay": return FRG.Jobs.current() ? FRG.Jobs.work() : msg("Bay 1", "<p>Empty. Take a job from the work orders on the desk.</p>");
+      case "bench": return bench();
+      case "shelf": {
+        const inv = st().inv || {};
+        const items = Object.entries(inv).filter(([, n]) => n > 0).map(([id, n]) => `<li>${esc(D.PARTS[id].name)} &times; ${n}</li>`).join("");
+        return msg("Parts shelf", items ? `<ul class="test-log">${items}</ul>` : "<p>Empty, apart from some very old fan belts.</p>");
+      }
+      case "tarps": return msg("Under the tarps", `<p>A big tarp covers your great-uncle's old pickup. Under a smaller tarp beside it, you can see the shape of a dirt bike.</p><p class="item-meta">${MENTOR}: "Those can wait. Get some jobs under your belt first."</p>`);
+      case "bike": return G().takeBikeOut();
+    }
+  }
+  function npc(n) { if (n.id === "mentor") return mentor(); msg(n.name, "<p>\"Hi there.\"</p>"); }
+
+  return { door, spot, npc, logbook, BUS };
+})();

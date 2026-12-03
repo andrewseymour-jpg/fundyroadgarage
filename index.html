@@ -6,7 +6,7 @@
   <title>Fundy Road Garage</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <div id="stage">
@@ -16,21 +16,25 @@
       <div class="hud-card">
         <div class="hud-name" id="hud-name"></div>
         <div class="hud-level" id="hud-level"></div>
+        <div class="hud-energy" title="Your energy"><span>Energy</span><div class="bar"><i id="hud-energy-fill"></i></div><b id="hud-energy-num"></b></div>
       </div>
+      <div class="hud-card hud-goal-card"><div class="hud-place" id="hud-place"></div><div class="hud-goal" id="hud-goal"></div></div>
       <div class="hud-card hud-clock">
         <div class="hud-time" id="hud-time"></div>
         <div class="hud-sub"><span id="hud-day"></span> · <span id="hud-weather"></span></div>
       </div>
       <div class="hud-card hud-cash" id="hud-cash"></div>
+      <button class="hud-card hud-menu" id="btn-log" aria-label="Logbook" title="Logbook (L)">Log</button>
       <button class="hud-card hud-menu" id="btn-menu" aria-label="Menu">☰</button>
     </div>
 
     <div id="interact" class="interact hidden"></div>
 
     <div class="dpad" aria-hidden="true">
-      <button data-pad="up">▲</button><button data-pad="left">◀</button><button data-pad="use">E</button><button data-pad="right">▶</button><button data-pad="down">▼</button>
+      <button data-pad="up">▲</button><button data-pad="left">◀</button><button data-pad="use">E</button><button data-pad="right">▶</button><button data-pad="down">▼</button><button data-pad="ride">Bike</button>
     </div>
 
+    <div id="fade" class="fade"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <div id="modal" class="modal-back hidden">
@@ -69,16 +73,24 @@
     </div>
   </div>
 
-  <script src="js/text.js?v=1"></script>
-  <script src="js/settings.js?v=1"></script>
+  <script src="js/text.js?v=2"></script>
+  <script src="js/settings.js?v=2"></script>
   <script src="js/login-memory.js?v=1"></script>
   <script src="js/cloud-sync.js?v=1"></script>
   <script src="js/audio.js?v=1"></script>
-  <script src="js/iso.js?v=1"></script>
-  <script src="js/town.js?v=1"></script>
-  <script src="js/art.js?v=1"></script>
-  <script src="js/world.js?v=1"></script>
-  <script src="js/game.js?v=1"></script>
+  <script src="js/iso.js?v=2"></script>
+  <script src="js/art.js?v=2"></script>
+  <script src="js/art-more.js?v=1"></script>
+  <script src="js/map-fundy.js?v=1"></script>
+  <script src="js/map-garage.js?v=1"></script>
+  <script src="js/map-city.js?v=1"></script>
+  <script src="js/world.js?v=2"></script>
+  <script src="js/grades.js?v=1"></script>
+  <script src="js/jobs-data.js?v=1"></script>
+  <script src="js/blueprint.js?v=1"></script>
+  <script src="js/jobs.js?v=1"></script>
+  <script src="js/places.js?v=1"></script>
+  <script src="js/game.js?v=2"></script>
   <script src="js/music.js?v=1"></script>
 </body>
 </html>

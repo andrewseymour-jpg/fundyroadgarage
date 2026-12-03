@@ -17,6 +17,8 @@ FRG.Settings = (function () {
     { id: "right", label: "Walk right", def: "d" },
     { id: "sprint", label: "Hurry (hold)", def: "shift" },
     { id: "interact", label: "Use / talk / enter", def: "e" },
+    { id: "ride", label: "Get on / off the bike", def: "b" },
+    { id: "logbook", label: "Logbook", def: "l" },
     { id: "mute", label: "Mute sound", def: "m" }
   ];
   const RESERVED = new Set(["escape", "tab", "enter", " ", "arrowup", "arrowdown", "arrowleft", "arrowright", "control", "alt", "meta", "capslock", "os"]);

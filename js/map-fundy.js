@@ -1,7 +1,9 @@
 window.FRG = window.FRG || {};
 
+FRG.Maps = FRG.Maps || {};
+
 /**
- * FRG.Town: the layout of the town. Ground tiles, buildings (with the spot in front of each door) and decoration.
+ * FRG.Maps.fundy: the home town, Fundy Road. Ground tiles, buildings (with the spot in front of each door) and decoration.
  * Sprites come from FRG.Art; FRG.World draws and collides with what is listed here.
  *
  * Coordinates are tiles. x runs down-right on screen, y runs down-left. The Bay of Fundy is along the bottom
@@ -11,7 +13,7 @@ window.FRG = window.FRG || {};
  *   BUILDINGS     -> { id, name, sprite, x, y, w, d, door: [x, y], desc }
  *   decor()       -> [{ sprite, x, y, w, d, block }] (trees, lamps, fences, junk cars...)
  */
-FRG.Town = (function () {
+FRG.Maps.fundy = (function () {
   const N = 48;
 
   // roads: the old trunk road (x 12-13) runs the length of town; Main Street (y 20-21) crosses it;
@@ -38,7 +40,7 @@ FRG.Town = (function () {
   }
 
   const BUILDINGS = [
-    { id: "garage", name: "Fundy Road Garage", sprite: "garage", x: 4, y: 22, w: 6, d: 4, desc: "Your great-uncle's garage. The bays are full of junk, and something sits under a tarp in the back." },
+    { id: "garage", name: "Fundy Road Garage", sprite: "garage", x: 4, y: 22, w: 6, d: 4, enter: "garage", desc: "Your great-uncle's garage. The bays are full of junk, and something sits under a tarp in the back." },
     { id: "home", name: "Your House", sprite: "houseSmall", x: 5, y: 31, w: 3, d: 2, desc: "A small house behind the garage. Somewhere to sleep." },
     { id: "mentor", name: "The Old Partner's House", sprite: "houseB", x: 15, y: 25, w: 3, d: 3, desc: "Your great-uncle's old business partner lives here. They used to be a Red Seal technician." },
     { id: "diner", name: "Tidewater Diner", sprite: "diner", x: 16, y: 14, w: 4, d: 3, desc: "Breakfast all day and the best gossip in town." },
@@ -56,6 +58,7 @@ FRG.Town = (function () {
     { id: "houseS2", name: "A neighbour's house", sprite: "houseA", x: 33, y: 29, w: 3, d: 3 }
   ];
   BUILDINGS.forEach((b) => { b.door = [b.x + b.w / 2, b.y + b.d + 0.55]; });
+  const BUS_STOP = [17, 22], TRAILHEAD = [12.5, 0.9];
 
   // a small seeded random, so the town is the same for everyone
   function rng(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }
@@ -68,6 +71,9 @@ FRG.Town = (function () {
     const put = (sprite, x, y, w, d, block) => { out.push({ sprite, x, y, w: w || 1, d: d || 1, block: block !== false }); for (let i = 0; i < (w || 1); i++) for (let j = 0; j < (d || 1); j++) taken.add(key(x + i, y + j)); };
     const free = (x, y) => !taken.has(key(x, y)) && ground(x, y) === "grass";
 
+    // the bus shelter on Main Street, and the end of the trunk road where the old logging road starts
+    put("busStop", BUS_STOP[0], BUS_STOP[1]);
+    put("gateX", 12, 0, 2, 1);
     // the garage lot: pumps by the road, a parked pickup, tires and crates
     put("pump", 10, 27); put("pump", 10, 29);
     put("truckYellow", 7, 28, 2, 1); put("tires", 4, 27); put("crates", 4, 29); put("tires", 9, 22);
@@ -98,5 +104,24 @@ FRG.Town = (function () {
     return out;
   }
 
-  return { N, ground, isRoad, BUILDINGS, decor, START: [12.5, 26.5] };
+  function paint(c, P, dash) {
+    for (let y = 0; y <= 36; y += 2) if (!(y >= 19 && y <= 22) && !(y >= 34)) dash(c, 13, y + 0.2, 13, y + 0.8);
+    for (let x = 0; x < N; x += 2) if (!(x >= 11 && x <= 14) && !(x >= 29 && x <= 32)) dash(c, x + 0.2, 21, x + 0.8, 21);
+    for (let x = 5; x < 44; x += 2) if (!(x >= 11 && x <= 14) && !(x >= 29 && x <= 32)) dash(c, x + 0.2, 36, x + 0.8, 36);
+    for (let y = 22; y < 35; y += 2) dash(c, 31, y + 0.2, 31, y + 0.8);
+  }
+
+  return {
+    id: "fundy", name: "Fundy Road", W: N, H: N, outdoor: true, bg: "#47723e",
+    ground, edge: (x, y) => (y >= 41 ? "water" : "woods"), paint, isRoad,
+    buildings: BUILDINGS, decor,
+    spots: [
+      { id: "busStop", x: BUS_STOP[0] + 0.5, y: BUS_STOP[1] - 0.45, r: 1.4, label: "Bus stop", verb: "check the bus times" },
+      { id: "trailhead", x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, label: "Old logging road", verb: "look" }
+    ],
+    npcs: [],
+    exits: [],
+    spawn: [12.5, 26.5],
+    waterDist: (p) => Math.max(0, 41 - p.y)
+  };
 })();
