@@ -29,7 +29,7 @@ FRG.World = (function () {
     mud: ["#a5523a", "#9b4c35"], water: ["#3f7fa6", "#3b79a0"], sand: ["#d8c79a", "#d1c091"], woods: ["#4d7a43", "#47723e"],
     concrete: ["#a9adb2", "#a3a7ac"], tile: ["#d9d4c8", "#cfc9bc"], floor: ["#8f7a62", "#88735b"], lawn: ["#7cb066", "#76a860"],
     sidewalk: ["#c4c0b6", "#bdb9ae"], brick: ["#b0705a", "#a86a54"], wall: ["#2b323b", "#2b323b"],
-    pool: ["#5fb8d6", "#5ab3d1"], clay: ["#c98b5e", "#c28559"]
+    pool: ["#5fb8d6", "#5ab3d1"], clay: ["#c98b5e", "#c28559"], dirt: ["#a3794f", "#9c734a"], rock: ["#9a958b", "#928d83"]
   };
   const BLOCKS = new Set(["water", "woods", "wall", "pool"]);
   const Q = 4;   // collision cells per tile
@@ -78,6 +78,8 @@ FRG.World = (function () {
       }
       if (g === "sidewalk") { c.strokeStyle = "rgba(0,0,0,.1)"; c.lineWidth = 1; c.beginPath(); c.moveTo(sx - I.TW, sy + I.TH); c.lineTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.stroke(); }
       if (g === "pool") { c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(sx - 8, sy + 14 + (x % 2) * 4); c.quadraticCurveTo(sx, sy + 10 + (x % 2) * 4, sx + 8, sy + 14 + (x % 2) * 4); c.stroke(); }
+      if (g === "dirt" && (x * 3 + y * 7) % 4 === 0) { c.fillStyle = "rgba(60,40,20,.2)"; c.fillRect(sx - 8 + (x % 4) * 4, sy + 12 + (y % 3) * 3, 3, 2); c.fillRect(sx + 6, sy + 20 - (x % 3) * 2, 2, 2); }
+      if (g === "rock") { c.fillStyle = "rgba(60,60,60,.22)"; c.beginPath(); c.ellipse(sx - 6 + (x % 3) * 5, sy + 14 + (y % 2) * 4, 7, 3, 0, 0, 7); c.fill(); c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(sx + 4, sy + 10, 5, 2); }
       if (g === "sand" && (x * 5 + y * 3) % 4 === 0) { c.fillStyle = "rgba(120,90,50,.18)"; c.fillRect(sx - 6 + (x % 3) * 4, sy + 14, 2, 2); c.fillRect(sx + 4, sy + 19 - (y % 3) * 2, 2, 2); }
       if (g === "road" && (x * 13 + y * 7) % 11 === 0) { c.fillStyle = "rgba(0,0,0,.08)"; c.beginPath(); c.ellipse(sx + (x % 3) * 4 - 4, sy + 16, 10, 3.5, 0, 0, 7); c.fill(); }
       if (g === "tile") { c.strokeStyle = "rgba(0,0,0,.08)"; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.stroke(); }
@@ -139,7 +141,7 @@ FRG.World = (function () {
     return best;
   }
   const groundAt = (p) => M.ground(Math.floor(p.x), Math.floor(p.y));
-  const surface = (p) => { const g = groundAt(p); return g === "road" || g === "sidewalk" ? "path" : g === "plank" ? "bridge" : g === "gravel" || g === "brick" ? "cobble" : g === "sand" || g === "mud" ? "sand" : g === "concrete" || g === "tile" || g === "floor" ? "floor" : "grass"; };
+  const surface = (p) => { const g = groundAt(p); return g === "road" || g === "sidewalk" ? "path" : g === "plank" ? "bridge" : g === "gravel" || g === "brick" || g === "rock" ? "cobble" : g === "sand" || g === "mud" || g === "dirt" ? "sand" : g === "concrete" || g === "tile" || g === "floor" ? "floor" : "grass"; };
   const waterDist = (p) => (M.waterDist ? M.waterDist(p) : 99);
 
   function fit() {

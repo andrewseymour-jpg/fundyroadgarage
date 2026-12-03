@@ -334,6 +334,30 @@ FRG.Audio = (function () {
     master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(Math.max(0, target), t + (secs || 1));
   }
 
+  // the dirt bike's engine: a single cylinder thumps once every two turns, so a low buzz pulsed at the firing rate.
+  // engine(rpm): rpm 0 = off. Called every frame while riding; cheap (it only moves a few parameters).
+  let eng = null;
+  function engine(rpm) {
+    if (!ctx) return;
+    if (!rpm) { if (eng) { eng.g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); } return; }
+    if (!eng) {
+      const o = ctx.createOscillator(); o.type = "sawtooth";
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 600; lp.Q.value = 2;
+      const pulse = ctx.createGain(); pulse.gain.value = 0.5;
+      const lfo = ctx.createOscillator(); lfo.type = "square"; const lfoG = ctx.createGain(); lfoG.gain.value = 0.45;
+      lfo.connect(lfoG); lfoG.connect(pulse.gain);
+      const g = ctx.createGain(); g.gain.value = 0;
+      o.connect(lp); lp.connect(pulse); pulse.connect(g); g.connect(outside);
+      o.start(); lfo.start();
+      eng = { o, lp, lfo, g };
+    }
+    const t = ctx.currentTime, fire = rpm / 120;          // firing pulses per second: one every two turns
+    eng.o.frequency.setTargetAtTime(fire * 3, t, 0.05);
+    eng.lfo.frequency.setTargetAtTime(fire, t, 0.05);
+    eng.lp.frequency.setTargetAtTime(300 + rpm / 12, t, 0.05);
+    eng.g.gain.setTargetAtTime(0.06 + Math.min(0.06, rpm / 150000), t, 0.08);
+  }
+
   const output = () => master;   // the music plays through here, so mute and the cutscene duck apply to it
-  return { init, update, sfx, step, setMuted, isMuted, context, duck, output };
+  return { init, update, sfx, step, setMuted, isMuted, context, duck, output, engine };
 })();

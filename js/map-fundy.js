@@ -245,7 +245,7 @@ FRG.Maps.fundy = (function () {
     buildings: BUILDINGS, decor, life: LIFE, looks: LOOKS,
     spots: [
       { id: "busStop", x: BUS_STOP[0] + 0.5, y: BUS_STOP[1] - 0.45, r: 1.4, label: "Bus stop", verb: "check the bus times" },
-      { id: "trailhead", x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, label: "Old logging road", verb: "look" },
+      { id: "trailhead", x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, label: "Old logging road", verb: () => (FRG.Game.state.riding && FRG.Game.state.ride === "dirt" ? "ride up the logging road" : "look") },
       { id: "swings", x: 4.5, y: 17.4, r: 1.2, label: "Playground", verb: "swing" },
       { id: "pool", x: 25.5, y: 29.85, r: 1.1, label: "Outdoor pool", verb: "look" },
       { id: "ballField", x: 8.5, y: 9.2, r: 1.4, label: "Ball field", verb: "look" }

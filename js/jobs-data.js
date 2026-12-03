@@ -24,7 +24,8 @@ FRG.JobData = (function () {
     sparkPlug: { name: "Small-engine spark plug", cost: 4 },
     brakePads: { name: "Front brake pads (set)", cost: 38 },
     terminalKit: { name: "Battery terminal cleaning kit", cost: 6 },
-    chainLube: { name: "Bike chain oil", cost: 5 }
+    chainLube: { name: "Chain oil", cost: 5 },
+    pistonRings: { name: "Piston rings (dirt bike)", cost: 24 }
   };
 
   // 3C write-up: Cause = [part] + [condition], Correction = [action]
