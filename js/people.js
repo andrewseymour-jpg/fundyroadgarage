@@ -9,6 +9,7 @@ window.FRG = window.FRG || {};
  *   walker(look)            { frame(dir, phase, run) -> canvas }   dir 0..7 (world heading in 45-degree steps,
  *                           0 = +x, down-right on screen); phase 0..1 through one walk cycle (two steps); phase < 0 = standing
  *   cyclist(look)           { frame(dir16, pedal) -> canvas }      dir 0..15; pedal 0..1 through one crank turn
+ *   moto(look)              { frame(dir16, spin) -> canvas }       the dirt bike; spin 0..1 through a wheel turn
  *   FOOT_Y, BIKE_FOOT_Y     how far below the canvas bottom-centre the ground point is (for FRG.World.render footY)
  *   dirOf(dx, dy, n)        a world direction -> the nearest of n headings
  *   STRIDE, RUN_STRIDE      tiles travelled in one walk cycle, so animation matches speed
@@ -222,5 +223,84 @@ FRG.People = (function () {
     return (ccache[k] = { frame });
   }
 
-  return { walker, cyclist, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+  /* ------------------------------------------------------------------ the dirt bike */
+  // a small trail bike: knobby tires, a single-cylinder engine, a long seat. The rider wears a helmet.
+  function drawMoto(look, dir, spin) {
+    const W = 80, H = 80, AX = 40, AY = 64;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    const T = projector(dir * Math.PI / 8, AX, AY), P = T.P;
+    const shirt = look.shirt || "#2f5d8c", pants = look.pants || "#2a3440", skin = look.skin || "#e8b48a";
+    const RED = "#c8553d", DARKM = "#2a2f36", METAL = "#9aa1a8", TIRE = "#1e2226";
+    c.fillStyle = "rgba(0,0,0,.22)";
+    { const a = P(-24, 0, 0), b = P(24, 0, 0); c.beginPath(); c.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(9, Math.abs(b[0] - a[0]) / 2 + 7), Math.max(4, Math.abs(b[1] - a[1]) / 2 + 3.5), 0, 0, 7); c.fill(); }
+    const R = 10, rear = -18, front = 19;
+    const wheel = (u0) => {
+      c.strokeStyle = TIRE; c.lineWidth = 3.6; c.beginPath();
+      for (let k = 0; k <= 24; k++) { const t = k / 24 * Math.PI * 2; const p = P(u0 + Math.cos(t) * R, 0, R + Math.sin(t) * R); k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+      c.stroke();
+      // knobs, turning with the wheel
+      c.fillStyle = TIRE;
+      for (let k = 0; k < 10; k++) { const t = spin * Math.PI * 2 + k * Math.PI / 5; const p = P(u0 + Math.cos(t) * (R + 1.6), 0, R + Math.sin(t) * (R + 1.6)); c.fillRect(p[0] - 1, p[1] - 1, 2, 2); }
+      const hub = P(u0, 0, R); c.fillStyle = METAL; c.beginPath(); c.arc(hub[0], hub[1], 2.2, 0, 7); c.fill();
+    };
+    const far = (side) => side !== T.nearSide;
+    const pt = (q) => P(q.u, q.v || 0, q.z);
+    const hipZ = 33, shoulder = { u: 2, z: 47 }, bars = { u: 13, z: 37 };
+    const leg = (side) => {
+      const hip = { u: -6, v: side * 3.5, z: hipZ }, foot = { u: -2, v: side * 6, z: 15 };
+      const knee = joint(hip, foot, 11, 1); knee.v = side * 6.5;
+      seg3(c, pt(hip), pt(knee), pt(foot), 5.5, far(side) ? shade(pants, 0.82) : pants);
+      seg(c, pt(foot), P(foot.u + 4, foot.v, foot.z), 4.5, "#1e1e24");
+    };
+    const arm = (side) => {
+      const sh = { u: shoulder.u, v: side * 6, z: shoulder.z }, hand = { u: bars.u, v: side * 8, z: bars.z + 1 };
+      const el = joint(sh, hand, 9, -1); el.v = side * 8;
+      seg3(c, pt(sh), pt(el), pt(hand), 4, far(side) ? shade(shirt, 0.78) : shade(shirt, 0.92));
+      c.fillStyle = "#1e1e24"; const hp = pt(hand); c.beginPath(); c.arc(hp[0], hp[1], 2.2, 0, 7); c.fill();   // gloves
+    };
+    const fs = -T.nearSide, ns = T.nearSide;
+    wheel(rear); wheel(front);
+    leg(fs); arm(fs);
+    // frame, swingarm, forks
+    seg(c, P(rear, 0, R), P(-2, 0, 14), 3, DARKM);                                  // swingarm
+    seg3(c, P(-2, 0, 14), P(8, 0, 26), P(14, 0, 33), 3, DARKM);                     // frame down to the head tube
+    seg(c, P(14, 0, 34), P(front, 0, R), 3, METAL);                                 // forks
+    // the engine: a block with a finned cylinder
+    { const e0 = P(-6, 0, 8), e1 = P(6, 0, 22); c.fillStyle = "#6b7480"; c.beginPath(); const pts = [P(-7, 0, 9), P(5, 0, 9), P(7, 0, 20), P(-5, 0, 22)]; pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); void e0; void e1;
+      for (let k = 0; k < 3; k++) seg(c, P(-3 + k * 3, 0, 18), P(-1 + k * 3, 0, 25), 1.4, "#8a929c"); }
+    seg(c, P(4, 0, 12), P(-12, -3 * T.nearSide, 20), 2.4, "#555b62");             // exhaust pipe
+    // plastics: rear fender and seat, tank, front fender, number plate
+    seg(c, P(-24, 0, 24), P(-8, 0, 29), 3.5, RED);
+    seg(c, P(-14, 0, 31), P(0, 0, 31), 4.5, "#2a2a2e");
+    seg(c, P(0, 0, 30), P(10, 0, 31), 6.5, RED);
+    seg(c, P(14, 0, 22), P(25, 0, 20), 3, RED);
+    seg(c, P(14, -5, 36), P(14, 5, 36), 2.5, "#2a2a2e"); seg(c, P(15, 0, 34), P(bars.u, 0, bars.z), 2.2, METAL);
+    // the rider, leaning forward
+    const hipC = P(-6, 0, hipZ + 1), shC = pt(shoulder);
+    seg(c, hipC, shC, 12, shirt);
+    const nk = P(shoulder.u + 1, 0, shoulder.z + 2); c.fillStyle = shade(skin, 0.9); c.fillRect(nk[0] - 2, nk[1] - 3, 4, 4);
+    // a helmet: round, with a visor toward the front
+    const hc = P(shoulder.u + 3, 0, shoulder.z + 9);
+    c.fillStyle = "#f4efe4"; c.beginPath(); c.arc(hc[0], hc[1], 7.4, 0, 7); c.fill();
+    c.fillStyle = RED; c.beginPath(); c.arc(hc[0], hc[1], 7.4, Math.PI * 1.05, Math.PI * 1.95); c.fill();
+    if (T.facing > -0.4) { const [sx, sy] = T.sdir; c.fillStyle = "#2a2f36"; c.beginPath(); c.ellipse(hc[0] + sx * 3.4, hc[1] + 1 + sy * 1.5, 4, 2.4, Math.atan2(sy, sx) * 0.3, 0, 7); c.fill(); }
+    leg(ns); arm(ns);
+    return cv;
+  }
+  const mcache = {};
+  function moto(look) {
+    look = look || {};
+    const k = [look.skin, look.shirt, look.pants].join("|");
+    if (mcache[k]) return mcache[k];
+    const frames = {};
+    const frame = (dir, spin) => {
+      const n = Math.floor(((spin % 1) + 1) % 1 * 4);
+      const key = dir + ":" + n;
+      return frames[key] || (frames[key] = drawMoto(look, dir, n / 4));
+    };
+    return (mcache[k] = { frame });
+  }
+
+  return { walker, cyclist, moto, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
 })();

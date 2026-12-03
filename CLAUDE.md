@@ -13,3 +13,5 @@
 - Repairs are hands-on scenes in `js/workshop.js` (steps are a tool plus a part, in a safe order); a job's repair names its scene. Tests can have a `read` picture so students judge the result themselves: don't let a picture or result text give the answer away.
 - Job content lives in `js/jobs-data.js`; the step engine in `js/jobs.js` shouldn't need changes to add a job. Tag every step with an outcome so it counts in `FRG.Grades`.
 - Placeholder names (mentor Mr. Ainsley, the city Mercer Falls, customers) and the job content are drafts for the teacher to review.
+- Engine rebuilds are `FRG.Rebuild.open(engineId, ...)` in `js/rebuild.js` (parts, what must come off first, specs per engine in `ENGINES`). Progress is saved in `state.flags.rebuild`.
+- The dirt bike: `state.ride === "dirt"` with `state.fuel` (litres). Back-country breakdowns are in `js/trail.js` (`FAULTS`).

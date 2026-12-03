@@ -64,11 +64,28 @@ FRG.Places = (function () {
     const need = FRG.Jobs.current();
     const needPart = need && need.v.part;
     const rows = Object.entries(D.PARTS).map(([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? " &middot; needed for the job in bay 1" : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${p.cost}</button></div>`).join("");
+    const f = flags(), gasNeed = Math.max(0, G().TANK - (s.fuel || 0)), gasCost = Math.ceil(gasNeed * G().GAS_PRICE * 100) / 100;
+    const gas = f.dirtFound ? `<h3 class="set-h">Gas (cash only)</h3>
+      <div class="shop-row"><div><b>Fill the dirt bike's tank</b><div class="item-meta">${(s.fuel || 0).toFixed(1)} of ${G().TANK} L now &middot; $${G().GAS_PRICE.toFixed(2)} a litre</div></div><button class="btn btn-sm" id="p-gas" ${gasNeed < 0.1 || s.cash < gasCost ? "disabled" : ""}>$${gasCost.toFixed(2)}</button></div>
+      <div class="shop-row"><div><b>Spare gas can, 2 L</b><div class="item-meta">Carried with you. Used if you run dry. You have ${inv.gasCan || 0}.</div></div><button class="btn btn-sm" id="p-can" ${s.cash < 4 || (inv.gasCan || 0) >= 2 ? "disabled" : ""}>$4.00</button></div>` : "";
     G().openModal("Bayside Parts & Supply", `
       <p>"Parts go on the garage's account. You pay me when your customer pays you."</p>
       ${rows}
+      ${gas}
       <p class="item-meta">Garage account owed: <b>$${s.owed || 0}</b></p>
       <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
+    if ($("p-gas")) $("p-gas").onclick = () => {
+      if (s.cash < gasCost) return;
+      s.cash = Math.round((s.cash - gasCost) * 100) / 100; s.fuel = G().TANK;
+      if (FRG.Audio) FRG.Audio.sfx("coin");
+      G().toast(`Tank full: ${gasNeed.toFixed(1)} L for $${gasCost.toFixed(2)}.`, "good"); G().objectiveChanged(); parts();
+    };
+    if ($("p-can")) $("p-can").onclick = () => {
+      if (s.cash < 4) return;
+      s.cash -= 4; inv.gasCan = (inv.gasCan || 0) + 1;
+      if (FRG.Audio) FRG.Audio.sfx("coin");
+      G().toast("Spare gas can: 2 L.", "good"); parts();
+    };
     document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
       const id = b.dataset.p;
       inv[id] = (inv[id] || 0) + 1; s.owed = (s.owed || 0) + D.PARTS[id].cost;
@@ -120,6 +137,109 @@ FRG.Places = (function () {
           <p>Pedalling uses your energy. Eat to refuel.</p>`, () => G().objectiveChanged());
       }, false, 5);
     });
+  }
+
+  /* ------------------------------------------------------------------ the engine stand and the dirt bike (Phase 3) */
+  const workArea = (mentorSays) => `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div><div class="wo-side"><div id="mini"></div></div></div>
+      ${mentorSays ? `<div class="mentor"><b>${MENTOR}:</b> ${mentorSays}</div>` : ""}</div>`;
+  function engineStand() {
+    const s = st(), f = flags();
+    if (s.level < 1) return msg("Small-engine stand", `<p>A small engine bolted to a stand: one cylinder, a pull cord, a carburetor. The same kind you take apart in class.</p><p class="item-meta">${MENTOR}: "Once you're registered as an apprentice, we'll take one apart together."</p>`);
+    if (f.classRebuild && !f.rebuild) {
+      G().openModal("Small-engine stand", `<p>You rebuilt this engine. It runs like new.</p><p>Want to take it apart again for practice? Practice counts in your logbook.</p>
+        <div class="dialog-actions"><button class="btn" id="p-no">Not now</button><button class="btn btn-primary" id="p-go">Rebuild it again</button></div>`);
+      $("p-no").onclick = G().closeModal; $("p-go").onclick = () => runRebuild("classEngine");
+      return;
+    }
+    runRebuild("classEngine");
+  }
+  function runRebuild(id) {
+    const f = flags(), first = id === "classEngine" ? !f.classRebuild : !f.dirtEngine;
+    if (f.rebuild && f.rebuild.engine && f.rebuild.engine !== id) return msg("One engine at a time", `<p>You're part way through the ${f.rebuild.engine === "dirtBike" ? "dirt bike's engine" : "class engine"}. Finish that one first.</p>`);
+    G().openModal(id === "classEngine" ? "Engine rebuild" : "The dirt bike's engine", workArea(id === "classEngine"
+      ? (first ? "Drain it, then take it apart from the outside in. Lay every part out in order: the last part off is the first part back on." : "Your turn. No hints this time unless you get stuck.")
+      : "Same kind of engine as the class one. You know this. Measure everything: an old engine hides worn parts."), { wide: true });
+    const R = FRG.Rebuild.ENGINES[id];
+    R.guide = id === "classEngine" && first;
+    FRG.Rebuild.open(id, $("mini"), $("bp"), () => {
+      G().addMinutes(90);
+      (st().log || (st().log = [])).push({ job: id === "classEngine" ? "Class engine rebuild" : "Dirt bike engine rebuild", who: MENTOR, d: st().dayCount, note: "" });
+      if (id === "classEngine") {
+        const was = f.classRebuild; f.classRebuild = true;
+        msg("Engine rebuilt", was ? `<p>Faster every time. That's how it gets into your hands.</p>` :
+          `<p>${MENTOR} signs your logbook.</p><p>"You just did what every apprentice does in their first year. Now look under that small tarp in bay 2. Same kind of engine, just bigger."</p>`, () => G().objectiveChanged());
+      } else {
+        f.dirtEngine = true;
+        msg("The engine runs", `<p>The old trail bike's engine runs smooth. New rings, timing on the marks, valves set.</p><p>Next: the chain, the tires and the spark plug. Then gas.</p>`, () => { G().objectiveChanged(); dirtBike(); });
+      }
+    });
+  }
+  function dirtBike() {
+    const s = st(), f = flags(), inv = s.inv || (s.inv = {});
+    if (f.dirtReady) {
+      G().openModal("Your dirt bike", `<p>Gas: <b>${(s.fuel || 0).toFixed(1)} L</b> of ${G().TANK} L.</p><p>Helmet on. Ride it out?</p>
+        <div class="dialog-actions"><button class="btn" id="p-no">Not now</button><button class="btn btn-primary" id="p-go">Ride it out</button></div>`);
+      $("p-no").onclick = G().closeModal; $("p-go").onclick = () => G().takeBikeOut("dirt");
+      return;
+    }
+    if (!f.dirtFound) {
+      if (!f.classRebuild) return msg("Under the tarps", `<p>A big tarp covers your great-uncle's old pickup. Under a smaller tarp beside it, you can see the shape of a dirt bike.</p>
+        <p class="item-meta">${MENTOR}: "${s.level < 1 ? "Those can wait. Get some jobs under your belt first." : "That bike has the same kind of engine as the one on the stand. Learn on the stand first."}"</p>`);
+      f.dirtFound = true; FRG.World.refresh();
+      return msg("Under the small tarp", `<p>You pull the tarp off. Dust everywhere. It's a little red trail bike: one cylinder, a carburetor, knobby tires.</p>
+        <p>${MENTOR}: "Your great-uncle rode that up the old logging road every fall. The engine's tired, the chain is dry, and the plug is probably done. Fix it up and the back country is yours."</p>`, () => { G().objectiveChanged(); dirtBike(); });
+    }
+    const items = [
+      { done: !!f.dirtEngine, name: "Rebuild the engine", note: f.rebuild && f.rebuild.engine === "dirtBike" ? "in progress" : "on the stand, like the class engine", act: "engine" },
+      { done: !!f.dirtChassis, name: "Chain, tires and spark plug", note: "needs chain oil and a spark plug from Bayside Parts", act: "chassis" },
+      { done: (s.fuel || 0) > 0, name: "Gas in the tank", note: "Bayside Parts sells gas", act: null },
+      { done: false, name: "Start it up", note: "", act: "start" }
+    ];
+    const ready = items.slice(0, 3).every((i) => i.done);
+    G().openModal("Restore the dirt bike", `<ul class="restore-list">${items.map((i) => `<li class="${i.done ? "done" : ""}"><span><b>${esc(i.name)}</b>${i.note && !i.done ? `<br><span class="item-meta">${esc(i.note)}</span>` : ""}</span>
+        ${i.done ? "&#10003;" : i.act === "start" ? `<button class="btn btn-sm btn-primary" data-act="start" ${ready ? "" : "disabled"}>Start it</button>` : i.act ? `<button class="btn btn-sm" data-act="${i.act}">Work on it</button>` : ""}</li>`).join("")}</ul>
+      <div class="dialog-actions"><button class="btn" id="p-ok">Close</button></div>`);
+    $("p-ok").onclick = G().closeModal;
+    document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => {
+      const a = b.dataset.act;
+      if (a === "engine") return runRebuild("dirtBike");
+      if (a === "chassis") return dirtChassis();
+      if (a === "start") return firstRide();
+    }));
+  }
+  function dirtChassis() {
+    const s = st(), f = flags(), inv = s.inv || (s.inv = {});
+    const miss = [!inv.chainLube && "chain oil", !inv.sparkPlug && "a small-engine spark plug"].filter(Boolean);
+    if (miss.length) return msg("Chain, tires and spark plug", `<p>You need ${miss.join(" and ")} from Bayside Parts first.</p>`, () => G().objectiveChanged());
+    G().openModal("Chain, tires and spark plug", workArea("Chain first: slack, then tighten, then oil. Tires low for the trail. Then a new plug."), { wide: true });
+    FRG.Workshop.hands($("mini"), $("bp"), "dirtbike", { show: false, game: (name, el, cb) => FRG.Jobs.gapGame(el, { target: 0.76 }, cb) }, (score) => {
+      FRG.Grades.record("3.14", score, 0.5, { job: "dirt bike", step: "chain" });
+      FRG.Grades.record("3.11", score, 0.5, { job: "dirt bike", step: "plug" });
+      FRG.Jobs.questionGame($("mini"), { explore: "gears", q: "The dirt bike has a small sprocket on the engine and a big one on the back wheel. Why?",
+        options: ["So the wheel turns slower but with more force, for climbing", "So the wheel turns faster than the engine", "To make the chain last longer"], answer: 0,
+        why: "A small gear turning a big gear is slower but stronger. The engine spins fast; the back wheel gets more turning force (torque) to climb hills." }, (right) => {
+        FRG.Grades.record("3.14", right ? 1 : 0, 1, { job: "dirt bike", step: "question" });
+        FRG.Grades.record("3.4", right ? 1 : 0.3, 0.5, { job: "dirt bike", step: "question" });
+        ["chainLube", "sparkPlug"].forEach((k) => { inv[k] -= 1; if (!inv[k]) delete inv[k]; });
+        f.dirtChassis = true; G().addMinutes(40); G().objectiveChanged();
+        dirtBike();
+      }, false, 6);
+    });
+  }
+  function firstRide() {
+    const f = flags();
+    f.dirtReady = true; FRG.World.refresh(); G().objectiveChanged();
+    if (FRG.Audio) FRG.Audio.sfx("good");
+    msg("It starts!", `<p>Choke on, two pulls on the kick-starter, and the old bike coughs to life. Choke off. It settles into a steady thump.</p>
+      <p>Press <span class="kbd">${esc(FRG.Settings.keyLabel("moto"))}</span> outside to get on and off. Hold a direction for gas, hold the opposite way to brake.</p>
+      <p>Gears: <span class="kbd">${esc(FRG.Settings.keyLabel("gearDown"))}</span> down, <span class="kbd">${esc(FRG.Settings.keyLabel("gearUp"))}</span> up. Low gears pull hard; high gears go fast.</p>
+      <p>Watch the gas. The old logging road past the gate at the top of the trunk road is open to you now.</p>`, () => dirtBike());
+  }
+  function trailhead() {
+    const s = st(), f = flags();
+    if (s.riding && s.ride === "dirt") return G().goMap("back", FRG.Maps.back.spawn);
+    if (f.dirtReady) return msg("Old logging road", `<p>Washed out and rough, but your dirt bike can handle it. Get on it (<span class="kbd">${esc(FRG.Settings.keyLabel("moto"))}</span>) and ride through the gap beside the gate.</p>`);
+    return msg("Old logging road", `<p>The road past the gate is washed out and rough: rocks, mud and roots. Too far and too rough to walk or pedal.</p><p class="item-meta">You'd need something with an engine and knobby tires.</p>`);
   }
 
   /* ------------------------------------------------------------------ the bus */
@@ -246,6 +366,10 @@ FRG.Places = (function () {
     if (J.done === 0) return "Your great-uncle would be glad to see the lights on in here. There's a work order on the desk. Let's start with something small.";
     if (J.done >= 1 && !f.bikeFrame) return "You'll wear out your boots walking everywhere. The salvage yard has an old bike frame, cheap.";
     if (s.level === 0) return `Every job you finish goes in your logbook. Three jobs and you can register as an apprentice.`;
+    if (!f.classRebuild) return "You're an apprentice now. Come take that engine on the stand apart with me. Same as you do in class.";
+    if (!f.dirtFound) return "Go pull the small tarp off in bay 2. I think you're ready for it.";
+    if (!f.dirtReady) return "That old bike won't fix itself. Engine first, then the chain, tires and plug, then gas.";
+    if (!f.backVisited) return "Take the dirt bike up the old logging road. Your great-uncle loved the lookout.";
     return "A good technician tests first, fixes second, and writes it up so the next person understands.";
   }
   function logbook() {
@@ -283,7 +407,9 @@ FRG.Places = (function () {
     const f = flags();
     switch (s.id) {
       case "busStop": return bus("fundy");
-      case "trailhead": return msg("Old logging road", `<p>The road past the gate is washed out and rough: rocks, mud and roots. Too far and too rough to walk or pedal.</p><p class="item-meta">You'd need something with an engine and knobby tires.</p>`);
+      case "trailhead": return trailhead();
+      case "engineStand": return engineStand();
+      case "lookout": case "mine": case "cove": case "campfire": return FRG.Trail.place(s.id);
       case "swings": return msg("Playground", "<p>You swing for a minute. Nobody's watching. It's great.</p>");
       case "pool": return msg("Outdoor pool", st().season === "Summer" ? "<p>Open 1 to 8 every day. Lessons in the morning.</p>" : "<p>Closed for the season. The water is covered for the winter.</p>");
       case "ballField": return msg("Ball field", "<p>The town team plays here on summer nights. Somebody left a glove on the bench.</p>");
@@ -292,10 +418,10 @@ FRG.Places = (function () {
       case "bench": return bench();
       case "shelf": {
         const inv = st().inv || {};
-        const items = Object.entries(inv).filter(([, n]) => n > 0).map(([id, n]) => `<li>${esc(D.PARTS[id].name)} &times; ${n}</li>`).join("");
+        const items = Object.entries(inv).filter(([id, n]) => n > 0 && (D.PARTS[id] || id === "gasCan")).map(([id, n]) => `<li>${esc(id === "gasCan" ? "Spare gas can (2 L)" : D.PARTS[id].name)} &times; ${n}</li>`).join("");
         return msg("Parts shelf", items ? `<ul class="test-log">${items}</ul>` : "<p>Empty, apart from some very old fan belts.</p>");
       }
-      case "tarps": return msg("Under the tarps", `<p>A big tarp covers your great-uncle's old pickup. Under a smaller tarp beside it, you can see the shape of a dirt bike.</p><p class="item-meta">${MENTOR}: "Those can wait. Get some jobs under your belt first."</p>`);
+      case "tarps": return dirtBike();
       case "bike": return G().takeBikeOut();
     }
   }

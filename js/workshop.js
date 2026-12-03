@@ -358,6 +358,58 @@ FRG.Workshop = (function () {
     }
   };
 
+  /* ---------------------------------------------------------- the dirt bike: chain, tires, spark plug */
+  SCENES.dirtbike = {
+    title: "Get the dirt bike road-ready",
+    tools: [["wrench", "Wrench"], ["hands", "Hands"], ["oil", "Chain oil"], ["pump", "Pump and gauge"], ["socket", "Plug socket"], ["plug", "New spark plug"]],
+    steps: [
+      { tool: "wrench", part: "axle", say: "Loosen the rear axle nut.", done: "Axle nut loose. Now the back wheel can slide back a little." },
+      { tool: "hands", part: "adjuster", say: "Turn the chain adjuster to take up the slack.", done: "About 3 cm of up-and-down play. Too tight wears out the chain and sprockets; too loose and it jumps off.", before: "Loosen the axle nut first, or the wheel can't move." },
+      { tool: "wrench", part: "axle", say: "Tighten the axle nut.", done: "Axle tight. The wheel is straight and the chain is right.", before: "Adjust the chain first." },
+      { tool: "oil", part: "chain", say: "Oil the chain.", done: "Chain oiled. A dry chain wastes power as friction and wears out fast.", before: "Set the chain slack and tighten the axle first." },
+      { tool: "pump", part: "rear", say: "Pump up the back tire.", done: "15 PSI. Trail tires run soft so the knobs grip the dirt." },
+      { tool: "pump", part: "front", say: "Pump up the front tire.", done: "15 PSI." },
+      { tool: "socket", part: "plug", say: "Take out the old spark plug.", done: "The old plug is black and sooty: fouled from years of sitting." },
+      { tool: "plug", part: "plug", say: "Gap the new plug and put it in.", game: "gap", done: "New plug in, gapped and snug.", before: "Take the old plug out first." }
+    ],
+    parts() {
+      return [{ id: "axle", name: "Rear axle nut", x: 80, y: 150, r: 7 }, { id: "adjuster", name: "Chain adjuster", x: 48, y: 150, r: 8 }, { id: "chain", name: "Chain", x: 128, y: 172, r: 12 },
+        { id: "rear", name: "Back tire", x: 80, y: 197, r: 12 }, { id: "front", name: "Front tire", x: 286, y: 197, r: 12 }, { id: "plug", name: "Spark plug", x: 190, y: 98, r: 8 },
+        { id: "tank", name: "Gas tank", x: 210, y: 76, r: 12 }, { id: "seat", name: "Seat", x: 140, y: 74, r: 12 }, { id: "engine", name: "Engine", x: 180, y: 140, r: 16 }];
+    },
+    draw(c, st, t) {
+      line(c, [[10, 208], [350, 208]], SOFT, 1);
+      const tire = (x, flat) => { c.save(); c.beginPath(); c.ellipse(x, 160 + flat * 3, 46 + flat * 3, 46 - flat * 3, 0, 0, 7); c.strokeStyle = INK; c.lineWidth = 3; c.stroke(); c.restore();
+        for (let k = 0; k < 20; k++) { const a = k * Math.PI / 10; fillRect(c, x + Math.cos(a) * (47 + flat * 2) - 1.5, 160 + flat * 3 + Math.sin(a) * (47 - flat * 2) - 1.5, 3, 3, INK, null); }
+        circ(c, x, 160, 36, SOFT); };
+      const slack = st < 2 ? 1 : st === 2 ? 1 - ease(t) : 0;
+      const ax = 80;
+      tire(ax, st < 5 ? 1 : st === 5 ? 1 - ease(t) : 0); tire(286, st < 6 ? 1 : st === 6 ? 1 - ease(t) : 0);
+      // swingarm, frame, forks
+      line(c, [[ax, 160], [160, 150]], INK, 3); line(c, [[160, 150], [200, 110], [252, 82]], INK, 3); line(c, [[252, 82], [286, 160]], INK, 3);
+      line(c, [[150, 150], [120, 96], [124, 82]], INK, 2);
+      // engine, with a finned cylinder and the spark plug on top
+      fillRect(c, 160, 124, 42, 34, null, INK); for (let k = 0; k < 4; k++) line(c, [[176, 108 + k * 5], [202, 104 + k * 5]], SOFT, 1.5);
+      line(c, [[176, 124], [180, 102], [202, 98], [204, 122]], INK, 2);
+      if (st < 7) line(c, [[190, 102], [190, 92]], INK, 4);
+      else if (st >= 8) line(c, [[190, 102], [190, 92]], OK, 4);
+      else { line(c, [[300, 40], [300, 52]], BAD, 4); txt(c, "old plug: fouled", 300, 62, { size: 9, col: BAD }); }
+      // tank, seat, fenders, bars
+      poly(c, [[186, 66], [236, 70], [228, 86], [190, 84]], null, INK); poly(c, [[104, 72], [184, 70], [186, 80], [110, 82]], null, INK);
+      line(c, [[30, 112], [100, 92]], INK, 2); line(c, [[262, 118], [318, 118]], INK, 2); line(c, [[248, 82], [240, 60], [262, 58]], INK, 2);
+      // the sprockets and chain: sags until it's adjusted
+      circ(c, ax, 160, 16); circ(c, 168, 152, 7);
+      const col = st >= 4 ? HOT : INK, sag = 6 + slack * 14;
+      line(c, [[ax, 144], [168, 145]], col, 2);
+      c.save(); c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(ax, 176); c.quadraticCurveTo(124, 176 + sag, 168, 159); c.stroke(); c.restore();
+      if (slack > 0.05) txt(c, "loose chain", 124, 196 + slack * 4, { size: 9, col: BAD });
+      // the axle nut and the adjuster
+      nut(c, ax, 160, st >= 1 && st < 3 ? BAD : INK); fillRect(c, 40, 156, 16, 8, null, INK);
+      if (st === 4 && t < 1) for (let k = 0; k < 4; k++) circ(c, 100 + k * 14, 150 + ((t * 30 + k * 6) % 14), 1.8, null, HOT);
+      if ((st === 5 || st === 6) && t < 1) { const gx = st === 5 ? 40 : 320; circ(c, gx, 60, 16); const a = -2.4 + 1.6 * ease(t); line(c, [[gx, 60], [gx + Math.cos(a) * 12, 60 + Math.sin(a) * 12]], HOT, 2); txt(c, "15 PSI", gx, 84, { size: 8, col: SOFT }); }
+    }
+  };
+
   /* ======================================================================= the hands-on game */
   function hands(el, cv, id, opts, onDone) {
     const S = SCENES[id];

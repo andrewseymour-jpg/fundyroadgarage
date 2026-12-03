@@ -6,7 +6,7 @@ It runs in any modern browser with no install and no build step, and is designed
 
 ## Status
 
-**Phase 2 (this version):** the first playable slice.
+**Phase 2:** the first playable slice.
 
 - **The garage:** walk inside, meet your mentor, take work orders from the desk and do the job in bay 1
 - **Three jobs**, each with two versions: a lawn mower that won't start (spark plug or stale fuel), grinding brakes (worn pads), and a car that just clicks (drained battery or corroded terminal)
@@ -27,7 +27,16 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The garage inside matches the outside:** you come in by the office door beside the bays, and the bay doors, the office door and the exit are where they are on the building
 - **The town:** a real layout (Main Street, School Road, Shore Road), a school with its lot, buses and a playing field, a park with a pond, playground and gazebo, a library, a ball field, the arena, an outdoor pool, a church and a lighthouse. People walk the sidewalks, kids play on the field, cars drive and stop for you, a boat crosses the bay, gulls circle, and chimneys smoke in the cold months.
 
-Still to come: the shore trail and farm country for the bike, the dirt bike, the engine rebuild, more jobs, the electric car and the teacher dashboard (see the design document).
+**Phase 3 (this version, engine rebuild):**
+
+- **The class engine rebuild** (Apprentice Level 1, the small-engine stand in the garage): a single-cylinder, carbureted four-stroke like the one in class. Drain the gas and oil, then take it apart from the outside in on an exploded-view blueprint. Every part gets a one-line label and shows which of the four strokes it works in. Parts go back on in the reverse order.
+- **Measuring:** the piston ring end gap with feeler blades (in spec or worn out), the valve clearance and the coil air gap (set with the adjuster, check with the blade)
+- **Timing marks:** line up the dots on the crankshaft and camshaft gears. If they're off, the engine won't run, and a picture shows why (the exhaust valve is open on the power stroke).
+- **Fill and start:** pick the right oil (used oil goes to recycling), add gas, pull the cord, and answer a question about the strokes
+- **The dirt bike** under the second tarp in bay 2: rebuild its engine (the rings are worn, so buy new ones), then the chassis (chain slack, chain oil, tires, spark plug gap), buy gas and start it. V gets on and off. It has a throttle, four gears, a rev counter and a gas tank; gas costs $1.65/L at Bayside Parts, which also sells a spare 2 L can.
+- **The back country:** past the gate at the top of the trunk road, old logging roads with mud holes lead to a fire lookout, an old mine and Lighthouse Cove. From the second trip on, the bike can break down out there (empty float bowl, fouled plug, chain off): test first, then fix it.
+
+Still to come: the shore trail and farm country for the bike, more jobs, the electric car, a racing sponsorship and the teacher dashboard (see the design document).
 
 **Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls) and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
 
@@ -41,7 +50,8 @@ Open `index.html`, or host the folder on GitHub Pages.
 | Run | Hold Shift |
 | Go in / talk / use | E or Enter |
 | Get on or off the bike | B |
-| Bike gears (down / up) | Q / R |
+| Get on or off the dirt bike | V (hold a direction for gas) |
+| Gears, bike or dirt bike (down / up) | Q / R |
 | Logbook | L |
 | Menu | Esc |
 | Mute | M |
@@ -64,11 +74,13 @@ Until then the game saves on the computer it's played on.
 | `js/world.js` | Loads one map at a time and draws it (cached ground and sprites, depth sorting, night, rain); collisions and "what's nearby" |
 | `js/life.js` | The town's life: people walking, cars, a boat, gulls, chimney smoke |
 | `js/people.js` | Characters and the bike as jointed 3D figures, drawn once per pose and cached |
-| `js/map-fundy.js`, `js/map-garage.js`, `js/map-city.js` | The maps: Fundy Road, inside the garage, and Mercer Falls |
+| `js/map-fundy.js`, `js/map-garage.js`, `js/map-city.js`, `js/map-back.js` | The maps: Fundy Road, inside the garage, Mercer Falls and the back country |
 | `js/art.js`, `js/art-more.js` | Every building, tree, vehicle and prop, drawn in code |
 | `js/jobs-data.js` | The job content: customers, parts, the three jobs and their versions |
 | `js/jobs.js` | Work orders, the seven job steps and the minigames (spark plug gap, multimeter, reading test pictures) |
 | `js/workshop.js` | Hands-on repairs (tool, then part) and the explainers you can play with |
+| `js/rebuild.js` | The engine rebuild: exploded view, measuring, timing marks, first start |
+| `js/trail.js` | Back-country breakdowns and the places to find |
 | `js/blueprint.js` | Blueprint teaching drawings |
 | `js/grades.js` | Outcomes and recent-weighted percents |
 | `js/places.js` | Shops, food, home, the bus, the college, the bike rebuild, the mentor and the logbook |

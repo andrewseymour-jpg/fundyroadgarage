@@ -364,6 +364,73 @@ window.FRG = window.FRG || {};
       box(c, P, 0.12, 0.42, 18, 0.76, 0.1, 18, "#2f7d6d"); wall(c, P, 0.525, 0.18, 0.82, 22, 32, "#f4efe4");
     })
   });
+  /* ---------------------------------------------------- Phase 3: the engine stand, the dirt bike, the back country */
+  Object.assign(M, {
+    // a small engine bolted to a stand, ready to take apart
+    engineStand: () => I.sprite(1, 1, 48, (c, P) => {
+      [[0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]].forEach(([x, y]) => box(c, P, x - 0.03, y - 0.03, 0, 0.06, 0.06, 18, "#3d4852"));
+      box(c, P, 0.15, 0.15, 18, 0.7, 0.7, 2, "#3d4852");
+      box(c, P, 0.25, 0.25, 20, 0.5, 0.45, 12, "#8a929c");                       // the crankcase
+      box(c, P, 0.35, 0.3, 32, 0.25, 0.3, 10, "#9aa1a8");                        // the cylinder
+      for (let z = 34; z < 42; z += 3) box(c, P, 0.33, 0.28, z, 0.29, 0.34, 1, "#6b737c");
+      box(c, P, 0.2, 0.55, 26, 0.6, 0.3, 9, "#c8553d");                          // the tank
+      box(c, P, 0.62, 0.3, 22, 0.15, 0.2, 10, "#2a2f36");                        // the shroud and pull cord
+    }),
+    // the restored trail bike, parked on its stand (front toward -x)
+    dirtBike: () => I.sprite(2, 1, 44, (c, P) => {
+      const tire = (x) => { const [a, b] = P(x, 0.55, 10); c.fillStyle = "#1e2226"; c.beginPath(); c.ellipse(a, b, 10, 10.5, 0, 0, 7); c.fill(); c.fillStyle = "#9aa1a8"; c.beginPath(); c.ellipse(a, b, 3, 3.2, 0, 0, 7); c.fill(); };
+      tire(0.35); tire(1.65);
+      box(c, P, 0.75, 0.42, 9, 0.5, 0.26, 12, "#6b7480");                       // engine
+      box(c, P, 0.5, 0.45, 24, 0.55, 0.2, 5, "#c8553d");                         // tank
+      box(c, P, 1.0, 0.46, 26, 0.75, 0.18, 3, "#2a2a2e");                        // seat
+      box(c, P, 1.65, 0.44, 22, 0.4, 0.22, 3, "#c8553d");                        // rear fender
+      box(c, P, 0.05, 0.44, 18, 0.45, 0.22, 3, "#c8553d");                       // front fender
+      const f0 = P(0.35, 0.55, 10), f1 = P(0.5, 0.55, 32); c.strokeStyle = "#9aa1a8"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(f0[0], f0[1]); c.lineTo(f1[0], f1[1]); c.stroke();
+      box(c, P, 0.45, 0.25, 32, 0.08, 0.6, 2, "#2a2a2e");                        // bars
+    }),
+    // the back country
+    mineEntrance: () => I.sprite(3, 2, 80, (c, P) => {
+      poly(c, [P(0, 2, 0), P(3, 2, 0), P(3, 0, 60), P(0, 0, 60)], "#7a6a58");
+      poly(c, [P(3, 2, 0), P(3, 0, 0), P(3, 0, 60)], "#5e5244");
+      poly(c, [P(0.9, 2.01, 0), P(2.1, 2.01, 0), P(2.1, 2.01, 30), P(0.9, 2.01, 30)], "#14171a");
+      box(c, P, 0.75, 1.9, 0, 0.15, 0.15, 34, "#8a5a3a"); box(c, P, 2.1, 1.9, 0, 0.15, 0.15, 34, "#8a5a3a"); box(c, P, 0.7, 1.9, 32, 1.6, 0.18, 5, "#8a5a3a");
+      wall(c, P, 2.06, 1.0, 2.0, 40, 50, "#f6d58e"); wallText(c, P, 1.5, 2.065, 45, "DANGER: KEEP OUT", FONT(4.8), "#b3261e");
+    }, { noShadow: true }),
+    oreCart: () => I.sprite(1, 1, 26, (c, P) => {
+      box(c, P, 0.2, 0.25, 6, 0.6, 0.5, 12, "#8a4a2e");
+      for (const x of [0.3, 0.7]) { const [a, b] = P(x, 0.75, 4); c.fillStyle = "#2a2f36"; c.beginPath(); c.arc(a, b, 3.5, 0, 7); c.fill(); }
+      box(c, P, 0, 0.45, 0, 1, 0.05, 1, "#5e5244"); box(c, P, 0, 0.7, 0, 1, 0.05, 1, "#5e5244");
+    }),
+    lookout: () => I.sprite(2, 2, 120, (c, P) => {
+      [[0.2, 0.2], [1.8, 0.2], [0.2, 1.8], [1.8, 1.8]].forEach(([x, y]) => box(c, P, x - 0.06, y - 0.06, 0, 0.12, 0.12, 80, "#8a6a48"));
+      for (let z = 20; z < 80; z += 30) { box(c, P, 0.15, 1.75, z, 1.7, 0.05, 2, "#8a6a48"); box(c, P, 1.75, 0.15, z, 0.05, 1.7, 2, "#8a6a48"); }
+      box(c, P, 0, 0, 80, 2, 2, 4, "#a8845e");
+      box(c, P, 0, 1.92, 84, 2, 0.08, 14, "#a8845e"); box(c, P, 1.92, 0, 84, 0.08, 2, 14, "#a8845e");
+      poly(c, [P(-0.1, -0.1, 108), P(2.1, -0.1, 108), P(2.1, 2.1, 108), P(-0.1, 2.1, 108)], "#5c5f66");
+      [[0.05, 0.05], [1.95, 0.05], [0.05, 1.95], [1.95, 1.95]].forEach(([x, y]) => box(c, P, x - 0.04, y - 0.04, 84, 0.08, 0.08, 24, "#8a6a48"));
+      // a ladder
+      for (let z = 6; z < 80; z += 8) box(c, P, 0.7, 2.0, z, 0.6, 0.04, 1.5, "#6b4a2e");
+    }),
+    stump: () => I.sprite(1, 1, 14, (c, P) => { box(c, P, 0.32, 0.32, 0, 0.36, 0.36, 9, "#8a5a3a"); poly(c, [P(0.32, 0.32, 9), P(0.68, 0.32, 9), P(0.68, 0.68, 9), P(0.32, 0.68, 9)], "#d9b98a"); }),
+    logPile: () => I.sprite(2, 1, 26, (c, P) => {
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 3 - r; k++) { const [a, b] = P(0.05, 0.25 + k * 0.25 + r * 0.12, 5 + r * 8); c.fillStyle = "#8a5a3a"; c.beginPath(); c.ellipse(a + 30, b - 14, 30, 5, 0.46, 0, 7); c.fill(); c.fillStyle = "#d9b98a"; c.beginPath(); c.ellipse(a, b, 4.5, 4.5, 0, 0, 7); c.fill(); }
+    }),
+    boulder: () => I.sprite(1, 1, 30, (c, P) => { box(c, P, 0.1, 0.15, 0, 0.8, 0.7, 18, "#8f8b82"); box(c, P, 0.25, 0.25, 18, 0.5, 0.45, 8, "#a29e95"); }),
+    wreckBoat: () => I.sprite(3, 2, 34, (c, P) => {
+      poly(c, [P(0.2, 0.4, 0), P(2.7, 0.2, 0), P(3, 1, 0), P(2.7, 1.8, 0), P(0.2, 1.6, 0)], "#6b5040");
+      poly(c, [P(0.2, 1.6, 0), P(2.7, 1.8, 0), P(2.7, 1.8, 14), P(0.2, 1.6, 10)], "#7a5c48");
+      for (let k = 0.5; k < 2.6; k += 0.45) box(c, P, k, 0.5, 4, 0.08, 1.1, 14, "#5e4436");
+    }, { noShadow: true }),
+    campfire: () => I.sprite(1, 1, 16, (c, P) => {
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; box(c, P, 0.45 + Math.cos(a) * 0.3, 0.45 + Math.sin(a) * 0.3, 0, 0.1, 0.1, 4, "#8f8b82"); }
+      box(c, P, 0.35, 0.45, 2, 0.3, 0.06, 3, "#3a2a20"); box(c, P, 0.45, 0.35, 2, 0.06, 0.3, 3, "#3a2a20");
+    }, { noShadow: true }),
+    trailSign: () => I.sprite(1, 1, 40, (c, P) => {
+      box(c, P, 0.46, 0.46, 0, 0.08, 0.08, 34, "#6b4a2e");
+      box(c, P, 0.1, 0.45, 24, 0.8, 0.08, 10, "#2f6b40");
+    })
+  });
+
   // the school gets a bigger, more real building: two storeys, a flag, a covered entrance and a gym
   M.school = () => I.sprite(6, 4, 104, (c, P) => {
     box(c, P, 3.6, 0, 0, 2.4, 4, 52, "#c9bfa8");

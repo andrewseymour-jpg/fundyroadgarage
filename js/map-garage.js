@@ -115,8 +115,11 @@ FRG.Maps.garage = (function () {
       { sprite: "charger", x: 0, y: 3.2, w: 1, d: 1 },
       // bay 2: the old pickup and the dirt bike under tarps, nose out toward the door
       { sprite: "tarpTruck@y", x: 5.7, y: 1.6, w: 2, d: 3 },
-      { sprite: "tarpBike@y", x: 7.9, y: 2, w: 1, d: 1 },
-      { sprite: "tires", x: 8.1, y: 0.2, w: 1, d: 1 },
+      { sprite: "tarpBike@y", x: 7.9, y: 2, w: 1, d: 1, when: () => !f.dirtFound },
+      { sprite: "dirtBike@y", x: 7.85, y: 1.6, w: 1, d: 2, block: false, when: () => f.dirtFound && !(st.riding && st.ride === "dirt") },
+      { sprite: "tires", x: 11, y: 0.2, w: 1, d: 1 },
+      // the small-engine stand (Apprentice Level 1)
+      { sprite: "engineStand", x: 9.6, y: 1.2, w: 1, d: 1 },
       // office corner
       { sprite: "desk@y", x: 10.75, y: 4.8, w: 1, d: 2 },
       { sprite: "fileCabinet", x: 10.75, y: 6.9, w: 1, d: 1 },
@@ -134,7 +137,8 @@ FRG.Maps.garage = (function () {
       { id: "desk", x: 10.1, y: 5.8, r: 1.1, label: "Work orders", verb: "check the work orders" },
       { id: "bench", x: 1.8, y: 1.6, r: 1.2, label: "Workbench", verb: () => (S().flags && S().flags.bikeFrame && !S().flags.bikeBuilt ? "rebuild the bike" : "look") },
       { id: "shelf", x: 1.4, y: 5.9, r: 1.1, label: "Parts shelf", verb: "look" },
-      { id: "tarps", x: 6.8, y: 5.4, r: 1.4, label: "Under the tarps", verb: "look" },
+      { id: "tarps", x: 6.8, y: 5.4, r: 1.4, label: () => (S().flags && S().flags.dirtFound ? "The dirt bike" : "Under the tarps"), verb: () => { const f = S().flags || {}; return f.dirtReady ? "ride it out" : f.dirtFound ? "work on it" : "look"; } },
+      { id: "engineStand", x: 10.1, y: 2.75, r: 1.1, label: "Small-engine stand", verb: "work on the engine" },
       { id: "bike", x: 9.9, y: 5.4, r: 0.8, label: "Your bicycle", verb: "take it outside", when: () => !!S().flags && S().flags.bikeBuilt && !S().riding }
     ],
     npcs: [
