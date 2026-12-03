@@ -1,93 +1,122 @@
 window.FRG = window.FRG || {};
 
 /**
- * FRG.World: draws the town and keeps the player out of walls.
- *   init(canvas)          builds the ground picture and the object list (once)
- *   fit()                 matches the drawing size to the window: always 540 px tall inside, width by shape
- *   blocked(x, y)         true where nobody can stand (water, buildings, trees, fences...)
- *   move(p, dx, dy)       moves p by (dx, dy) tiles, sliding along walls
- *   nearestDoor(p)        the building whose door p is standing at, or null
+ * FRG.World: draws the current map and keeps people out of walls. One map is loaded at a time
+ * (the home town, the garage inside, the city...), which keeps memory low on Chromebooks.
+ *
+ *   init(canvas)          sets up drawing
+ *   load(id)              builds the map's ground picture, object list and collision grid (FRG.Maps[id])
+ *   refresh()             rebuilds the object list (something appeared or went away)
+ *   map()                 the loaded map's definition
+ *   blocked(x, y)         true where nobody can stand (water, walls, buildings, trees, fences...)
+ *   move(p, dx, dy, r)    moves p by (dx, dy) tiles, sliding along walls; r = body radius in tiles
+ *   nearest(p)            the closest thing to use: { kind: "door" | "spot" | "npc" | "exit", ref, label, verb } or null
  *   render(view)          one frame: ground, objects and people (back to front), then night and rain
  *
+ * Map definition (see maps-*.js): { id, name, W, H, outdoor, bg, topPad, ground(x, y), edge?(x, y), paint?(c, P, dash),
+ *   buildings: [{ id, name, sprite, x, y, w, d, desc, enter?, verb? }], decor(): [{ sprite, x, y, w, d, block, when? }],
+ *   spots: [{ id, x, y, label, verb, r?, when? }], npcs: [{ id, name, x, y, look, when? }], exits: [{ x, y, to, at, label }], spawn }
+ *
  * Speed: the ground is one cached picture and every object is a cached sprite, so a frame is mostly copying
- * pictures. The drawing size stays at 540 px tall (scaled up by the browser), which is what keeps Chromebooks smooth.
+ * pictures. The drawing size stays at 540 px tall (scaled up by the browser), which keeps Chromebooks smooth.
  */
 FRG.World = (function () {
-  const I = FRG.Iso, T = FRG.Town, N = T.N;
-  let cv, ctx, ground, objs = [], solid = null, VW = 960, VH = 540;
-  const GROUND = { grass: ["#86b86f", "#7fb068"], road: ["#5b6068", "#5b6068"], gravel: ["#b9b4a8", "#b2ada0"], plank: ["#9a7350", "#8d6847"], mud: ["#a5523a", "#9b4c35"], water: ["#3f7fa6", "#3b79a0"], sand: ["#d8c79a", "#d1c091"] };
+  const I = FRG.Iso;
+  let cv, ctx, ground, objs = [], solid = null, VW = 960, VH = 540, M = null;
+  const GROUND = {
+    grass: ["#86b86f", "#7fb068"], road: ["#5b6068", "#5b6068"], gravel: ["#b9b4a8", "#b2ada0"], plank: ["#9a7350", "#8d6847"],
+    mud: ["#a5523a", "#9b4c35"], water: ["#3f7fa6", "#3b79a0"], sand: ["#d8c79a", "#d1c091"], woods: ["#4d7a43", "#47723e"],
+    concrete: ["#a9adb2", "#a3a7ac"], tile: ["#d9d4c8", "#cfc9bc"], floor: ["#8f7a62", "#88735b"], lawn: ["#7cb066", "#76a860"],
+    sidewalk: ["#c4c0b6", "#bdb9ae"], brick: ["#b0705a", "#a86a54"], wall: ["#2b323b", "#2b323b"]
+  };
+  const BLOCKS = new Set(["water", "woods", "wall"]);
+
+  function tile(c, x, y, col) {
+    const [sx, sy] = I.toScreen(x, y);
+    c.fillStyle = col; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.lineTo(sx - I.TW, sy + I.TH); c.closePath(); c.fill();
+    return [sx, sy];
+  }
+  const dash = (c, x0, y0, x1, y1, col) => {
+    const [a, b] = I.toScreen(x0, y0), [e, f] = I.toScreen(x1, y1);
+    c.strokeStyle = col || "#e9e2d0"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke();
+  };
 
   function buildGround() {
-    const W = N * 2 * I.TW, H = N * 2 * I.TH + I.OY * 2;
+    const topPad = M.topPad || 64;
+    // the picture is the map's bounding box; corners outside the diamond show the map's "outside" (woods, bay...)
+    const W = (M.W + M.H) * I.TW, H = (M.W + M.H) * I.TH + topPad + 64;
+    I.setOrigin(M.H * I.TW, topPad);
     ground = document.createElement("canvas"); ground.width = W; ground.height = H;
     const c = ground.getContext("2d");
-    c.fillStyle = GROUND.water[0]; c.fillRect(0, 0, W, H);
-    // beyond the edge of town: dark woods inland, the bay along the bottom
-    for (let y = -14; y < N + 14; y++) for (let x = -14; x < N + 14; x++) {
-      if (x >= 0 && y >= 0 && x < N && y < N) continue;
+    c.fillStyle = M.bg || GROUND.water[0]; c.fillRect(0, 0, W, H);
+    const R = Math.max(M.W, M.H);
+    for (let y = -R; y < M.H + R; y++) for (let x = -R; x < M.W + R; x++) {
+      const inside = x >= 0 && y >= 0 && x < M.W && y < M.H;
       const [sx, sy] = I.toScreen(x, y);
       if (sx < -I.TW || sx > W + I.TW || sy < -I.TH * 2 || sy > H) continue;
-      c.fillStyle = y >= 41 ? GROUND.water[(x + y) % 2] : (x * 5 + y * 3) % 4 ? "#4d7a43" : "#47723e";
-      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.lineTo(sx - I.TW, sy + I.TH); c.closePath(); c.fill();
-    }
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const g = T.ground(x, y), [sx, sy] = I.toScreen(x, y);
+      const g = inside ? M.ground(x, y) : (M.edge ? M.edge(x, y) : null);
+      if (!g) continue;
       const pair = GROUND[g] || GROUND.grass;
-      c.fillStyle = pair[(x * 7 + y * 13) % 3 === 0 ? 1 : 0];
-      c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.lineTo(sx - I.TW, sy + I.TH); c.closePath(); c.fill();
+      tile(c, x, y, pair[(x * 7 + y * 13) % 3 === 0 ? 1 : 0]);
       if (g === "plank") { c.strokeStyle = "rgba(60,40,20,.35)"; c.lineWidth = 1; for (let k = 0.25; k < 1; k += 0.25) { const [a, b] = I.toScreen(x, y + k), [e, f] = I.toScreen(x + 1, y + k); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); } }
       if (g === "water" && (x * 3 + y * 5) % 7 === 0) { c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx - 10, sy + 16); c.lineTo(sx + 6, sy + 16); c.stroke(); }
       if (g === "mud" && (x + y * 3) % 5 === 0) { c.fillStyle = "rgba(255,255,255,.12)"; c.beginPath(); c.ellipse(sx, sy + 16, 9, 3, 0, 0, 7); c.fill(); }
+      if (g === "concrete" && (x * 11 + y * 5) % 13 === 0) { c.fillStyle = "rgba(40,40,40,.12)"; c.beginPath(); c.ellipse(sx + 4, sy + 17, 11, 4, 0, 0, 7); c.fill(); }
+      if (g === "tile") { c.strokeStyle = "rgba(0,0,0,.08)"; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.stroke(); }
     }
-    // road centre lines
-    c.fillStyle = "#e9e2d0";
-    for (let y = 0; y <= 36; y += 2) if (!(y >= 19 && y <= 22) && !(y >= 34)) dash(c, 13, y + 0.2, 13, y + 0.8);
-    for (let x = 0; x < N; x += 2) if (!(x >= 11 && x <= 14) && !(x >= 29 && x <= 32)) dash(c, x + 0.2, 21, x + 0.8, 21);
-    for (let x = 5; x < 44; x += 2) if (!(x >= 11 && x <= 14) && !(x >= 29 && x <= 32)) dash(c, x + 0.2, 36, x + 0.8, 36);
-  }
-  function dash(c, x0, y0, x1, y1) {
-    const [a, b] = I.toScreen(x0, y0), [e, f] = I.toScreen(x1, y1);
-    c.strokeStyle = "#e9e2d0"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke();
+    if (M.paint) M.paint(c, I.worldP, dash);
   }
 
   function buildObjects() {
     objs = [];
-    solid = new Uint8Array(N * N);
+    solid = new Uint8Array(M.W * M.H);
     const add = (sp, o) => {
-      const s = FRG.Art.get(sp); if (!s) return;
+      const s = FRG.Art.get(sp); if (!s) { console.warn("no sprite", sp); return; }
       const w = o.w || s.w, d = o.d || s.d;
       objs.push({ s, x: o.x, y: o.y, x1: o.x + w, y1: o.y + d, key: o.x + w / 2 + o.y + d / 2, name: sp });
-      if (o.block !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const X = o.x + i, Y = o.y + j; if (X >= 0 && Y >= 0 && X < N && Y < N) solid[Y * N + X] = 1; }
+      if (o.block !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const X = Math.floor(o.x) + i, Y = Math.floor(o.y) + j; if (X >= 0 && Y >= 0 && X < M.W && Y < M.H) solid[Y * M.W + X] = 1; }
     };
-    T.BUILDINGS.forEach((b) => add(b.sprite, b));
-    T.decor().forEach((o) => add(o.sprite, o));
+    (M.buildings || []).forEach((b) => add(b.sprite, b));
+    (M.decor ? M.decor() : []).forEach((o) => { if (!o.when || o.when()) add(o.sprite, o); });
     objs.sort((a, b) => a.key - b.key);
   }
 
+  function load(id) {
+    M = FRG.Maps[id];
+    if (!M) throw new Error("No map " + id);
+    (M.buildings || []).forEach((b) => { if (!b.door) b.door = [b.x + b.w / 2, b.y + b.d + 0.55]; });
+    buildGround(); buildObjects(); fit();
+    return M;
+  }
+  function refresh() { if (M) buildObjects(); }
+
   function blocked(x, y) {
     const X = Math.floor(x), Y = Math.floor(y);
-    if (X < 0 || Y < 0 || X >= N || Y >= N) return true;
-    if (solid[Y * N + X]) return true;
-    const g = T.ground(X, Y);
-    return g === "water";
+    if (X < 0 || Y < 0 || X >= M.W || Y >= M.H) return true;
+    if (solid[Y * M.W + X]) return true;
+    return BLOCKS.has(M.ground(X, Y));
   }
-  // a person is a small circle (radius 0.22 tiles): test its four sides
-  const R = 0.22;
-  const fits = (x, y) => !blocked(x - R, y - R) && !blocked(x + R, y - R) && !blocked(x - R, y + R) && !blocked(x + R, y + R);
-  function move(p, dx, dy) {
+  const fits = (x, y, R) => !blocked(x - R, y - R) && !blocked(x + R, y - R) && !blocked(x - R, y + R) && !blocked(x + R, y + R);
+  function move(p, dx, dy, r) {
+    const R = r || 0.22;
     let moved = false;
-    if (dx && fits(p.x + dx, p.y)) { p.x += dx; moved = true; }
-    if (dy && fits(p.x, p.y + dy)) { p.y += dy; moved = true; }
+    if (dx && fits(p.x + dx, p.y, R)) { p.x += dx; moved = true; }
+    if (dy && fits(p.x, p.y + dy, R)) { p.y += dy; moved = true; }
     return moved;
   }
-  function nearestDoor(p) {
-    let best = null, bd = 0.95;
-    T.BUILDINGS.forEach((b) => { const d = Math.hypot(p.x - b.door[0], p.y - b.door[1]); if (d < bd) { bd = d; best = b; } });
+  const val = (v) => (typeof v === "function" ? v() : v);
+  function nearest(p) {
+    let best = null, bd = 1e9;
+    const consider = (x, y, r, item) => { const d = Math.hypot(p.x - x, p.y - y); if (d < r && d < bd) { bd = d; best = item; } };
+    (M.buildings || []).forEach((b) => consider(b.door[0], b.door[1], 0.95, { kind: "door", ref: b, label: b.name, verb: b.verb || "go in" }));
+    (M.spots || []).forEach((s) => { if (!s.when || s.when()) consider(s.x, s.y, s.r || 1.1, { kind: "spot", ref: s, label: val(s.label), verb: val(s.verb) || "use" }); });
+    (M.npcs || []).forEach((n) => { if (!n.when || n.when()) consider(n.x, n.y, 1.3, { kind: "npc", ref: n, label: n.name, verb: "talk" }); });
+    (M.exits || []).forEach((e) => consider(e.x, e.y, e.r || 1, { kind: "exit", ref: e, label: e.label, verb: e.verb || "go" }));
     return best;
   }
-  const surface = (p) => { const g = T.ground(Math.floor(p.x), Math.floor(p.y)); return g === "road" ? "path" : g === "plank" ? "bridge" : g === "gravel" ? "cobble" : g === "sand" || g === "mud" ? "sand" : "grass"; };
-  // distance to the bay, for the sound of the water
-  const waterDist = (p) => Math.max(0, 41 - p.y);
+  const groundAt = (p) => M.ground(Math.floor(p.x), Math.floor(p.y));
+  const surface = (p) => { const g = groundAt(p); return g === "road" || g === "sidewalk" ? "path" : g === "plank" ? "bridge" : g === "gravel" || g === "brick" ? "cobble" : g === "sand" || g === "mud" ? "sand" : g === "concrete" || g === "tile" || g === "floor" ? "floor" : "grass"; };
+  const waterDist = (p) => (M.waterDist ? M.waterDist(p) : 99);
 
   function fit() {
     if (!cv) return;
@@ -96,10 +125,9 @@ FRG.World = (function () {
     VH = 540; VW = Math.round(VH * ar);
     if (cv.width !== VW || cv.height !== VH) { cv.width = VW; cv.height = VH; }
   }
-
   function init(canvas) {
     cv = canvas; ctx = cv.getContext("2d", { alpha: false });
-    buildGround(); buildObjects(); fit();
+    fit();
     window.addEventListener("resize", fit);
   }
 
@@ -116,13 +144,15 @@ FRG.World = (function () {
     return 0.58;
   }
 
-  /** view: { people: [{x, y, frames, face, flip, step}], cam: {x, y}, hour, weather, gfx, dt } */
+  /** view: { people: [{x, y, frames, face, flip, step, img?, r?}], cam: {x, y}, hour, weather, gfx, dt } */
   function render(view) {
     const [cx, cy] = I.toScreen(view.cam.x, view.cam.y);
     let ox = Math.round(cx - VW / 2), oy = Math.round(cy - VH / 2 - 20);
-    ox = Math.max(0, Math.min(ground.width - VW, ox)); oy = Math.max(0, Math.min(ground.height - VH, oy));
+    ox = ground.width <= VW ? Math.round((ground.width - VW) / 2) : Math.max(0, Math.min(ground.width - VW, ox));
+    oy = ground.height <= VH ? Math.round((ground.height - VH) / 2) : Math.max(0, Math.min(ground.height - VH, oy));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(ground, ox, oy, VW, VH, 0, 0, VW, VH);
+    if (ground.width <= VW || ground.height <= VH) { ctx.fillStyle = M.bg || "#1b2027"; ctx.fillRect(0, 0, VW, VH); }
+    ctx.drawImage(ground, -ox, -oy);
     ctx.setTransform(1, 0, 0, 1, -ox, -oy);
 
     // visible objects + people, then back to front
@@ -133,9 +163,10 @@ FRG.World = (function () {
       o.X = X; o.Y = Y; list.push(o);
     }
     for (const p of view.people) {
-      const img = p.frames[p.face][p.step];
+      const img = p.img || p.frames[p.face][p.step];
       const [sx, sy] = I.toScreen(p.x, p.y);
-      list.push({ person: p, img, X: sx - img.width / 2, Y: sy - img.height + 4, x: p.x - 0.2, y: p.y - 0.2, x1: p.x + 0.2, y1: p.y + 0.2, key: p.x + p.y });
+      const r = p.r || 0.2;
+      list.push({ person: p, img, X: Math.round(sx - img.width / 2), Y: Math.round(sy - img.height + (p.footY || 4)), x: p.x - r, y: p.y - r, x1: p.x + r, y1: p.y + r, key: p.x + p.y });
     }
     list.sort(order);
     for (const it of list) {
@@ -143,8 +174,9 @@ FRG.World = (function () {
       else ctx.drawImage(it.img || it.s.cv, it.X, it.Y);
     }
 
-    // night: a dark tint, with lamps and windows glowing on Full
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!M.outdoor) return list.length;
+    // night: a dark tint, with lamps and windows glowing on Full
     const na = nightAlpha(view.hour) + (view.weather === "Rain" ? 0.08 : view.weather === "Cloudy" ? 0.04 : 0);
     if (na > 0.01) {
       if (view.gfx === "full" && nightAlpha(view.hour) > 0.15) {
@@ -162,7 +194,6 @@ FRG.World = (function () {
         ctx.globalCompositeOperation = "source-over";
       } else { ctx.fillStyle = `rgba(14,22,52,${na})`; ctx.fillRect(0, 0, VW, VH); }
     }
-    // rain
     const n = view.weather === "Rain" ? (view.gfx === "full" ? 420 : view.gfx === "lite" ? 140 : 0) : 0;
     rain(n);
     if (n) {
@@ -181,5 +212,5 @@ FRG.World = (function () {
     return a.key - b.key;
   }
 
-  return { init, fit, render, blocked, move, nearestDoor, surface, waterDist, size: () => [VW, VH] };
+  return { init, load, refresh, map: () => M, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH] };
 })();

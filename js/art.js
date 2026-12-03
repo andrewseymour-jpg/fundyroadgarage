@@ -251,5 +251,5 @@ FRG.Art = (function () {
     return (pcache[k] = { front: [0, 1, 2].map((f) => make(false, f)), back: [0, 1, 2].map((f) => make(true, f)) });
   }
 
-  return { get, person, lights, MAKERS };
+  return { get, person, lights, MAKERS, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
 })();

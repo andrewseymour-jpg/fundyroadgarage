@@ -1,14 +1,15 @@
 window.FRG = window.FRG || {};
 
 /**
- * FRG.Game: the game state, the clock, the player, the HUD, menus and the sign-in screen.
+ * FRG.Game: the game state, the clock, the player, maps, riding, energy, the HUD, menus and sign-in.
  *
- * Phase 1 is a walkable town: sign in (or start a new garage), walk around, see day turn to night and the
- * weather change, and save. Buildings say what they are; their insides arrive in later updates.
- *
- *   state              everything that gets saved (cloud + this device)
- *   openModal(t, html) / closeModal()     the one dialog box (Settings uses it too)
- *   toast(msg, kind)   a short message at the bottom of the screen
+ *   state                        everything that gets saved (cloud + this device)
+ *   openModal(t, html, {wide})   the one dialog box (Settings, work orders and shops use it)
+ *   toast(msg, kind)             a short message at the bottom of the screen
+ *   goMap(id, [x, y])            load another map (the garage inside, the city...)
+ *   addMinutes(m), useEnergy(n), sleep()
+ *   objective()                  the player's next goal, in one plain sentence (shown on the HUD)
+ *   checkLevel(), jobsToNext()   levels are counted in jobs; each ends with a training block at the college
  */
 FRG.Game = (function () {
   const $ = (id) => document.getElementById(id);
@@ -17,16 +18,18 @@ FRG.Game = (function () {
   const SEASONS = ["Autumn", "Winter", "Spring", "Summer"];
   const DAYS_PER_SEASON = 14;
   const LEVELS = ["Helper", "Apprentice Level 1", "Apprentice Level 2", "Apprentice Level 3", "Apprentice Level 4", "Red Seal Technician"];
+  const LEVEL_JOBS = [3, 10, 15, 20, 20];      // jobs to finish at each level before its training block
 
   function freshState() {
     return {
-      v: 1,
+      v: 2,
       classCode: "", shopName: "", pin: "",
-      level: 0, levelTitle: LEVELS[0],
-      cash: 40,
+      level: 0, levelTitle: LEVELS[0], levelJobs: 0, blockDue: 0,
+      cash: 40, owed: 0, rep: 50, energy: 100,
       dayCount: 1, season: "Autumn", timeMin: 7 * 60, weather: "Sunny",
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
-      pos: null,
+      map: "fundy", pos: null, riding: false,
+      inv: {}, flags: {}, jobs: null, evidence: {}, log: [],
       savedAt: 0
     };
   }
@@ -35,17 +38,18 @@ FRG.Game = (function () {
 
   /* ------------------------------------------------------------ weather */
   function rollWeather(day, season) {
-    let s = (day * 9301 + 49297) % 233280; const r = s / 233280;
+    const s = (day * 9301 + 49297) % 233280, r = s / 233280;
     const table = { Autumn: [["Sunny", .35], ["Cloudy", .3], ["Rain", .25], ["Breezy", .1]], Winter: [["Sunny", .3], ["Cloudy", .45], ["Breezy", .25]], Spring: [["Sunny", .35], ["Cloudy", .25], ["Rain", .3], ["Breezy", .1]], Summer: [["Sunny", .6], ["Cloudy", .2], ["Rain", .12], ["Breezy", .08]] }[season];
     let acc = 0; for (const [w, p] of table) { acc += p; if (r < acc) return w; }
     return "Sunny";
   }
   const WEATHER_ICON = { Sunny: "☀", Cloudy: "☁", Rain: "☂", Breezy: "≋" };
 
-  /* ------------------------------------------------------------ player */
-  const player = { x: 0, y: 0, face: "front", flip: false, step: 0, walk: 0, frames: null };
+  /* ------------------------------------------------------------ maps and the player */
+  const player = { x: 0, y: 0, face: "front", flip: false, step: 0, walk: 0, frames: null, img: null };
   function placePlayer(pos) {
-    let p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : { x: FRG.Town.START[0], y: FRG.Town.START[1] };
+    const M = FRG.World.map();
+    let p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : { x: M.spawn[0], y: M.spawn[1] };
     // never leave the player stuck inside something: step outward to the nearest open spot
     if (FRG.World.blocked(p.x, p.y)) {
       search: for (let r = 1; r < 12; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
@@ -55,7 +59,37 @@ FRG.Game = (function () {
     }
     player.x = p.x; player.y = p.y;
   }
-  function refreshLook() { player.frames = FRG.Art.person(state.appearance); }
+  function refreshLook() { player.frames = state.riding ? FRG.Art.rider(state.appearance) : FRG.Art.person(state.appearance); player.r = state.riding ? 0.3 : 0.2; player.footY = state.riding ? 6 : 4; }
+  function goMap(id, at) {
+    const fade = $("fade"); fade.classList.add("on");
+    if (!FRG.Maps[id].outdoor && state.riding) state.riding = false;
+    state.map = id;
+    FRG.World.load(id);
+    placePlayer(at ? { x: at[0], y: at[1] } : null);
+    refreshLook(); near = null; npcPeople = null;
+    if (FRG.Audio) FRG.Audio.sfx("door");
+    setTimeout(() => fade.classList.remove("on"), 60);
+    objectiveChanged();
+  }
+  function takeBikeOut() {
+    closeModal();
+    goMap("fundy", [7, 26.9]);
+    state.riding = true; refreshLook();
+    toast(`On the bike. Press ${FRG.Settings.keyLabel("ride")} to get off.`, "good");
+  }
+  function toggleRide() {
+    if (!state.flags.bikeBuilt) return;
+    if (!FRG.World.map().outdoor) { toast("Take the bike outside first."); return; }
+    if (!state.riding && state.energy < 3) { toast("You're too tired to pedal. Eat something first.", "bad"); return; }
+    state.riding = !state.riding; refreshLook();
+    if (state.riding && FRG.World.blocked(player.x, player.y)) { state.riding = false; refreshLook(); }
+  }
+  // people standing in the current map (the mentor...)
+  let npcPeople = null;
+  function npcs() {
+    if (!npcPeople) npcPeople = (FRG.World.map().npcs || []).map((n) => ({ x: n.x, y: n.y, face: "front", flip: !!n.flip, step: 0, frames: FRG.Art.person(n.look), when: n.when }));
+    return npcPeople.filter((n) => !n.when || n.when());
+  }
 
   const held = new Set();
   const pad = { up: false, down: false, left: false, right: false };
@@ -66,24 +100,55 @@ FRG.Game = (function () {
   function movePlayer(dt) {
     let sx = 0, sy = 0;
     if (dirHeld("up")) sy -= 1; if (dirHeld("down")) sy += 1; if (dirHeld("left")) sx -= 1; if (dirHeld("right")) sx += 1;
-    if (!sx && !sy) { player.step = 0; player.walk = 0; return false; }
+    if (!sx && !sy) { player.step = 0; player.walk = 0; useEnergy(0.003 * dt / 1000 * 60 / 60); return false; }
     const len = Math.hypot(sx, sy); sx /= len; sy /= len;
     // screen (sx, sy) -> tiles: x - y = sx * 2, x + y = sy * 2 (a tile is twice as wide as tall)
     let dx = sx + sy, dy = sy - sx;
     const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
-    const sprint = held.has(FRG.Settings.key("sprint"));
-    const speed = (sprint ? 6.2 : 3.6) * dt / 1000;
-    const moved = FRG.World.move(player, dx * speed, dy * speed);
+    const tired = state.energy <= 0;
+    if (tired && state.riding) { state.riding = false; refreshLook(); toast("You're out of energy. Eat something at the diner.", "bad"); }
+    const sprint = held.has(FRG.Settings.key("sprint")) && !tired;
+    const speed = (state.riding ? (sprint ? 10 : 7.5) : tired ? 2.4 : sprint ? 6.2 : 3.6) * dt / 1000;
+    // energy per real second: riding and hurrying use more
+    useEnergy((state.riding ? (sprint ? 0.05 : 0.03) : sprint ? 0.025 : 0.01) * dt / 1000);
+    const moved = FRG.World.move(player, dx * speed, dy * speed, player.r);
     player.face = sy < 0 ? "back" : "front";
     player.flip = sy < 0 ? sx > 0 : sx < 0;
     if (moved) {
-      player.walk += dt * (sprint ? 1.6 : 1);
-      const f = Math.floor(player.walk / 140) % 4;
-      const ns = [1, 0, 2, 0][f];
-      if (ns !== player.step && ns !== 0 && FRG.Audio) FRG.Audio.step(FRG.World.surface(player));
+      player.walk += dt * (sprint ? 1.6 : 1) * (state.riding ? 0.8 : 1);
+      const ns = [1, 0, 2, 0][Math.floor(player.walk / 140) % 4];
+      if (!state.riding && ns !== player.step && ns !== 0 && FRG.Audio) FRG.Audio.step(FRG.World.surface(player));
       player.step = ns;
     } else player.step = 0;
     return moved;
+  }
+  function useEnergy(n) { state.energy = Math.max(0, Math.min(100, state.energy - n)); }
+  function addMinutes(m) { state.timeMin += m; }
+
+  /* ------------------------------------------------------------ goals and levels */
+  function jobsToNext() { return Math.max(0, (LEVEL_JOBS[state.level] || 0) - (state.levelJobs || 0)); }
+  function checkLevel() {
+    if (state.level >= 5 || state.blockDue || jobsToNext() > 0) return "";
+    state.blockDue = state.level + 1;
+    return `Your training block for ${LEVELS[state.level + 1]} is open at the trades college in ${FRG.Maps.city.name}. Take the bus from Main Street.`;
+  }
+  function objective() {
+    const J = FRG.Jobs.state(), a = FRG.Jobs.current(), f = state.flags || {}, inv = state.inv || {}, map = state.map;
+    if (state.blockDue) return map === "city" ? "Go to the trades college for your training block." : `Take the bus to ${FRG.Maps.city.name} for your training block at the trades college.`;
+    if (a && a.v.part && a.step === "repair" && !inv[a.v.part]) return `Buy a part at Bayside Parts: ${FRG.JobData.PARTS[a.v.part].name}.`;
+    if (a) return `Finish the job in bay 1: ${a.title}.`;
+    if (map === "city") return "Take the bus back to Fundy Road from the terminal.";
+    if (f.bikeFrame && !f.bikeBuilt) return inv.chainLube ? "Rebuild the bike on the workbench in the garage." : "Buy bike chain oil at Bayside Parts.";
+    if (J.board.length || J.done === 0) return J.done === 0 && map !== "garage" ? "Go into your garage and check the work orders on the desk." : "Take a job from the work orders on the garage desk.";
+    if (J.done >= 1 && !f.bikeFrame) return "Buy the old bike frame at the salvage yard, or wait for new work tomorrow.";
+    return "New work orders come in each morning. Eat, rest, or explore.";
+  }
+  let objKey = "";
+  function objectiveChanged() { objKey = ""; }
+  function updateObjective() {
+    if (!playing) return;
+    const t = objective();
+    if (t !== objKey) { objKey = t; $("hud-goal").textContent = t; }
   }
 
   /* ------------------------------------------------------------ HUD + messages */
@@ -93,7 +158,7 @@ FRG.Game = (function () {
   }
   let hudKey = "";
   function updateHUD() {
-    const k = [Math.floor(state.timeMin / 10), state.dayCount, state.weather, state.cash, state.level, state.shopName].join("|");
+    const k = [Math.floor(state.timeMin / 10), state.dayCount, state.weather, state.cash, state.level, state.shopName, Math.round(state.energy), state.map].join("|");
     if (k === hudKey) return; hudKey = k;
     const dayIn = (state.dayCount - 1) % DAYS_PER_SEASON + 1;
     $("hud-time").textContent = clock(state.timeMin);
@@ -102,47 +167,59 @@ FRG.Game = (function () {
     $("hud-cash").textContent = "$" + Math.floor(state.cash);
     $("hud-level").textContent = state.levelTitle;
     $("hud-name").textContent = state.shopName;
+    $("hud-place").textContent = FRG.World.map().name;
+    const e = Math.round(state.energy);
+    $("hud-energy-fill").style.width = e + "%";
+    $("hud-energy-fill").className = e < 20 ? "low" : e < 45 ? "mid" : "";
+    $("hud-energy-num").textContent = e + "%";
   }
   let toastTimer = 0;
   function toast(msg, kind) {
     const t = $("toast"); t.textContent = msg; t.className = "toast show " + (kind || "");
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 4200);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 4800);
     if (FRG.Audio && kind === "good") FRG.Audio.sfx("good");
   }
-  function openModal(title, html) {
+  function openModal(title, html, opts) {
     $("modal-title").textContent = title; $("modal-body").innerHTML = html;
     $("modal").classList.remove("hidden");
+    $("modal").querySelector(".modal").classList.toggle("wide", !!(opts && opts.wide));
+    $("modal-body").scrollTop = 0;
   }
   function closeModal() { $("modal").classList.add("hidden"); $("modal-body").innerHTML = ""; }
   const modalOpen = () => !$("modal").classList.contains("hidden") || !$("creator-modal").classList.contains("hidden");
 
-  /* ------------------------------------------------------------ doors + menus */
-  let near = null;
+  /* ------------------------------------------------------------ using things */
+  let near = null, nearKey = "";
   function updateBanner() {
-    const b = FRG.World.nearestDoor(player);
-    if (b === near) return; near = b;
+    const n = FRG.World.nearest(player);
+    const k = n ? n.kind + n.label + n.verb : "";
+    if (k === nearKey) { near = n; return; }
+    near = n; nearKey = k;
     const el = $("interact");
-    if (!b) { el.classList.add("hidden"); return; }
-    el.innerHTML = `<b>${esc(b.name)}</b> <span class="kbd">${esc(FRG.Settings.keyLabel ? FRG.Settings.keyLabel("interact") : "E")}</span> to go in`;
+    if (!n) { el.classList.add("hidden"); return; }
+    el.innerHTML = `<b>${esc(n.label)}</b> <span class="kbd">${esc(FRG.Settings.keyLabel("interact"))}</span> ${esc(n.verb)}`;
     el.classList.remove("hidden");
   }
   function interact() {
     if (!near) return;
-    if (FRG.Audio) FRG.Audio.sfx("door");
-    const b = near;
-    openModal(b.name, `<p>${esc(b.desc || "Nobody answers the door.")}</p>
-      <p class="item-meta">You can go inside in a later update.</p>
-      <div class="dialog-actions"><button class="btn btn-primary" id="m-ok">OK</button></div>`);
-    $("m-ok").onclick = closeModal; $("m-ok").focus();
+    const n = near;
+    if (n.kind === "exit") { goMap(n.ref.to, n.ref.at); return; }
+    if (n.kind === "door" && n.ref.enter) { goMap(n.ref.enter); return; }
+    if (FRG.Audio) FRG.Audio.sfx(n.kind === "npc" ? "talk" : "click");
+    if (n.kind === "door") FRG.Places.door(n.ref);
+    else if (n.kind === "spot") FRG.Places.spot(n.ref);
+    else if (n.kind === "npc") FRG.Places.npc(n.ref);
   }
   function openPause() {
     openModal("Paused", `<div class="pause-list">
         <button class="btn btn-primary" id="p-resume">Resume</button>
+        <button class="btn" id="p-log">Logbook</button>
         <button class="btn" id="p-settings">Settings</button>
         <button class="btn" id="p-save">Save now</button>
         <button class="btn" id="p-out">Sign out</button>
       </div><p class="item-meta" id="p-note"></p>`);
     $("p-resume").onclick = closeModal;
+    $("p-log").onclick = () => FRG.Places.logbook();
     $("p-settings").onclick = () => FRG.Settings.open(openPause);
     $("p-save").onclick = async () => { $("p-note").textContent = "Saving..."; const r = await save(true); $("p-note").textContent = r && r.mode === "cloud" ? "Saved to the cloud." : r && r.error ? r.error : "Saved on this computer."; };
     $("p-out").onclick = async () => { $("p-note").textContent = "Saving..."; await save(true); location.reload(); };
@@ -150,7 +227,7 @@ FRG.Game = (function () {
 
   /* ------------------------------------------------------------ saving */
   let lastCloudSig = "", autosaveOn = false;
-  const sig = () => JSON.stringify([state.level, state.cash, state.dayCount, Math.round(player.x), Math.round(player.y)]);
+  const sig = () => JSON.stringify([state.level, state.cash, state.dayCount, state.map, Math.round(player.x), Math.round(player.y), state.jobs && state.jobs.done, state.jobs && state.jobs.active && state.jobs.active.step]);
   function stamp() { state.pos = { x: +player.x.toFixed(2), y: +player.y.toFixed(2) }; state.levelTitle = LEVELS[state.level] || LEVELS[0]; }
   async function save(cloud) {
     if (!playing) return null;
@@ -181,10 +258,25 @@ FRG.Game = (function () {
     state.season = SEASONS[Math.floor((state.dayCount - 1) / DAYS_PER_SEASON) % 4];
     state.weather = rollWeather(state.dayCount, state.season);
     state.timeMin = 7 * 60;
-    if (passedOut) { const h = FRG.Town.BUILDINGS.find((b) => b.id === "home"); placePlayer({ x: h.door[0], y: h.door[1] }); toast("You were up too late and woke up at home.", ""); }
+    FRG.Jobs.refill();
+    const h = FRG.Maps.fundy.buildings.find((b) => b.id === "home");
+    if (passedOut) {
+      state.energy = Math.max(state.energy, 50);
+      goMap("fundy", [h.door[0], h.door[1] + 0.3]);
+      toast("You were up too late and woke up at home, still tired.", "");
+    }
     save(true);
   }
-  // hours as a decimal: 0-24, and past midnight up to 26 counts as night
+  function sleep() {
+    const h = FRG.Maps.fundy.buildings.find((b) => b.id === "home");
+    // sleeping after midnight is still "tonight"
+    if (state.timeMin < 24 * 60) state.timeMin = 24 * 60;
+    state.energy = 100;
+    if (FRG.Audio) FRG.Audio.sfx("sleep");
+    newDay(false);
+    goMap("fundy", [h.door[0], h.door[1] + 0.3]);
+    toast(`Good morning! ${state.season}, day ${(state.dayCount - 1) % DAYS_PER_SEASON + 1}. ${state.weather}.`, "good");
+  }
   const hour = () => (state.timeMin / 60) % 24;
 
   /* ------------------------------------------------------------ main loop */
@@ -196,9 +288,10 @@ FRG.Game = (function () {
       movePlayer(dt);
       updateBanner();
     }
-    FRG.World.render({ people: player.frames ? [player] : [], cam: { x: player.x, y: player.y }, hour: hour(), weather: state.weather, gfx: FRG.Settings.gfx(), dt });
-    if (playing) updateHUD();
-    if (FRG.Audio && playing) FRG.Audio.update({ hour: hour(), season: state.season, weather: state.weather, waterDist: FRG.World.waterDist(player), inside: false });
+    const people = player.frames ? [player].concat(playing ? npcs() : []) : [];
+    FRG.World.render({ people, cam: { x: player.x, y: player.y }, hour: hour(), weather: state.weather, gfx: FRG.Settings.gfx(), dt });
+    if (playing) { updateHUD(); updateObjective(); }
+    if (FRG.Audio && playing) FRG.Audio.update({ hour: hour(), season: state.season, weather: state.weather, waterDist: FRG.World.waterDist(player), inside: !FRG.World.map().outdoor });
     fpsN++; if (t - fpsT > 1000) { fps = fpsN; fpsN = 0; fpsT = t; }
     requestAnimationFrame(frame);
   }
@@ -216,6 +309,8 @@ FRG.Game = (function () {
     }
     if (!playing || modalOpen()) return;
     if (FRG.Settings.is("interact", e) || k === "enter") { interact(); e.preventDefault(); return; }
+    if (FRG.Settings.is("ride", e)) { toggleRide(); return; }
+    if (FRG.Settings.is("logbook", e)) { FRG.Places.logbook(); return; }
     if (FRG.Settings.is("mute", e) && FRG.Audio) { FRG.Audio.setMuted(!FRG.Audio.isMuted()); toast(FRG.Audio.isMuted() ? "Sound off" : "Sound on"); return; }
     held.add(k);
     if (ARROWS[k] || FRG.Settings.actionFor(k)) e.preventDefault();
@@ -226,11 +321,12 @@ FRG.Game = (function () {
     window.addEventListener("blur", () => { held.clear(); Object.keys(pad).forEach((k) => (pad[k] = false)); });
     document.querySelectorAll("[data-pad]").forEach((b) => {
       const id = b.dataset.pad;
-      const on = (e) => { e.preventDefault(); if (id === "use") interact(); else pad[id] = true; };
-      const off = (e) => { e.preventDefault(); if (id !== "use") pad[id] = false; };
+      const on = (e) => { e.preventDefault(); if (id === "use") interact(); else if (id === "ride") toggleRide(); else pad[id] = true; };
+      const off = (e) => { e.preventDefault(); if (pad[id] != null) pad[id] = false; };
       b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
     });
     $("btn-menu").onclick = () => { if (playing && !modalOpen()) openPause(); };
+    $("btn-log").onclick = () => { if (playing && !modalOpen()) FRG.Places.logbook(); };
     $("modal-close").onclick = closeModal;
   }
 
@@ -308,18 +404,24 @@ FRG.Game = (function () {
       }
       Mem.remember(state.classCode, state.shopName, { appearance: state.appearance, pinHash: ($("input-remember").checked || !!pinHash) ? FRG.CloudSync.pinHashOf(state) : null });
       $("input-pin").value = "";
+      if (!FRG.Maps[state.map]) state.map = "fundy";
+      if (!state.flags) state.flags = {};
+      if (!state.inv) state.inv = {};
+      if (!FRG.Maps[state.map].outdoor) state.riding = false;
+      FRG.World.load(state.map);
       refreshLook();
       placePlayer(state.pos);
+      FRG.Jobs.refill();
       playing = true;
       startAutosave();
       $("creator-modal").classList.add("hidden");
       $("hud").classList.remove("hidden");
       startBtn.disabled = false;
-      hudKey = ""; updateHUD();
+      hudKey = ""; updateHUD(); objectiveChanged();
       if (isNew) {
         openModal("Fundy Road Garage", `<p>Your great-uncle has left you his old garage on the Fundy shore. The bays are full of junk, the sign is peeling, and the town still needs someone to fix its cars.</p>
-          <p>Have a look around town. Walk with <span class="kbd">W A S D</span> or the arrow keys, hold <span class="kbd">Shift</span> to run, and press <span class="kbd">E</span> at a door.</p>
-          <p class="item-meta">This is an early version: the town is here, and the work inside the garage comes next.</p>
+          <p>Walk with <span class="kbd">W A S D</span> or the arrow keys, hold <span class="kbd">Shift</span> to hurry, and press <span class="kbd">E</span> to go in, talk or use things.</p>
+          <p>Your goal is always at the top of the screen. Start by going into the garage.</p>
           <div class="dialog-actions"><button class="btn btn-primary" id="m-ok">Let's go</button></div>`);
         $("m-ok").onclick = closeModal; $("m-ok").focus();
       }
@@ -351,13 +453,14 @@ FRG.Game = (function () {
   }
 
   function start() {
-    const missing = ["Iso", "Town", "Art", "World", "Settings", "CloudSync", "LoginMemory", "Audio"].filter((m) => !FRG[m]);
+    const missing = ["Iso", "Maps", "Art", "World", "Settings", "CloudSync", "LoginMemory", "Audio", "Jobs", "Places", "Grades", "Blueprint"].filter((m) => !FRG[m]);
     if (missing.length) { $("login-status").textContent = "Missing game file(s): " + missing.join(", "); return; }
     FRG.World.init($("game-canvas"));
+    FRG.World.load("fundy");
     placePlayer(null);
     setupInput();
     setupLogin();
-    FRG.Settings.onChange(() => { near = null; });
+    FRG.Settings.onChange(() => { nearKey = ""; });
     requestAnimationFrame(frame);
   }
 
@@ -365,7 +468,8 @@ FRG.Game = (function () {
     get state() { return state; },
     get player() { return player; },
     fps: () => fps,
-    start, toast, openModal, closeModal, save, newDay, LEVELS
+    start, toast, openModal, closeModal, save, newDay, sleep, goMap, takeBikeOut, addMinutes, useEnergy,
+    objective, objectiveChanged, checkLevel, jobsToNext, LEVELS
   };
 })();
 

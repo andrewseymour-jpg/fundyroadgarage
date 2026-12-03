@@ -14,12 +14,16 @@ window.FRG = window.FRG || {};
  */
 FRG.Iso = (function () {
   const TW = 32, TH = 16;          // half a tile's width and height on screen
-  const N = 48;                    // the town is N x N tiles
-  const OX = N * TW, OY = 64;      // where tile (0, 0) sits on the world picture
+  const N = 48;                    // the home town is N x N tiles
+  // where tile (0, 0) sits on the current map's world picture; FRG.World sets it when a map loads
+  let OX = N * TW, OY = 64;
+  function setOrigin(ox, oy) { OX = ox; OY = oy; }
 
   const toScreen = (x, y) => [OX + (x - y) * TW, OY + (x + y) * TH];
   // screen pixel -> world tile (used for clicks later)
   const toWorld = (sx, sy) => { const a = (sx - OX) / TW, b = (sy - OY) / TH; return [(a + b) / 2, (b - a) / 2]; };
+  // P for drawing straight onto the world picture: world tile (x, y) at z px up
+  const worldP = (x, y, z) => { const [a, b] = toScreen(x, y); return [a, b - (z || 0)]; };
 
   function shade(hex, f) {
     const n = parseInt(hex.slice(1), 16);
@@ -89,5 +93,5 @@ FRG.Iso = (function () {
     c.restore();
   }
 
-  return { TW, TH, N, OX, OY, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText };
+  return { TW, TH, N, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText };
 })();
