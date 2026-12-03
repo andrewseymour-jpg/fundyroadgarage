@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fundy Road Garage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas" width="960" height="540" aria-label="The town"></canvas>
+
+    <div id="hud" class="hud hidden">
+      <div class="hud-card">
+        <div class="hud-name" id="hud-name"></div>
+        <div class="hud-level" id="hud-level"></div>
+      </div>
+      <div class="hud-card hud-clock">
+        <div class="hud-time" id="hud-time"></div>
+        <div class="hud-sub"><span id="hud-day"></span> · <span id="hud-weather"></span></div>
+      </div>
+      <div class="hud-card hud-cash" id="hud-cash"></div>
+      <button class="hud-card hud-menu" id="btn-menu" aria-label="Menu">☰</button>
+    </div>
+
+    <div id="interact" class="interact hidden"></div>
+
+    <div class="dpad" aria-hidden="true">
+      <button data-pad="up">▲</button><button data-pad="left">◀</button><button data-pad="use">E</button><button data-pad="right">▶</button><button data-pad="down">▼</button>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <div id="modal" class="modal-back hidden">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-head"><h2 id="modal-title"></h2><button id="modal-close" class="modal-x" aria-label="Close">×</button></div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <div id="creator-modal" class="modal-back login-back">
+      <div class="modal login">
+        <div class="login-title">
+          <div class="login-kicker">Energy, Power &amp; Transportation 11</div>
+          <h1>Fundy Road Garage</h1>
+        </div>
+        <div class="login-cols">
+          <div class="login-form">
+            <div id="recent-logins" class="recent hidden"></div>
+            <label>Class code<input id="input-class-code" maxlength="20" autocomplete="off" placeholder="EPT11"></label>
+            <label>Your name<input id="input-name" maxlength="30" autocomplete="off" placeholder="First name and last initial"></label>
+            <label>4-digit PIN<input id="input-pin" maxlength="4" inputmode="numeric" type="password" autocomplete="off" placeholder="New? Pick 4 numbers"></label>
+            <label class="check"><input id="input-remember" type="checkbox"> Keep me signed in on this computer</label>
+            <button class="btn btn-primary btn-big" id="btn-start">Start</button>
+            <p id="login-status" class="login-status"></p>
+            <button class="btn btn-sm link" id="btn-login-settings">Settings</button>
+          </div>
+          <div class="login-look">
+            <canvas id="preview-canvas" width="180" height="200"></canvas>
+            <label>Skin<select id="pick-skin"></select></label>
+            <label>Hair<select id="pick-hair"></select></label>
+            <label>Coveralls<select id="pick-shirt"></select></label>
+            <label>Pants<select id="pick-pants"></select></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/text.js?v=1"></script>
+  <script src="js/settings.js?v=1"></script>
+  <script src="js/login-memory.js?v=1"></script>
+  <script src="js/cloud-sync.js?v=1"></script>
+  <script src="js/audio.js?v=1"></script>
+  <script src="js/iso.js?v=1"></script>
+  <script src="js/town.js?v=1"></script>
+  <script src="js/art.js?v=1"></script>
+  <script src="js/world.js?v=1"></script>
+  <script src="js/game.js?v=1"></script>
+  <script src="js/music.js?v=1"></script>
+</body>
+</html>

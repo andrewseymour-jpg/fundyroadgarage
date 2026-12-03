@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isometric Performance Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shop tool: plain, direct, readable on a classroom Chromebook.
+   IDEA: a dyno test bench: the town runs, the gauges read out.
+   PICTURE: the live isometric town itself, large, at the top.
+   COLOUR and TYPE: garage blue-grey ground, warm amber accent, Archivo.
+   LAYOUT: title, the running town, controls, then gauges and the result. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#14181d);--panel:light-dark(#ffffff,#1d232a);--ink:light-dark(#1b2026,#e9edf1);--mute:light-dark(#525c66,#a3adb7);--line:light-dark(#d3d9de,#2e3640);--acc:#e0a23b;--good:light-dark(#1f7a4a,#5fd39a);--warn:light-dark(#9a6200,#f2c14e);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,40px) max(4vw,14px)}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.lead{margin:0 0 18px;color:var(--mute);max-width:70ch}
+.stage{position:relative;background:#7fa7c4;border-radius:10px;overflow:hidden;aspect-ratio:16/9;box-shadow:0 1px 0 var(--line)}
+canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;left:10px;top:10px;background:rgba(10,14,18,.72);color:#fff;font:600 14px/1.35 Archivo,sans-serif;padding:8px 12px;border-radius:8px;font-variant-numeric:tabular-nums}
+.hud b{font-size:26px;display:block}
+.bar{position:absolute;left:0;bottom:0;height:5px;background:var(--acc);width:0}
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin:16px 0}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+select,input[type=range]{font:16px Archivo,sans-serif;min-height:44px}
+select{padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+input[type=range]{width:180px;accent-color:var(--acc)}
+output{color:var(--ink);font-weight:600}
+button{font:600 16px Archivo,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);border-color:var(--acc);color:#1b1205}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.g{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.g span{display:block;font-size:13px;color:var(--mute)}
+.g strong{font-size:24px;font-variant-numeric:tabular-nums}
+.result{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.result h2{margin:0 0 6px;font-size:22px}
+.verdict{font-weight:800}
+textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;resize:vertical}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:600px){input[type=range]{width:140px}.hud b{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Isometric performance test</h1>
+<p class="lead">A small isometric town drawn the way the real game would be. Open this on a school Chromebook, press <strong>Run 30-second test</strong>, and read the result. Arrow keys or WASD walk the mechanic.</p>
+<div class="stage" id="stage">
+<canvas id="cv" width="960" height="540" role="img" aria-label="Running isometric town with the garage, houses, trucks, trees, walking villagers and rain"></canvas>
+<div class="hud" aria-live="off"><b id="hFps">-- fps</b><span id="hMs">-- ms per frame</span></div>
+<div class="bar" id="bar"></div>
+</div>
+<div class="controls">
+<label for="gfx">Graphics
+<select id="gfx"><option value="full">Full (rain, night lighting)</option><option value="lite">Lite (light rain)</option><option value="none">No effects</option></select></label>
+<label for="res">Drawing size
+<select id="res"><option value="960">960 × 540 (recommended)</option><option value="1280">1280 × 720</option><option value="native">Full screen sharpness</option></select></label>
+<label for="obj">Objects: <output id="objO">150</output>
+<input id="obj" type="range" min="50" max="800" step="50" value="150"></label>
+<label for="npc">Villagers: <output id="npcO">10</output>
+<input id="npc" type="range" min="0" max="60" step="5" value="10"></label>
+<button class="go" id="run">Run 30-second test</button>
+</div>
+<div class="grid">
+<div class="g"><span>Average speed</span><strong id="sAvg">--</strong></div>
+<div class="g"><span>Slowest 1% of frames</span><strong id="sLow">--</strong></div>
+<div class="g"><span>Worst single frame</span><strong id="sWorst">--</strong></div>
+<div class="g"><span>Objects drawn now</span><strong id="sDrawn">--</strong></div>
+<div class="g"><span>Processor cores</span><strong id="sCores">--</strong></div>
+</div>
+<div class="result" id="result" hidden>
+<h2>Result: <span class="verdict" id="verdict"></span></h2>
+<p id="explain" style="margin:0 0 10px"></p>
+<p class="small" style="margin:0 0 6px">Copy this line and paste it back in the chat:</p>
+<textarea id="line" rows="3" readonly></textarea>
+<p style="margin:8px 0 0"><button id="copy">Copy result</button> <span class="small" id="copied" aria-live="polite"></span></p>
+</div>
+<p class="small">Smooth means 50+ frames per second with no frames slower than 40 fps in the slowest 1%. Most players notice choppiness below about 30 fps.</p>
+</div>
+<script>
+{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage');
+const $=id=>document.getElementById(id);
+const TW=32,TH=16,N=44;
+let gfx='full',resMode='960',nObj=150,nNpc=10;
+// seeded random
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;r=Math.min(255,Math.round(r*f));g=Math.min(255,Math.round(g*f));b=Math.min(255,Math.round(b*f));return `rgb(${r},${g},${b})`};
+function poly(c,pts,fill){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fillStyle=fill;c.fill()}
+// sprite: footprint w x d tiles, height h px; draw(c,P)
+function sprite(w,d,h,draw){const pad=8,W=(w+d)*TW+pad*2,H=(w+d)*TH+h+pad*2;const s=document.createElement('canvas');s.width=W;s.height=H;const c=s.getContext('2d');const ox=d*TW+pad,oy=h+pad;const P=(x,y,z)=>[ox+(x-y)*TW,oy+(x+y)*TH-z];
+c.globalAlpha=.22;poly(c,[P(0,0,0),P(w,0,0),P(w+.5,d+.3,0),P(.3,d+.4,0)],'#000');c.globalAlpha=1;draw(c,P);return {cv:s,ax:ox,ay:oy,w,d}}
+function box(c,P,x,y,z,w,d,h,col){poly(c,[P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)],shade(col,.92));poly(c,[P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)],shade(col,.78));poly(c,[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)],shade(col,1.08))}
+function roof(c,P,w,d,z,rise,col){const m=d/2;poly(c,[P(0,0,z),P(w,0,z),P(w,m,z+rise),P(0,m,z+rise)],shade(col,.8));poly(c,[P(0,m,z+rise),P(w,m,z+rise),P(w,d,z),P(0,d,z)],col);poly(c,[P(w,0,z),P(w,d,z),P(w,m,z+rise)],shade(col,.68))}
+function faceRect(c,P,y,x0,x1,z0,z1,col){poly(c,[P(x0,y,z0),P(x1,y,z0),P(x1,y,z1),P(x0,y,z1)],col)}
+const S={};
+function buildSprites(){
+S.garage=sprite(5,3,96,(c,P)=>{box(c,P,0,0,0,5,3,62,'#efe8d6');roof(c,P,5,3,62,30,'#c8553d');faceRect(c,P,3.01,.4,2.2,0,44,'#3f6e8c');for(let z=10;z<44;z+=10)faceRect(c,P,3.02,.4,2.2,z,z+2,'#5c8ba8');faceRect(c,P,3.01,2.7,4.6,0,44,'#2a2f36');faceRect(c,P,3.02,3.1,4.2,6,18,'#8a929c');faceRect(c,P,3.01,1,4,48,60,'#2f3b45');
+const [sx,sy]=P(2.5,3.02,54);c.save();c.setTransform(1,.5,0,1,sx,sy);c.fillStyle='#f6d58e';c.font='800 9px Archivo,sans-serif';c.textAlign='center';c.fillText('FUNDY ROAD GARAGE',0,3);c.restore()});
+S.houses=['#3f6e8c','#7a4a9a','#2f7d6d'].map((r,i)=>sprite(3,2,70,(c,P)=>{box(c,P,0,0,0,3,2,40,['#f1e4c8','#dfe7ec','#f3d9c4'][i]);roof(c,P,3,2,40,24,r);faceRect(c,P,2.01,1.2,1.8,0,26,'#5b3a24');faceRect(c,P,2.01,.3,.9,14,26,'#bfe3e0');faceRect(c,P,2.01,2.1,2.7,14,26,'#bfe3e0')}));
+S.pine=sprite(1,1,70,(c,P)=>{box(c,P,.4,.4,0,.2,.2,14,'#6b4a2e');const [x,y]=P(.5,.5,0);c.fillStyle='#2f6b40';c.beginPath();c.moveTo(x-18,y-12);c.lineTo(x,y-66);c.lineTo(x+18,y-12);c.fill();c.fillStyle='#3f7f4f';c.beginPath();c.moveTo(x-18,y-12);c.lineTo(x,y-66);c.lineTo(x,y-10);c.fill()});
+S.maple=sprite(1,1,60,(c,P)=>{box(c,P,.4,.4,0,.2,.2,18,'#6b4a2e');const [x,y]=P(.5,.5,0);c.fillStyle='#4f9a4a';c.beginPath();c.arc(x,y-36,18,0,7);c.fill();c.fillStyle='#6cb45f';c.beginPath();c.arc(x-5,y-41,10,0,7);c.fill()});
+S.trucks=['#e0a23b','#c8553d','#3f6e8c','#8a929c'].map(col=>sprite(2,1,34,(c,P)=>{box(c,P,0,0,6,2,1,14,col);box(c,P,0,0,20,.9,1,12,col);faceRect(c,P,1.01,.1,.8,22,30,'#bfe3e0');for(const x of [.4,1.6]){const [a,b]=P(x,1.02,6);c.fillStyle='#22262b';c.beginPath();c.ellipse(a,b,6,7,0,0,7);c.fill()}}));
+S.pump=sprite(1,1,40,(c,P)=>{box(c,P,.3,.3,0,.4,.4,34,'#c8553d');faceRect(c,P,.71,.35,.65,20,30,'#efe8d6')});
+S.bush=sprite(1,1,20,(c,P)=>{const [x,y]=P(.5,.5,0);c.fillStyle='#3e8a3a';c.beginPath();c.ellipse(x,y-6,14,9,0,0,7);c.fill()});
+S.rock=sprite(1,1,14,(c,P)=>{box(c,P,.25,.3,0,.5,.4,10,'#8f8a80')});
+S.tires=sprite(1,1,24,(c,P)=>{for(let k=0;k<3;k++){const [x,y]=P(.5,.5,k*7);c.fillStyle='#24282d';c.beginPath();c.ellipse(x,y-4,12,6,0,0,7);c.fill();c.fillStyle='#40464d';c.beginPath();c.ellipse(x,y-4,5,2.5,0,0,7);c.fill()}});
+S.crates=sprite(1,1,30,(c,P)=>{box(c,P,.1,.1,0,.8,.8,14,'#b98a4e');box(c,P,.25,.25,14,.5,.5,12,'#c99a5e')});
+// characters: 2 frames x colours
+S.people=['#2f5d8c','#2f7d6d','#a8324a','#d98a1f','#5b4b7a','#3f6e8c'].map(col=>[0,1].map(f=>{const s=document.createElement('canvas');s.width=20;s.height=34;const c=s.getContext('2d');c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.ellipse(10,31,7,3,0,0,7);c.fill();c.fillStyle='#2a2f36';c.fillRect(5+(f?1:0),22,4,9);c.fillRect(11-(f?1:0),22,4,9);c.fillStyle=col;c.fillRect(4,11,12,13);c.fillStyle='#e8b48a';c.beginPath();c.arc(10,7,5,0,7);c.fill();c.fillStyle='#c8553d';c.fillRect(5,1,10,4);return s}));
+}
+// ground
+let ground=null,GW=0,GH=0;const OX=()=>N*TW;
+function iso(tx,ty){return [(tx-ty)*TW+N*TW,(tx+ty)*TH+40]}
+function isRoad(x,y){return x===20||x===21||y===24||y===25}
+function buildGround(){GW=N*2*TW;GH=N*2*TH+80;ground=document.createElement('canvas');ground.width=GW;ground.height=GH;const c=ground.getContext('2d');seed=11;
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){const [sx,sy]=iso(x,y);let col=rnd()<.5?'#86b86f':'#7fb068';if(isRoad(x,y))col='#5b6068';else if(x>=21&&x<30&&y>=14&&y<24)col='#b9b4a8';
+c.fillStyle=col;c.beginPath();c.moveTo(sx,sy);c.lineTo(sx+TW,sy+TH);c.lineTo(sx,sy+2*TH);c.lineTo(sx-TW,sy+TH);c.closePath();c.fill();
+if((x===20||x===21)&&y%3===0&&y!==24&&y!==25){c.fillStyle='#e9e2d0';c.fillRect(sx-2,sy+TH-1,5,2)}}
+const [ex,ey]=iso(N,0),[fx,fy]=iso(N,N),[gx,gy]=iso(0,N);c.fillStyle='#5e8f57';c.beginPath();c.moveTo(gx-0,gy);c.lineTo(fx,fy);c.lineTo(fx,fy+14);c.lineTo(gx,gy+14);c.fill();c.fillStyle='#6fa367';c.beginPath();c.moveTo(fx,fy);c.lineTo(ex,ey);c.lineTo(ex,ey+14);c.lineTo(fx,fy+14);c.fill()}
+// world objects
+let objs=[];
+function buildWorld(){seed=42;objs=[];const occ=new Set();const put=(x,y,w,d)=>{for(let i=0;i<w;i++)for(let j=0;j<d;j++)occ.add((x+i)+','+(y+j))};const free=(x,y,w,d)=>{if(x<0||y<0||x+w>N||y+d>N)return false;for(let i=0;i<w;i++)for(let j=0;j<d;j++){if(occ.has((x+i)+','+(y+j))||isRoad(x+i,y+j))return false}return true};
+const add=(sp,x,y)=>{objs.push({sp,x,y,depth:x+sp.w+y+sp.d});put(x,y,sp.w,sp.d)};
+add(S.garage,23,15);add(S.pump,28,20);add(S.trucks[0],24,20);add(S.trucks[1],26,21);add(S.tires,22,18);add(S.crates,22,19);
+const pool=[[S.pine,30],[S.maple,20],[S.bush,15],[S.rock,8],[S.houses[0],5],[S.houses[1],5],[S.houses[2],5],[S.trucks[2],4],[S.trucks[3],4],[S.tires,2],[S.crates,2]];const tot=pool.reduce((a,p)=>a+p[1],0);
+let tries=0;while(objs.length<nObj&&tries<20000){tries++;let r=rnd()*tot,sp=pool[0][0];for(const p of pool){if((r-=p[1])<0){sp=p[0];break}}const x=Math.floor(rnd()*N),y=Math.floor(rnd()*N);if(free(x,y,sp.w,sp.d))add(sp,x,y)}}
+// people
+let people=[],player=null;
+function mkPerson(i){const p={x:rnd()*N,y:rnd()*N,tx:0,ty:0,sp:S.people[i%S.people.length],ph:rnd()*6};pick(p);return p}
+function pick(p){p.tx=Math.max(1,Math.min(N-2,p.x+(rnd()-.5)*16));p.ty=Math.max(1,Math.min(N-2,p.y+(rnd()-.5)*16))}
+function buildPeople(){seed=99;people=[];for(let i=0;i<nNpc;i++)people.push(mkPerson(i));player=player||{x:22,y:22,sp:S.people[0],ph:0}}
+// rain
+let drops=[];function buildRain(){const n=gfx==='full'?700:gfx==='lite'?160:0;drops=[];for(let i=0;i<n;i++)drops.push({x:Math.random(),y:Math.random(),v:.9+Math.random()*.6})}
+// size
+let VW=960,VH=540;
+function setSize(){if(resMode==='native'){const r=stage.getBoundingClientRect();VW=Math.round(r.width*(devicePixelRatio||1));VH=Math.round(VW*9/16)}else{VW=+resMode;VH=Math.round(VW*9/16)}cv.width=VW;cv.height=VH}
+// input
+const keys={};addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&document.activeElement===document.body)e.preventDefault();keys[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+// stats
+let frames=[],bench=null,last=performance.now(),acc=[];
+function startBench(){bench={t0:performance.now(),d:[],route:0};$('result').hidden=true;$('run').disabled=true;$('run').textContent='Testing...'}
+function finishBench(){const d=bench.d.slice().sort((a,b)=>a-b);const avg=1000/(d.reduce((a,b)=>a+b,0)/d.length);const p99=d[Math.floor(d.length*.99)]||d[d.length-1];const low=1000/p99,worst=d[d.length-1];bench=null;$('run').disabled=false;$('run').textContent='Run 30-second test';$('bar').style.width='0';
+let v,ex;if(avg>=50&&low>=40){v='Smooth';ex='This Chromebook handles the isometric style easily at these settings.'}else if(avg>=30&&low>=20){v='Playable';ex='It works, with the odd stutter. Lite graphics or the smaller drawing size should make it smooth.'}else{v='Choppy';ex='Too slow at these settings. Try No effects and 960 × 540, then run the test again.'}
+$('verdict').textContent=v;$('verdict').style.color=v==='Smooth'?'var(--good)':v==='Playable'?'var(--warn)':'var(--bad)';$('explain').textContent=ex;
+const mem=navigator.deviceMemory?navigator.deviceMemory+' GB':'unknown';const ua=(navigator.userAgent.match(/CrOS [^)]+|Windows NT [\d.]+|Mac OS X [\d_]+|Android [\d.]+|Linux [^;)]+/)||['unknown'])[0];
+$('line').value=`Isometric test: ${v}; avg ${avg.toFixed(0)} fps; 1% low ${low.toFixed(0)} fps; worst ${worst.toFixed(0)} ms; ${VW}x${VH}; gfx ${gfx}; objects ${objs.length}; villagers ${nNpc}; cores ${navigator.hardwareConcurrency||'?'}; memory ${mem}; ${ua}`;$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'nearest'})}
+const route=[[22,22],[38,22],[38,38],[6,38],[6,6],[38,6],[22,22]];
+// loop
+function frame(now){const dt=Math.min(100,now-last);last=now;const s=dt/1000;
+// move player
+let mx=0,my=0;if(bench){const tgt=route[bench.route+1]||route[0];const dx=tgt[0]-player.x,dy=tgt[1]-player.y,dist=Math.hypot(dx,dy);if(dist<.3)bench.route=(bench.route+1)%(route.length-1);else{mx=dx/dist;my=dy/dist}}else{const u=keys.arrowup||keys.w,dn=keys.arrowdown||keys.s,l=keys.arrowleft||keys.a,r=keys.arrowright||keys.d;let sx=(r?1:0)-(l?1:0),sy=(dn?1:0)-(u?1:0);mx=sx/2+sy;my=-sx/2+sy;const m=Math.hypot(mx,my);if(m){mx/=m;my/=m}}
+const spd=bench?7:4.5;player.x=Math.max(0,Math.min(N-1,player.x+mx*spd*s));player.y=Math.max(0,Math.min(N-1,player.y+my*spd*s));player.moving=mx||my;
+for(const p of people){const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);if(d<.2)pick(p);else{p.x+=dx/d*1.6*s;p.y+=dy/d*1.6*s}p.ph+=s*8}player.ph+=s*8;
+// camera
+const [px,py]=iso(player.x,player.y);const zoom=VW/960;let cx=px-VW/2/zoom,cy=py-VH/2/zoom;
+ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#7fa7c4';ctx.fillRect(0,0,VW,VH);ctx.setTransform(zoom,0,0,zoom,-cx*zoom,-cy*zoom);ctx.imageSmoothingEnabled=true;
+ctx.drawImage(ground,0,0);
+// cull + sort
+const vx0=cx-80,vy0=cy-120,vx1=cx+VW/zoom+80,vy1=cy+VH/zoom+40;const list=[];
+for(const o of objs){const [sx,sy]=iso(o.x,o.y);const X=sx-o.sp.ax,Y=sy-o.sp.ay;if(X>vx1||Y>vy1||X+o.sp.cv.width<vx0||Y+o.sp.cv.height<vy0)continue;list.push({d:o.depth,img:o.sp.cv,X,Y})}
+const addP=p=>{const [sx,sy]=iso(p.x,p.y);const f=Math.sin(p.ph)>0?1:0;list.push({d:p.x+p.y+1.2,img:p.sp[f],X:sx-10,Y:sy+TH-32})};for(const p of people)addP(p);addP(player);
+list.sort((a,b)=>a.d-b.d);for(const it of list)ctx.drawImage(it.img,it.X,it.Y);
+// effects
+ctx.setTransform(1,0,0,1,0,0);
+if(gfx==='full'){ctx.fillStyle='rgba(30,40,80,.28)';ctx.fillRect(0,0,VW,VH);const g=ctx.createRadialGradient(VW/2,VH/2,20,VW/2,VH/2,VW*.35);g.addColorStop(0,'rgba(255,210,140,.22)');g.addColorStop(1,'rgba(255,210,140,0)');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH)}
+if(drops.length){ctx.strokeStyle='rgba(220,235,255,.55)';ctx.lineWidth=Math.max(1,zoom);ctx.beginPath();for(const r of drops){r.y+=r.v*s;r.x-=r.v*s*.15;if(r.y>1){r.y-=1;r.x=Math.random()}if(r.x<0)r.x+=1;const x=r.x*VW,y=r.y*VH;ctx.moveTo(x,y);ctx.lineTo(x-3*zoom,y+14*zoom)}ctx.stroke()}
+// stats
+frames.push(dt);if(frames.length>120)frames.shift();acc.push([now,dt]);while(acc.length&&now-acc[0][0]>1000)acc.shift();
+if(bench){bench.d.push(dt);const el=now-bench.t0;$('bar').style.width=Math.min(100,el/300)+'%';if(el>=30000)finishBench()}
+if(!frame.n||now-frame.n>250){frame.n=now;const fps=acc.length;const avgMs=acc.reduce((a,b)=>a+b[1],0)/Math.max(1,acc.length);$('hFps').textContent=fps+' fps';$('hMs').textContent=avgMs.toFixed(1)+' ms per frame';
+const fr=frames.slice().sort((a,b)=>a-b);$('sAvg').textContent=fps+' fps';$('sLow').textContent=Math.round(1000/(fr[Math.floor(fr.length*.99)]||16))+' fps';$('sWorst').textContent=Math.round(fr[fr.length-1]||0)+' ms';$('sDrawn').textContent=list.length}
+requestAnimationFrame(frame)}
+// controls
+$('gfx').addEventListener('change',e=>{gfx=e.target.value;buildRain()});
+$('res').addEventListener('change',e=>{resMode=e.target.value;setSize()});
+$('obj').addEventListener('input',e=>{nObj=+e.target.value;$('objO').textContent=nObj;buildWorld()});
+$('npc').addEventListener('input',e=>{nNpc=+e.target.value;$('npcO').textContent=nNpc;buildPeople()});
+$('run').addEventListener('click',()=>{player.x=22;player.y=22;startBench()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('line').value);$('copied').textContent='Copied.'}catch(e){$('line').select();$('copied').textContent='Select the text above and copy it.'}});
+addEventListener('resize',()=>{if(resMode==='native')setSize()});
+$('sCores').textContent=navigator.hardwareConcurrency||'?';
+
+buildSprites();buildGround();buildWorld();buildPeople();buildRain();setSize();requestAnimationFrame(t=>{last=t;requestAnimationFrame(frame)});
+}
+</script>
+</body>
+</html>
