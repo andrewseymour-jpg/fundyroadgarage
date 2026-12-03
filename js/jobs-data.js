@@ -54,14 +54,18 @@ FRG.JobData = (function () {
       },
       tests: [
         { id: "fuel", label: "Look at and smell the fuel", min: 5, cheap: true,
-          result: (v) => v.cause === "fuel" ? "Dark yellow. It smells like old varnish, not gas. This fuel sat all winter." : "Clear, and it smells like fresh gas.", finds: ["fuel"] },
+          result: (v) => v.cause === "fuel" ? "Dark, and it smells like old varnish." : "Pale and clear. It smells like gas.", finds: ["fuel"],
+          read: { pic: "fuelRead", opts: (v) => ({ stale: v.cause === "fuel" }), q: "Compare the two jars. What about this mower's fuel?",
+            options: ["It looks like fresh gas", "It's dark: it's stale", "It has water in it"], answer: (v) => (v.cause === "fuel" ? 1 : 0) } },
         { id: "spark", label: "Spark tester on the plug wire, then pull the cord", min: 10,
           result: (v) => v.cause === "plug" ? "No spark. The tester stays dark." : "A bright blue spark on every pull.", finds: ["plug"] },
         { id: "plug", label: "Pull the spark plug and look at the tip", min: 5, cheap: true,
-          result: (v) => v.cause === "plug" ? "The tip is black and wet with soot. That's a fouled plug." : "The tip is light tan. That looks normal.", finds: ["plug"], picture: (v) => v.cause === "plug" ? "plugFouled" : "plugGood" },
+          result: (v) => v.cause === "plug" ? "The tip is black and wet." : "The tip is light tan and dry.", finds: ["plug"],
+          read: { pic: "plugRead", opts: (v) => ({ fouled: v.cause === "plug" }), q: "Compare the tip with the chart. What does it look like?",
+            options: ["Normal", "Fouled", "Worn"], answer: (v) => (v.cause === "plug" ? 1 : 0) } },
         { id: "air", label: "Check the air filter", min: 5, cheap: true, result: () => "A little dusty, but air flows through it fine." },
         { id: "oil", label: "Check the oil level", min: 3, cheap: true, result: () => "Full, and the oil is clean." },
-        { id: "compression", label: "Compression test", min: 20, result: () => "Good compression. The piston, rings and valves are sealing." }
+        { id: "compression", label: "Compression test", min: 20, result: () => "125 PSI. The spec for this engine is 90 PSI or more." }
       ],
       testTip: "Do the quick, cheap checks first. A compression test takes a long time.",
       diagnose: {
@@ -73,16 +77,15 @@ FRG.JobData = (function () {
       },
       variants: [
         { id: "A", cause: "plug", part: "sparkPlug",
-          repair: { type: "gap", title: "Gap the new spark plug", target: 0.76, unit: "mm", tip: "Small engines like this one use a 0.76 mm gap (0.030 inch). Bend the side electrode until the feeler gauge just slides through." },
+          repair: { type: "hands", scene: "plug", tip: "Pull the boot, not the wire. Gap the new plug to 0.76 mm (0.030 inch). Start it by hand so it can't cross-thread." },
           writeup: { part: "spark plug", cond: "fouled", action: "replaced it" },
-          question: { outcome: "4.5", q: "Why does the mower need a spark?",
+          question: { outcome: "4.5", explore: "spark", q: "Why does the mower need a spark?",
             options: ["The spark lights the fuel and air, and the burning gas pushes the piston down.", "The spark charges up the mower's battery.", "The spark keeps the oil warm so it flows."], answer: 0,
             why: "Burning fuel turns chemical energy into heat. The hot gas expands and pushes the piston: heat becomes motion." } },
         { id: "B", cause: "fuel", part: null,
-          repair: { type: "order", title: "Replace the stale fuel", tip: "Old fuel has to come out of the tank and the carburetor bowl, or the engine still gets the bad gas.",
-            steps: ["Drain the old fuel into a gas can", "Drain the carburetor float bowl", "Fill the tank with fresh fuel", "Prime the engine and pull the cord", "Take the old fuel to hazardous waste"] },
+          repair: { type: "hands", scene: "fuel", tip: "Old fuel has to come out of the tank and the carburetor bowl, or the engine still gets the bad gas." },
           writeup: { part: "fuel", cond: "stale", action: "drained and refilled it" },
-          question: { outcome: "4.4", q: "Where does the mower's energy come from?",
+          question: { outcome: "4.4", explore: "spark", q: "Where does the mower's energy come from?",
             options: ["Chemical energy stored in the gas", "The spark plug makes it", "The pull cord stores it"], answer: 0,
             why: "Gas stores chemical energy. When it burns, that energy is released as heat, then motion." } }
       ]
@@ -106,11 +109,13 @@ FRG.JobData = (function () {
       tests: [
         { id: "road", label: "Road test: drive and listen", min: 10, cheap: true, result: (v) => `Grinding from the ${v.side} wheel, only when you brake.` },
         { id: "pads", label: "Take off the wheel and measure the pads", min: 15,
-          result: (v) => `The inner pad has ${v.mm} mm left. New pads are 10 mm. Under 3 mm needs new pads.`, finds: ["pads"], picture: () => "padsWorn" },
-        { id: "fluid", label: "Check the brake fluid level", min: 3, cheap: true, result: () => "A little low. That's normal with worn pads: the caliper piston sits further out and holds more fluid." },
+          result: (v) => `${v.mm} mm of pad left on the inner pad.`, finds: ["pads"],
+          read: { pic: "padRead", opts: (v) => ({ mm: v.mm }), q: "Read the ruler. How thick is the pad material?",
+            options: (v) => [`${v.mm} mm`, "5 mm", "9 mm"], answer: () => 0 } },
+        { id: "fluid", label: "Check the brake fluid level", min: 3, cheap: true, result: () => "A little below the MAX line. Worn pads let the caliper piston sit further out, so it holds more fluid." },
         { id: "rotor", label: "Look at the rotor", min: 5, cheap: true, result: () => "Light marks, but still smooth. It can be reused." },
         { id: "tires", label: "Check the tire tread", min: 5, cheap: true, result: () => "Good tread on all four tires." },
-        { id: "battery", label: "Test the battery", min: 5, result: () => "12.6 volts. The battery is fine." }
+        { id: "battery", label: "Test the battery", min: 5, result: () => "12.6 volts." }
       ],
       testTip: "Listen first, then look at the part you think is worn.",
       diagnose: {
@@ -121,10 +126,9 @@ FRG.JobData = (function () {
       },
       variants: [
         { id: "A", cause: "pads", part: "brakePads", side: "front left", mm: 1,
-          repair: { type: "order", title: "Replace the brake pads", tip: "Loosen the lug nuts while the wheel is still on the ground. Then the car goes up and onto a stand before the wheel comes off. Pump the pedal before you drive.",
-            steps: ["Loosen the lug nuts", "Jack up the car and set a jack stand", "Take off the wheel", "Unbolt the caliper and swing it up", "Swap the old pads for new ones", "Push the caliper piston back in", "Bolt the caliper and put the wheel back on", "Pump the brake pedal before driving"] },
+          repair: { type: "hands", scene: "brake", tip: "Loosen the lug nuts on the ground. Lift, then a jack stand before the wheel comes off. Push the piston back before the new pads go in. Pump the pedal before you drive." },
           writeup: { part: "brake pads", cond: "worn out", action: "replaced it" },
-          question: { outcome: "5.4", q: "How does a light push on the pedal squeeze the brakes so hard?",
+          question: { outcome: "5.4", explore: "hydraulics", q: "How does a light push on the pedal squeeze the brakes so hard?",
             options: ["The pedal pushes brake fluid. Fluid can't be squeezed, so the push moves to a bigger piston at the wheel and gets stronger.", "A motor in each wheel does the squeezing.", "The tires grip the road harder."], answer: 0,
             why: "That's hydraulics: a small piston pushes fluid, and a bigger piston at the wheel turns it into a bigger force." } },
         { id: "B", cause: "pads", part: "brakePads", side: "front right", mm: 2,
@@ -156,9 +160,13 @@ FRG.JobData = (function () {
           result: (v) => v.cause === "drained" ? "Very dim, and they go out when you turn the key." : "Bright at first, but they go out when you turn the key." },
         { id: "volts", label: "Multimeter: measure the battery voltage", min: 5, meter: true, finds: ["drained"],
           reading: (v) => (v.cause === "drained" ? 11.6 : 12.6),
-          result: (v) => v.cause === "drained" ? "11.6 volts. A full battery reads about 12.6 V. This one is drained." : "12.6 volts. The battery itself is full." },
+          result: (v) => v.cause === "drained" ? "11.6 volts." : "12.6 volts.",
+          read: { pic: "voltRead", opts: (v) => ({ v: v.cause === "drained" ? 11.6 : 12.6 }), q: "Use the chart. How charged is the battery?",
+            options: ["Full", "About half", "Flat (empty)"], answer: (v) => (v.cause === "drained" ? 2 : 0) } },
         { id: "terminals", label: "Look at the battery terminals", min: 3, cheap: true, finds: ["corroded"],
-          result: (v) => v.cause === "corroded" ? "White-green crust all over the positive terminal." : "Clean and tight.", picture: (v) => v.cause === "corroded" ? "terminalCrust" : "terminalClean" },
+          result: (v) => v.cause === "corroded" ? "White-green crust on the + terminal." : "Clean and tight.",
+          read: { pic: "terminalsRead", opts: (v) => ({ crust: v.cause === "corroded" }), q: "Look at the terminals. What do you see?",
+            options: ["Clean, shiny metal", "White-green crust", "A cracked battery case"], answer: (v) => (v.cause === "corroded" ? 1 : 0) } },
         { id: "starter", label: "Remove and bench-test the starter", min: 40, result: () => "The starter spins fine on the bench. It wasn't the starter." },
         { id: "fuel", label: "Check the fuel gauge", min: 2, result: () => "Half a tank." }
       ],
@@ -171,17 +179,15 @@ FRG.JobData = (function () {
       },
       variants: [
         { id: "A", cause: "drained", part: null,
-          repair: { type: "order", title: "Charge the battery", tip: "Red clamp to positive first. Black clamp to a bare metal ground. Plug the charger in last.",
-            steps: ["Connect the red clamp to the positive (+) terminal", "Connect the black clamp to bare metal on the engine", "Plug in the charger and set it to 12 V", "Charge until the meter reads about 12.6 V", "Unplug the charger, then remove the clamps"] },
+          repair: { type: "hands", scene: "charge", tip: "Red clamp to positive first. Black clamp to bare metal on the engine. Plug in last, and unplug first." },
           writeup: { part: "battery", cond: "drained", action: "charged it" },
-          question: { outcome: "1.1", q: "Why does a flat battery just click instead of starting the car?",
+          question: { outcome: "1.1", explore: "circuit", q: "Why does a flat battery just click instead of starting the car?",
             options: ["The starter needs a lot of current. A flat battery can't push enough, so only the small click switch works.", "The battery is full of gas.", "The click means the engine is too cold."], answer: 0,
             why: "Voltage pushes current through the circuit. Low voltage means not enough current for the big starter motor." } },
         { id: "B", cause: "corroded", part: "terminalKit",
-          repair: { type: "order", title: "Clean the battery terminals", tip: "Take the negative (black) cable off first, and put it back on last. That way your wrench can't make a short.",
-            steps: ["Take the negative (-) cable off first", "Take the positive (+) cable off", "Scrub the posts with baking soda and a wire brush", "Rinse and dry them", "Put the positive (+) cable back on", "Put the negative (-) cable back on last"] },
+          repair: { type: "hands", scene: "terminals", tip: "Negative (black) cable off first, and back on last. That way your wrench can't make a short." },
           writeup: { part: "battery terminal", cond: "corroded", action: "cleaned it" },
-          question: { outcome: "1.2", q: "The battery was full. Why did the crust on the terminal stop the car?",
+          question: { outcome: "1.2", explore: "circuit", q: "The battery was full. Why did the crust on the terminal stop the car?",
             options: ["The crust adds resistance, so less current gets through the circuit.", "The crust drains the gas tank.", "The crust makes the battery heavier."], answer: 0,
             why: "Current needs a complete, clean path. Crust is a bad conductor: it adds resistance and blocks the current." } }
       ]

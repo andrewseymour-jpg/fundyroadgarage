@@ -46,7 +46,9 @@ FRG.Game = (function () {
   const WEATHER_ICON = { Sunny: "☀", Cloudy: "☁", Rain: "☂", Breezy: "≋" };
 
   /* ------------------------------------------------------------ maps and the player */
-  const player = { x: 0, y: 0, face: "front", flip: false, step: 0, walk: 0, frames: null, img: null };
+  // vx, vy: walking velocity (tiles/s); h, v: the bike's heading (radians) and speed; phase: walk cycle; pedal: crank turn
+  const player = { ghost: true, x: 0, y: 0, vx: 0, vy: 0, dir: 1, phase: -1, run: false, h: Math.PI / 4, v: 0, gear: 1, pedal: 0, img: null, r: 0.2, footY: 6 };
+  const cam = { x: 0, y: 0, snap: true };
   function placePlayer(pos) {
     const M = FRG.World.map();
     let p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : { x: M.spawn[0], y: M.spawn[1] };
@@ -59,13 +61,24 @@ FRG.Game = (function () {
     }
     player.x = p.x; player.y = p.y;
   }
-  function refreshLook() { player.frames = state.riding ? FRG.Art.rider(state.appearance) : FRG.Art.person(state.appearance); player.r = state.riding ? 0.3 : 0.2; player.footY = state.riding ? 6 : 4; }
+  function refreshLook() {
+    player.look = state.riding ? FRG.People.cyclist(state.appearance) : FRG.People.walker(state.appearance);
+    player.r = state.riding ? 0.3 : 0.2; player.footY = state.riding ? FRG.People.BIKE_FOOT_Y : FRG.People.FOOT_Y;
+    if (state.riding) { player.h = Math.atan2(player.vy, player.vx) || [0, 1, 2, 3, 4, 5, 6, 7][player.dir] * Math.PI / 4; player.v = Math.hypot(player.vx, player.vy); }
+    else { player.vx = Math.cos(player.h) * player.v * 0.3; player.vy = Math.sin(player.h) * player.v * 0.3; player.dir = FRG.People.dirOf(Math.cos(player.h), Math.sin(player.h), 8); player.v = 0; }
+    setPlayerImg();
+    updateBikeHud();
+  }
+  function setPlayerImg() {
+    player.img = state.riding ? player.look.frame(FRG.People.dirOf(Math.cos(player.h), Math.sin(player.h), 16), player.pedal) : player.look.frame(player.dir, player.phase, player.run);
+  }
   function goMap(id, at) {
     const fade = $("fade"); fade.classList.add("on");
     if (!FRG.Maps[id].outdoor && state.riding) state.riding = false;
     state.map = id;
     FRG.World.load(id);
     placePlayer(at ? { x: at[0], y: at[1] } : null);
+    player.vx = player.vy = player.v = 0; player.phase = -1; cam.snap = true;
     refreshLook(); near = null; npcPeople = null;
     if (FRG.Audio) FRG.Audio.sfx("door");
     setTimeout(() => fade.classList.remove("on"), 60);
@@ -73,7 +86,7 @@ FRG.Game = (function () {
   }
   function takeBikeOut() {
     closeModal();
-    goMap("fundy", [7, 26.9]);
+    goMap("fundy", [9.05, 27]);
     state.riding = true; refreshLook();
     toast(`On the bike. Press ${FRG.Settings.keyLabel("ride")} to get off.`, "good");
   }
@@ -87,7 +100,7 @@ FRG.Game = (function () {
   // people standing in the current map (the mentor...)
   let npcPeople = null;
   function npcs() {
-    if (!npcPeople) npcPeople = (FRG.World.map().npcs || []).map((n) => ({ x: n.x, y: n.y, face: "front", flip: !!n.flip, step: 0, frames: FRG.Art.person(n.look), when: n.when }));
+    if (!npcPeople) npcPeople = (FRG.World.map().npcs || []).map((n) => ({ x: n.x, y: n.y, img: FRG.People.walker(n.look).frame(n.dir == null ? 1 : n.dir, -1), footY: FRG.People.FOOT_Y, when: n.when }));
     return npcPeople.filter((n) => !n.when || n.when());
   }
 
@@ -97,30 +110,124 @@ FRG.Game = (function () {
   function dirHeld(id) { return pad[id] || held.has(FRG.Settings.key(id)) || [...held].some((k) => ARROWS[k] === id); }
 
   // screen-relative movement: "up" on screen is tile direction (-1, -1)
-  function movePlayer(dt) {
+  function inputDir() {
     let sx = 0, sy = 0;
     if (dirHeld("up")) sy -= 1; if (dirHeld("down")) sy += 1; if (dirHeld("left")) sx -= 1; if (dirHeld("right")) sx += 1;
-    if (!sx && !sy) { player.step = 0; player.walk = 0; useEnergy(0.003 * dt / 1000 * 60 / 60); return false; }
-    const len = Math.hypot(sx, sy); sx /= len; sy /= len;
+    if (!sx && !sy) return null;
     // screen (sx, sy) -> tiles: x - y = sx * 2, x + y = sy * 2 (a tile is twice as wide as tall)
     let dx = sx + sy, dy = sy - sx;
-    const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const dl = Math.hypot(dx, dy) || 1;
+    return [dx / dl, dy / dl];
+  }
+  const approach = (v, t, d) => (v < t ? Math.min(t, v + d) : Math.max(t, v - d));
+  function movePlayer(dt) {
+    const s = dt / 1000;
     const tired = state.energy <= 0;
     if (tired && state.riding) { state.riding = false; refreshLook(); toast("You're out of energy. Eat something at the diner.", "bad"); }
-    const sprint = held.has(FRG.Settings.key("sprint")) && !tired;
-    const speed = (state.riding ? (sprint ? 10 : 7.5) : tired ? 2.4 : sprint ? 6.2 : 3.6) * dt / 1000;
-    // energy per real second: riding and hurrying use more
-    useEnergy((state.riding ? (sprint ? 0.05 : 0.03) : sprint ? 0.025 : 0.01) * dt / 1000);
-    const moved = FRG.World.move(player, dx * speed, dy * speed, player.r);
-    player.face = sy < 0 ? "back" : "front";
-    player.flip = sy < 0 ? sx > 0 : sx < 0;
-    if (moved) {
-      player.walk += dt * (sprint ? 1.6 : 1) * (state.riding ? 0.8 : 1);
-      const ns = [1, 0, 2, 0][Math.floor(player.walk / 140) % 4];
-      if (!state.riding && ns !== player.step && ns !== 0 && FRG.Audio) FRG.Audio.step(FRG.World.surface(player));
-      player.step = ns;
-    } else player.step = 0;
+    const moved = state.riding ? rideBike(s) : walk(s, tired);
+    setPlayerImg();
     return moved;
+  }
+  function walk(s, tired) {
+    const d = inputDir();
+    const sprint = !!d && held.has(FRG.Settings.key("sprint")) && !tired;
+    const top = tired ? 1.8 : sprint ? 4.4 : 2.8;
+    // speed up and slow down quickly, but not instantly: feet need a moment to start and stop
+    const tx = d ? d[0] * top : 0, ty = d ? d[1] * top : 0;
+    const rate = (d ? 16 : 22) * s;
+    player.vx = approach(player.vx, tx, rate); player.vy = approach(player.vy, ty, rate);
+    const x0 = player.x, y0 = player.y;
+    FRG.World.move(player, player.vx * s, player.vy * s, player.r);
+    const mx = player.x - x0, my = player.y - y0, dist = Math.hypot(mx, my);
+    // walking into a wall: don't keep the speed
+    if (Math.abs(mx) < Math.abs(player.vx * s) * 0.5) player.vx = 0;
+    if (Math.abs(my) < Math.abs(player.vy * s) * 0.5) player.vy = 0;
+    if (d) player.dir = FRG.People.dirOf(d[0], d[1], 8);
+    const speed = dist / (s || 1);
+    if (speed > 0.25) {
+      player.run = speed > 3.4;
+      const before = player.phase < 0 ? 0 : player.phase;
+      player.phase = (before + dist / (player.run ? FRG.People.RUN_STRIDE : FRG.People.STRIDE)) % 1;
+      // a footstep each time a foot lands (twice a cycle)
+      if (Math.floor(before * 2) !== Math.floor(player.phase * 2) && FRG.Audio) FRG.Audio.step(FRG.World.surface(player));
+    } else player.phase = -1;
+    useEnergy((sprint ? 0.025 : d ? 0.01 : 0.0008) * s);
+    player.h = Math.atan2(player.vy, player.vx) || player.dir * Math.PI / 4;
+    return dist > 0;
+  }
+
+  /* the bicycle: it has a heading and a speed. It steers toward the direction you hold, rolls on when you let go,
+     and brakes if you hold the opposite way. Gears: low starts quickly but tops out slow; high is the reverse. */
+  const GEARS = [
+    { name: "Low", ratio: 1.0, push: 7, top: 5.5 },
+    { name: "Middle", ratio: 1.8, push: 4.8, top: 8.5 },
+    { name: "High", ratio: 2.6, push: 3.1, top: 11.5 }
+  ];
+  // rolling resistance by surface: smooth pavement is easiest, grass and sand drag
+  const ROLL = { road: [0.35, 1], concrete: [0.4, 1], sidewalk: [0.45, 0.95], plank: [0.5, 0.95], tile: [0.4, 1], floor: [0.45, 1], gravel: [1.6, 0.7], grass: [2.6, 0.5], lawn: [2.6, 0.5], mud: [4, 0.35], sand: [4, 0.35], brick: [0.6, 0.9] };
+  let bumpT = 0;
+  function rideBike(s) {
+    const d = inputDir(), G = GEARS[player.gear];
+    const surf = FRG.World.groundAt(player) || "road";
+    const [roll, topF] = ROLL[surf] || [0.8, 0.85];
+    const top = G.top * topF;
+    let pedalling = false;
+    if (d) {
+      const want = Math.atan2(d[1], d[0]);
+      let diff = want - player.h; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI;
+      if (Math.abs(diff) > 2.3 && player.v > 1) {
+        player.v = Math.max(0, player.v - 9 * s);                 // holding the opposite way: brakes
+      } else {
+        // slow: turn tightly; fast: wider turns
+        const rate = player.v < 1 ? 7 : 3.4 - 1.6 * Math.min(1, player.v / 11);
+        player.h += Math.max(-rate * s, Math.min(rate * s, diff));
+        if (Math.abs(diff) < 1.3) {
+          pedalling = true;
+          if (player.v < top) player.v = Math.min(top, player.v + G.push * (1 - player.v / (top + 0.5)) * s);
+        }
+      }
+    }
+    // rolling resistance and air: always slow you a little; above the gear's top speed you can't pedal faster
+    player.v = Math.max(0, player.v - (roll + 0.02 * player.v * player.v) * s * (pedalling ? 0.3 : 1));
+    if (player.v > top && pedalling) player.v = Math.max(top, player.v - 2 * s);
+    const vx = Math.cos(player.h) * player.v, vy = Math.sin(player.h) * player.v;
+    const x0 = player.x, y0 = player.y;
+    FRG.World.move(player, vx * s, vy * s, player.r);
+    const dist = Math.hypot(player.x - x0, player.y - y0);
+    // hitting something: you lose most of your speed
+    if (player.v > 0.5 && dist < player.v * s * 0.6) {
+      if (player.v > 3 && bumpT <= 0) { if (FRG.Audio) FRG.Audio.sfx("bad"); bumpT = 0.8; }
+      player.v = Math.min(player.v, dist / (s || 1) + 0.3) * 0.6;
+    }
+    bumpT -= s;
+    // the cranks only turn when you pedal (the back wheel freewheels when you coast)
+    if (pedalling) player.pedal = (player.pedal + dist / (FRG.People.WHEEL * G.ratio)) % 1;
+    player.cadence = pedalling ? dist / s / (FRG.People.WHEEL * G.ratio) : 0;
+    useEnergy((pedalling ? 0.012 + 0.006 * G.push * Math.min(1, roll) + 0.02 * player.v / 11 : 0.001) * s);
+    updateBikeHud();
+    return dist > 0;
+  }
+  function shiftGear(n) {
+    if (!state.riding) return;
+    const g = Math.max(0, Math.min(GEARS.length - 1, player.gear + n));
+    if (g === player.gear) return;
+    player.gear = g;
+    if (FRG.Audio) FRG.Audio.sfx("click");
+    updateBikeHud(true);
+  }
+  let bikeKey = "";
+  function updateBikeHud(force) {
+    const el = $("hud-bike"); if (!el) return;
+    document.body.classList.toggle("riding", !!state.riding);
+    if (!state.riding) { if (bikeKey !== "off") { el.classList.add("hidden"); bikeKey = "off"; } return; }
+    const kmh = Math.round(player.v * 2.2);
+    const surf = FRG.World.groundAt(player) || "road";
+    const feel = !player.cadence ? "coasting" : player.cadence > 2.2 ? "legs spinning fast" : player.cadence < 1.1 && player.v < GEARS[player.gear].top * 0.6 ? "pushing hard" : "pedalling";
+    const k = [player.gear, kmh, feel, surf].join("|");
+    if (k === bikeKey && !force) return; bikeKey = k;
+    el.classList.remove("hidden");
+    el.innerHTML = `<div class="gears">${GEARS.map((g, i) => `<span class="${i === player.gear ? "on" : ""}">${i + 1}</span>`).join("")}</div>
+      <div><b>${kmh} km/h</b> &middot; ${GEARS[player.gear].name} gear<div class="item-meta">${feel}${ROLL[surf] && ROLL[surf][0] > 1 ? ` &middot; ${surf}: hard to roll on` : ""}</div></div>`;
   }
   function useEnergy(n) { state.energy = Math.max(0, Math.min(100, state.energy - n)); }
   function addMinutes(m) { state.timeMin += m; }
@@ -285,11 +392,17 @@ FRG.Game = (function () {
     const dt = Math.min(50, last ? t - last : 16); last = t;
     if (playing && !modalOpen()) {
       tick(dt);
+      FRG.Life.update(dt, { player, hour: hour(), season: state.season, gfx: FRG.Settings.gfx() });
       movePlayer(dt);
       updateBanner();
     }
-    const people = player.frames ? [player].concat(playing ? npcs() : []) : [];
-    FRG.World.render({ people, cam: { x: player.x, y: player.y }, hour: hour(), weather: state.weather, gfx: FRG.Settings.gfx(), dt });
+    const people = player.img ? [player].concat(playing ? npcs().concat(FRG.Life.list()) : []) : [];
+    // the camera follows smoothly, looking a little ahead when you move fast
+    const vx = state.riding ? Math.cos(player.h) * player.v : player.vx, vy = state.riding ? Math.sin(player.h) * player.v : player.vy;
+    const tx = player.x + vx * 0.28, ty = player.y + vy * 0.28;
+    if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; }
+    else { const k = 1 - Math.exp(-dt / 140); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
+    FRG.World.render({ people, cam, hour: hour(), weather: state.weather, gfx: FRG.Settings.gfx(), dt });
     if (playing) { updateHUD(); updateObjective(); }
     if (FRG.Audio && playing) FRG.Audio.update({ hour: hour(), season: state.season, weather: state.weather, waterDist: FRG.World.waterDist(player), inside: !FRG.World.map().outdoor });
     fpsN++; if (t - fpsT > 1000) { fps = fpsN; fpsN = 0; fpsT = t; }
@@ -310,6 +423,8 @@ FRG.Game = (function () {
     if (!playing || modalOpen()) return;
     if (FRG.Settings.is("interact", e) || k === "enter") { interact(); e.preventDefault(); return; }
     if (FRG.Settings.is("ride", e)) { toggleRide(); return; }
+    if (FRG.Settings.is("gearDown", e)) { shiftGear(-1); return; }
+    if (FRG.Settings.is("gearUp", e)) { shiftGear(1); return; }
     if (FRG.Settings.is("logbook", e)) { FRG.Places.logbook(); return; }
     if (FRG.Settings.is("mute", e) && FRG.Audio) { FRG.Audio.setMuted(!FRG.Audio.isMuted()); toast(FRG.Audio.isMuted() ? "Sound off" : "Sound on"); return; }
     held.add(k);
@@ -321,7 +436,7 @@ FRG.Game = (function () {
     window.addEventListener("blur", () => { held.clear(); Object.keys(pad).forEach((k) => (pad[k] = false)); });
     document.querySelectorAll("[data-pad]").forEach((b) => {
       const id = b.dataset.pad;
-      const on = (e) => { e.preventDefault(); if (id === "use") interact(); else if (id === "ride") toggleRide(); else pad[id] = true; };
+      const on = (e) => { e.preventDefault(); if (id === "use") interact(); else if (id === "ride") toggleRide(); else if (id === "gdown") shiftGear(-1); else if (id === "gup") shiftGear(1); else pad[id] = true; };
       const off = (e) => { e.preventDefault(); if (pad[id] != null) pad[id] = false; };
       b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
     });
@@ -346,11 +461,12 @@ FRG.Game = (function () {
     const pv = $("preview-canvas"), pc = pv.getContext("2d");
     function drawPreview() {
       Object.keys(LOOKS).forEach((k) => (state.appearance[k] = $("pick-" + k).value));
-      const f = FRG.Art.person(state.appearance).front[0];
+      const f = FRG.People.walker(state.appearance).frame(1, -1);
       pc.clearRect(0, 0, pv.width, pv.height);
       pc.fillStyle = "#b9b4a8"; pc.beginPath(); pc.ellipse(pv.width / 2, pv.height - 22, 54, 16, 0, 0, 7); pc.fill();
       pc.imageSmoothingEnabled = true;
-      pc.drawImage(f, pv.width / 2 - 42, pv.height - 22 - 138, 84, 150);
+      // the figure's feet are 6 px above its canvas bottom; draw it 3x
+      pc.drawImage(f, pv.width / 2 - f.width * 1.5, pv.height - 22 - (f.height - 6) * 3, f.width * 3, f.height * 3);
     }
     Object.keys(LOOKS).forEach((k) => $("pick-" + k).addEventListener("change", drawPreview));
     drawPreview();

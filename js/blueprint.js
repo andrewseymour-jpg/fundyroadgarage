@@ -176,6 +176,11 @@ FRG.Blueprint = (function () {
     }
   };
 
-  function draw(cv, key, opts) { const c = base(cv); if (D[key]) D[key](c, opts || {}); }
-  return { draw, has: (k) => !!D[k] };
+  function draw(cv, key, opts) { const c = base(cv); if (D[key]) D[key](c, opts || {}); return c; }
+  // canvas pixel -> drawing coordinates (the drawings are made for 360 x 220)
+  function toDrawing(cv, px, py) { const s = Math.min(cv.width / 360, cv.height / 220); return [(px - (cv.width - 360 * s) / 2) / s, (py - (cv.height - 220 * s) / 2) / s]; }
+  // other files add drawings with add(key, fn) and draw with the same kit
+  const add = (key, fn) => { D[key] = fn; };
+  const kit = { base, line, rect, circ, label, title, fitText, plug, BG, INK, SOFT, HOT, BAD, OK };
+  return { draw, has: (k) => !!D[k], add, kit, toDrawing };
 })();

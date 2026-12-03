@@ -3,7 +3,6 @@ window.FRG = window.FRG || {};
 /**
  * More isometric sprites, added to FRG.Art: the inside of the garage, the city's buildings, the bus stop,
  * the bicycle, and riders. Same rules as art.js: drawn once in code, cached, flat colours with simple shade.
- *   FRG.Art.rider(look)  frames of a person on the bicycle: { front: [3], back: [3] }
  */
 (function () {
   const I = FRG.Iso, A = FRG.Art, M = A.MAKERS;
@@ -35,6 +34,27 @@ window.FRG = window.FRG || {};
     }),
 
     /* ---------------------------------------------------- inside the garage */
+    liftPost: () => I.sprite(0.4, 0.4, 84, (c, P) => {
+      box(c, P, 0, 0, 0, 0.4, 0.4, 3, "#3d4852");
+      box(c, P, 0.08, 0.08, 3, 0.24, 0.24, 72, "#e0b23b");
+      box(c, P, 0.04, 0.04, 75, 0.32, 0.32, 4, "#3d4852");
+      box(c, P, 0.1, 0.3, 14, 0.2, 0.5, 3, "#9aa1a8");
+    }),
+    compressor: () => I.sprite(1, 1, 44, (c, P) => {
+      box(c, P, 0.1, 0.25, 6, 0.8, 0.5, 18, "#c8553d");
+      box(c, P, 0.3, 0.3, 24, 0.4, 0.4, 10, "#3d4852");
+      box(c, P, 0.15, 0.3, 0, 0.1, 0.1, 6, DARK); box(c, P, 0.75, 0.6, 0, 0.1, 0.1, 6, DARK);
+      c.strokeStyle = "#1e1e24"; c.lineWidth = 2; c.beginPath(); const a = P(0.9, 0.5, 20), b = P(1.1, 0.9, 4); c.moveTo(a[0], a[1]); c.quadraticCurveTo(b[0] + 10, a[1], b[0], b[1]); c.stroke();
+    }),
+    fileCabinet: () => I.sprite(1, 1, 50, (c, P) => {
+      box(c, P, 0.15, 0.15, 0, 0.7, 0.7, 40, "#6b7480");
+      for (let k = 0; k < 3; k++) { wallR(c, P, 0.852, 0.25, 0.75, 4 + k * 12, 14 + k * 12, "#7d8691"); wallR(c, P, 0.854, 0.42, 0.58, 10 + k * 12, 12 + k * 12, "#c9ced3"); }
+    }),
+    coffee: () => I.sprite(1, 1, 46, (c, P) => {
+      box(c, P, 0.1, 0.15, 0, 0.8, 0.7, 28, "#a7743f");
+      box(c, P, 0.25, 0.25, 28, 0.35, 0.35, 12, "#2a2a2e");
+      box(c, P, 0.65, 0.35, 28, 0.15, 0.15, 6, "#f4efe4");
+    }),
     workbench: () => I.sprite(2, 1, 54, (c, P) => {
       box(c, P, 0.05, 0.15, 0, 0.1, 0.1, 22, DARK); box(c, P, 1.85, 0.15, 0, 0.1, 0.1, 22, DARK);
       box(c, P, 0.05, 0.75, 0, 0.1, 0.1, 22, DARK); box(c, P, 1.85, 0.75, 0, 0.1, 0.1, 22, DARK);
@@ -191,6 +211,185 @@ window.FRG = window.FRG || {};
     })
   });
 
+  /* ---------------------------------------------------- the town: community places, life, details */
+  // a car or pickup facing +x (the parked ones in art.js face -x); "@y" turns either one to run along y
+  function carFwd(col, truck) {
+    return () => I.sprite(2, 1, truck ? 40 : 36, (c, P) => {
+      box(c, P, 0, 0.08, 7, 2, 0.84, 13, col);
+      const a = truck ? 1.15 : 0.75;
+      box(c, P, a, 0.12, 20, 2 - a - (truck ? 0 : 0.05), 0.76, 12, col);
+      wall(c, P, 0.885, a + 0.05, a + (truck ? 0.75 : 1.1), 22, 30, GLASS);
+      wallR(c, P, truck ? 2.005 : 1.955, 0.2, 0.8, 22, 30, GLASS);
+      wall(c, P, 0.925, 1.88, 2, 12, 16, "#f6d58e"); wall(c, P, 0.925, 0, 0.08, 12, 16, "#c8553d");
+      wheels(c, P, [0.4, 1.6]);
+    });
+  }
+  // a pointed spire or steeple
+  function spire(c, P, x, y, s, z0, z1, col) {
+    poly(c, [P(x - s, y + s, z0), P(x + s, y + s, z0), P(x, y, z1)], shade(col, 0.95));
+    poly(c, [P(x + s, y - s, z0), P(x + s, y + s, z0), P(x, y, z1)], shade(col, 0.75));
+  }
+  // a small round shape seen in the iso view (a ball, a stone, a light)
+  function dot(c, P, x, y, z, r, col) { const [a, b] = P(x, y, z); c.fillStyle = col; c.beginPath(); c.ellipse(a, b, r, r * 0.8, 0, 0, 7); c.fill(); }
+  // shingle lines on a gabled roof made with I.roof (ridge along x)
+  function shingles(c, P, w, d, z, rise, n) {
+    c.strokeStyle = "rgba(0,0,0,.12)"; c.lineWidth = 1;
+    for (let k = 1; k < n; k++) { const t = k / n, y = d / 2 + (d / 2 + 0.12) * t, zz = z + rise - (rise + 3) * t; const [a, b] = P(-0.12, y, zz), [e, f] = P(w + 0.12, y, zz); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); }
+  }
+
+  Object.assign(M, {
+    carBlueF: carFwd("#3f6e8c"), carRedF: carFwd("#c8553d"), carWhiteF: carFwd("#e9edf0"),
+    carTealF: carFwd("#2f7d6d"), truckYellowF: carFwd("#e0a23b", true), truckGreyF: carFwd("#8a929c", true),
+
+    church: () => I.sprite(3, 4, 170, (c, P) => {
+      box(c, P, 0, 0, 0, 3, 4, 50, "#f4efe4");
+      for (let k = 0.15; k < 4; k += 0.28) wallR(c, P, 3.003, k, k + 0.02, 0, 50, "#e2dccf");
+      windowsR(c, P, 3.005, [[0.5, 0.8], [1.4, 1.7], [2.3, 2.6]], 16, 38, "#cfc8b8");
+      // the gable faces the street: a steep roof along y
+      poly(c, [P(0, 4.1, 50), P(1.5, 4.1, 86), P(1.5, -0.1, 86), P(0, -0.1, 50)], "#3d4852");
+      poly(c, [P(1.5, 4.1, 86), P(3.1, 4.1, 50), P(3.1, -0.1, 50), P(1.5, -0.1, 86)], "#4a5560");
+      poly(c, [P(0, 4, 50), P(3, 4, 50), P(1.5, 4, 84)], "#ece6d8");
+      // the bell tower at the front, with its spire
+      box(c, P, 0.9, 3.1, 0, 1.2, 1.1, 104, "#f4efe4");
+      door(c, P, 4.206, 1.2, 1.8, 34, "#8a3a2e");
+      wall(c, P, 4.206, 1.3, 1.7, 52, 70, "#6b4a2e"); wallR(c, P, 2.105, 3.4, 3.9, 74, 92, "#3d4852");
+      spire(c, P, 1.5, 3.65, 0.62, 104, 166, "#3d4852");
+      box(c, P, 1.47, 3.62, 164, 0.06, 0.06, 6, "#e0b23b");
+      lightAt("church", P, 1.5, 4.3, 30, 30);
+    }),
+    library: () => I.sprite(3, 3, 80, (c, P) => {
+      box(c, P, 0, 0, 0, 3, 3, 46, "#b0705a");
+      for (let z = 6; z < 46; z += 6) { wall(c, P, 3.003, 0, 3, z, z + 0.8, "rgba(0,0,0,.08)"); wallR(c, P, 3.003, 0, 3, z, z + 0.8, "rgba(0,0,0,.08)"); }
+      windowsL(c, P, 3.006, [[0.25, 0.9], [2.1, 2.75]], 12, 34, "#f4efe4");
+      windowsR(c, P, 3.005, [[0.4, 1.1], [1.9, 2.6]], 12, 34, "#f4efe4");
+      box(c, P, 1.05, 3, 0, 0.9, 0.35, 3, "#c9c3b5");
+      [1.12, 1.82].forEach((x) => box(c, P, x, 3.12, 3, 0.08, 0.08, 36, "#f4efe4"));
+      door(c, P, 3.006, 1.28, 1.72, 30, "#2f5d8c");
+      flatRoof(c, P, 3, 3, 46, "#5c5f66");
+      wall(c, P, 3.01, 0.7, 2.3, 37, 44, "#f4efe4"); wallText(c, P, 1.5, 3.012, 40.5, "LIBRARY", FONT(7), "#6b3a2e");
+      lightAt("library", P, 1.5, 3.2, 24, 32);
+    }),
+    arena: () => I.sprite(4, 4, 96, (c, P) => {
+      box(c, P, 0, 0, 0, 4, 4, 40, "#5c7f9c");
+      for (let k = 0.3; k < 4; k += 0.3) { wall(c, P, 4.003, k, k + 0.03, 0, 40, "#4f7290"); wallR(c, P, 4.003, k, k + 0.03, 0, 40, "#4f7290"); }
+      // a curved roof along x (the arched roof every small-town rink has)
+      for (let i = 0; i < 8; i++) {
+        const a0 = Math.PI * i / 8, a1 = Math.PI * (i + 1) / 8, y0 = 2 - 2.1 * Math.cos(a0), y1 = 2 - 2.1 * Math.cos(a1), z0 = 40 + 34 * Math.sin(a0), z1 = 40 + 34 * Math.sin(a1);
+        poly(c, [P(-0.1, y0, z0), P(4.1, y0, z0), P(4.1, y1, z1), P(-0.1, y1, z1)], shade("#c9cdd2", 0.8 + 0.3 * (i / 8)));
+      }
+      poly(c, (() => { const pts = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; pts.push(P(4.1, 2 - 2.1 * Math.cos(a), 40 + 34 * Math.sin(a))); } return pts; })(), "#e9edf0");
+      wall(c, P, 4.006, 1.4, 2.6, 0, 30, "#3d4852"); wall(c, P, 4.008, 1.5, 2.5, 0, 27, GLASS);
+      wall(c, P, 4.01, 0.6, 3.4, 32, 40, "#f4efe4"); wallText(c, P, 2, 4.012, 36, "FUNDY ARENA", FONT(7.5), "#1f4e79");
+      lightAt("arena", P, 2, 4.2, 26, 40);
+    }),
+    lighthouse: () => I.sprite(2, 2, 168, (c, P) => {
+      box(c, P, 0.1, 0.1, 0, 1.8, 1.8, 8, "#9a958b");
+      const ring = (z, r, col) => { const [a, b] = P(1, 1, z); c.fillStyle = col; c.beginPath(); c.ellipse(a, b, r * 32, r * 16, 0, 0, 7); c.fill(); };
+      // a tapering tower: red and white bands
+      for (let z = 8; z < 128; z += 2) { const r = 0.62 - (z - 8) * 0.0018, red = Math.floor((z - 8) / 30) % 2 === 1; const [a, b] = P(1, 1, z); c.fillStyle = shade(red ? "#c8553d" : "#f4efe4", 0.9); c.fillRect(a - r * 32, b - 2, r * 64, 2); c.fillStyle = shade(red ? "#c8553d" : "#f4efe4", 1.05); c.fillRect(a - r * 32, b - 2, r * 30, 2); }
+      ring(128, 0.6, "#3d4852");
+      const [a, b] = P(1, 1, 132); c.fillStyle = "#f6d58e"; c.fillRect(a - 10, b - 14, 20, 14); c.fillStyle = "#3d4852"; c.fillRect(a - 1, b - 14, 2, 14);
+      const [e, f] = P(1, 1, 146); c.fillStyle = "#c8553d"; c.beginPath(); c.moveTo(e - 14, f + 2); c.lineTo(e, f - 14); c.lineTo(e + 14, f + 2); c.closePath(); c.fill();
+      door(c, P, 1.63, 0.8, 1.2, 22, "#2f3b45");
+      lightAt("lighthouse", P, 1, 1, 139, 90);
+    }),
+    playground: () => I.sprite(3, 3, 60, (c, P) => {
+      poly(c, [P(0, 0, 0), P(3, 0, 0), P(3, 3, 0), P(0, 3, 0)], "#d8c79a");
+      // swings: an A-frame along x with two seats
+      const leg = (x, y) => { c.strokeStyle = "#c8553d"; c.lineWidth = 3; const [a, b] = P(x, y - 0.3, 0), [e, f] = P(x, y, 44), [g, h] = P(x, y + 0.3, 0); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.lineTo(g, h); c.stroke(); };
+      leg(0.3, 0.7); leg(2.0, 0.7); box(c, P, 0.3, 0.68, 42, 1.7, 0.05, 3, "#c8553d");
+      [0.8, 1.5].forEach((x) => { c.strokeStyle = "#3d4852"; c.lineWidth = 1; const [a, b] = P(x, 0.7, 42), [e, f] = P(x, 0.7, 12); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.moveTo(a + 8, b + 4); c.lineTo(e + 8, f + 4); c.stroke(); box(c, P, x - 0.05, 0.62, 10, 0.3, 0.16, 2, "#2f3b45"); });
+      // the slide: a ladder tower and a yellow chute
+      box(c, P, 1.9, 1.8, 0, 0.7, 0.7, 26, "#2f7d6d"); box(c, P, 1.85, 1.75, 26, 0.8, 0.8, 3, "#e0a23b");
+      poly(c, [P(1.95, 2.5, 26), P(2.55, 2.5, 26), P(2.55, 3.0, 2), P(1.95, 3.0, 2)], "#e0a23b");
+      poly(c, [P(1.95, 2.5, 26), P(1.95, 3.0, 2), P(1.95, 3.0, 6), P(1.95, 2.5, 30)], "#c8901f");
+      box(c, P, 2.1, 1.95, 29, 0.3, 0.3, 14, "#c8553d"); spire(c, P, 2.25, 2.1, 0.3, 43, 56, "#c8553d");
+      // a sandbox corner
+      box(c, P, 0.3, 2, 0, 1.1, 0.8, 3, "#8a5a44"); poly(c, [P(0.38, 2.08, 3), P(1.32, 2.08, 3), P(1.32, 2.72, 3), P(0.38, 2.72, 3)], "#efe0b0");
+    }, { noShadow: true }),
+    gazebo: () => I.sprite(2, 2, 70, (c, P) => {
+      box(c, P, 0.1, 0.1, 0, 1.8, 1.8, 4, "#c9bfa8");
+      [[0.2, 0.2], [1.8, 0.2], [0.2, 1.8], [1.8, 1.8]].forEach(([x, y]) => box(c, P, x - 0.05, y - 0.05, 4, 0.1, 0.1, 34, "#f4efe4"));
+      box(c, P, 0.15, 1.75, 10, 1.7, 0.05, 2, "#f4efe4"); box(c, P, 1.75, 0.15, 10, 0.05, 1.7, 2, "#f4efe4");
+      poly(c, [P(-0.05, 2.05, 38), P(2.05, 2.05, 38), P(1, 1, 62)], "#2f7d6d");
+      poly(c, [P(2.05, -0.05, 38), P(2.05, 2.05, 38), P(1, 1, 62)], shade("#2f7d6d", 0.8));
+      box(c, P, 0.97, 0.97, 62, 0.06, 0.06, 5, "#e0b23b");
+    }),
+    goalY: () => I.sprite(1, 2, 30, (c, P) => {
+      c.strokeStyle = "#f4efe4"; c.lineWidth = 2.5;
+      const a = P(0.5, 0.2, 0), b = P(0.5, 0.2, 22), d = P(0.5, 1.8, 22), e = P(0.5, 1.8, 0);
+      c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1;
+      for (let k = 0.2; k <= 1.8; k += 0.2) { const p = P(0.5, k, 22), q = P(0.1, k, 0); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
+    }, { noShadow: true }),
+    backstop: () => I.sprite(2, 2, 44, (c, P) => {
+      c.strokeStyle = "rgba(60,64,70,.8)"; c.lineWidth = 1.5;
+      const pts = [[0.1, 1.9], [0.1, 0.1], [1.9, 0.1]];
+      for (let i = 0; i < 2; i++) for (let k = 0; k <= 8; k++) { const t = k / 8, x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t; const [a, b] = P(x, y, 0), [e, f] = P(x, y, 40); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); }
+      for (let z = 4; z <= 40; z += 6) { c.beginPath(); pts.forEach(([x, y], i) => { const [a, b] = P(x, y, z); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.stroke(); }
+    }, { noShadow: true }),
+    // bleachers: three rows of seats stepping up away from the field; "bleachers" face +y, "bleachersBack" face -y
+    bleachers: () => bleachers(true),
+    bleachersBack: () => bleachers(false),
+    lifeguard: () => I.sprite(1, 1, 60, (c, P) => {
+      [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].forEach(([x, y]) => box(c, P, x - 0.04, y - 0.04, 0, 0.08, 0.08, 36, "#f4efe4"));
+      box(c, P, 0.2, 0.2, 36, 0.6, 0.6, 3, "#f4efe4"); box(c, P, 0.2, 0.2, 39, 0.06, 0.6, 12, "#f4efe4");
+      poly(c, [P(0.1, 0.1, 56), P(0.9, 0.1, 56), P(0.9, 0.9, 56), P(0.1, 0.9, 56)], "#c8553d");
+      box(c, P, 0.48, 0.48, 39, 0.04, 0.04, 17, "#3d4852");
+    }, { noShadow: true }),
+    fenceLowX: () => I.sprite(1, 1, 16, (c, P) => { box(c, P, 0.47, 0.45, 0, 0.06, 0.06, 14, "#e9edf0"); box(c, P, 0, 0.47, 11, 1, 0.03, 2, "#e9edf0"); box(c, P, 0, 0.47, 5, 1, 0.03, 2, "#e9edf0"); }, { noShadow: true }),
+    fenceLowY: () => I.sprite(1, 1, 16, (c, P) => { box(c, P, 0.45, 0.47, 0, 0.06, 0.06, 14, "#e9edf0"); box(c, P, 0.47, 0, 11, 0.03, 1, 2, "#e9edf0"); box(c, P, 0.47, 0, 5, 0.03, 1, 2, "#e9edf0"); }, { noShadow: true }),
+    pole: () => I.sprite(1, 1, 96, (c, P) => {
+      box(c, P, 0.46, 0.46, 0, 0.08, 0.08, 88, "#7a5a3e");
+      box(c, P, 0.15, 0.47, 80, 0.7, 0.05, 3, "#6b4a2e");
+      [0.2, 0.8].forEach((x) => box(c, P, x, 0.47, 83, 0.04, 0.04, 4, "#cfd6dc"));
+      box(c, P, 0.53, 0.38, 62, 0.16, 0.16, 12, "#8a929c");
+    }, { noShadow: true }),
+    hydrant: () => I.sprite(1, 1, 22, (c, P) => { box(c, P, 0.4, 0.4, 0, 0.2, 0.2, 14, "#c8553d"); box(c, P, 0.33, 0.45, 8, 0.34, 0.1, 3, "#c8553d"); box(c, P, 0.38, 0.38, 14, 0.24, 0.24, 3, "#e0b23b"); }),
+    picnic: () => I.sprite(1, 1, 22, (c, P) => {
+      box(c, P, 0.15, 0.25, 12, 0.7, 0.5, 2, "#a8784e");
+      box(c, P, 0.15, 0.08, 6, 0.7, 0.14, 2, "#a8784e"); box(c, P, 0.15, 0.78, 6, 0.7, 0.14, 2, "#a8784e");
+      [0.2, 0.75].forEach((x) => box(c, P, x, 0.45, 0, 0.05, 0.1, 12, "#8a5a44"));
+    }),
+    flowers: () => I.sprite(1, 1, 10, (c, P) => {
+      const cols = ["#e0912f", "#f4efe4", "#c8553d", "#7a4a9a", "#e9c84a"];
+      for (let k = 0; k < 9; k++) { const x = 0.15 + ((k * 37) % 70) / 100, y = 0.15 + ((k * 53) % 70) / 100; dot(c, P, x, y, 2, 3.2, "#3e7a36"); dot(c, P, x, y, 4, 1.8, cols[k % cols.length]); }
+    }, { noShadow: true }),
+    reeds: () => I.sprite(1, 1, 18, (c, P) => {
+      c.strokeStyle = "#5e7f3a"; c.lineWidth = 1.5;
+      for (let k = 0; k < 8; k++) { const [a, b] = P(0.2 + (k * 0.09), 0.3 + ((k * 3) % 5) * 0.1, 0); c.beginPath(); c.moveTo(a, b); c.lineTo(a + (k % 3) - 1, b - 12 - (k % 4) * 2); c.stroke(); }
+    }, { noShadow: true }),
+    signBoard: () => I.sprite(1, 1, 40, (c, P) => {
+      box(c, P, 0.2, 0.45, 0, 0.06, 0.06, 22, "#6b4a2e"); box(c, P, 0.74, 0.45, 0, 0.06, 0.06, 22, "#6b4a2e");
+      box(c, P, 0.12, 0.42, 18, 0.76, 0.1, 18, "#2f7d6d"); wall(c, P, 0.525, 0.18, 0.82, 22, 32, "#f4efe4");
+    })
+  });
+  // the school gets a bigger, more real building: two storeys, a flag, a covered entrance and a gym
+  M.school = () => I.sprite(6, 4, 104, (c, P) => {
+    box(c, P, 3.6, 0, 0, 2.4, 4, 52, "#c9bfa8");
+    for (let k = 0.4; k < 4; k += 0.5) wallR(c, P, 6.003, k, k + 0.03, 0, 52, "#b9af98");
+    wall(c, P, 4.003, 3.8, 5.8, 36, 48, "#b9af98"); wallText(c, P, 4.8, 4.005, 42, "GYM", FONT(8), "#2f3b45");
+    flatRoof(c, P, 6, 4, 52, "#8a929c");
+    box(c, P, 0, 0.6, 0, 3.7, 3.4, 64, "#c8553d");
+    for (let z = 4; z < 64; z += 5) wall(c, P, 4.003, 0, 3.7, z, z + 0.8, "rgba(0,0,0,.07)");
+    windowsL(c, P, 4.006, [[0.25, 0.8], [1.05, 1.6], [2.4, 2.95], [3.15, 3.55]], 10, 24, "#f4efe4");
+    windowsL(c, P, 4.006, [[0.25, 0.8], [1.05, 1.6], [1.85, 2.4], [2.6, 3.15]], 36, 52, "#f4efe4");
+    flatRoof(c, P, 3.7, 4, 64, "#6b737c");
+    box(c, P, 1.65, 4, 22, 1.0, 0.55, 3, "#2f3b45"); [1.7, 2.58].forEach((x) => box(c, P, x, 4.45, 0, 0.06, 0.06, 22, "#2f3b45"));
+    door(c, P, 4.006, 1.85, 2.45, 20, "#2f5d8c");
+    wall(c, P, 4.01, 0.5, 3.2, 54, 62, "#f4efe4"); wallText(c, P, 1.85, 4.012, 58, "FUNDY SHORE SCHOOL", FONT(6.5), "#1f4e79");
+    lightAt("school", P, 2.15, 4.4, 20, 36);
+  });
+
+  function bleachers(faceY) {
+    return I.sprite(2, 1, 34, (c, P) => {
+      for (let i = 0; i < 3; i++) {
+        const y = 0.08 + i * 0.28, z = 6 + (faceY ? 2 - i : i) * 8;   // back rows first
+        [0.12, 1.0, 1.82].forEach((x) => box(c, P, x, y + 0.1, 0, 0.05, 0.05, z, "#8a929c"));
+        box(c, P, 0.05, y, z, 1.9, 0.26, 2.5, i % 2 ? "#c9cdd2" : "#b9bec4");
+      }
+    });
+  }
   function tower(name, col, h) {
     return I.sprite(3, 3, h + 10, (c, P) => {
       box(c, P, 0, 0, 0, 3, 3, h, col);
@@ -212,31 +411,4 @@ window.FRG = window.FRG || {};
     c.fillStyle = DARK; c.fillRect(seat[0] - 4, seat[1] - 2, 8, 3); c.fillRect(bars[0] - 1, bars[1] - 3, 7, 2.5);
   }
 
-  /* ---------------------------------------------------- a person riding the bicycle */
-  const rcache = {};
-  A.rider = function (look) {
-    const k = JSON.stringify(look || {});
-    if (rcache[k]) return rcache[k];
-    const base = A.person(look);
-    const make = (back, f) => {
-      const cv = document.createElement("canvas"); cv.width = 44; cv.height = 56;
-      const c = cv.getContext("2d");
-      c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(22, 51, 17, 4, 0, 0, 7); c.fill();
-      // wheels on a diagonal: down-right when riding toward the camera, up-right when riding away
-      const wA = back ? [10, 50] : [10, 44], wB = back ? [34, 44] : [34, 50];
-      const drawWheels = () => { c.strokeStyle = "#22262b"; c.lineWidth = 2.5; for (const [a, b] of [wA, wB]) { c.beginPath(); c.ellipse(a, b, 6.5, 5.5, 0, 0, 7); c.stroke(); } };
-      const drawFrame = () => { c.strokeStyle = "#2f7d6d"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(wA[0], wA[1]); c.lineTo(22, 44); c.lineTo(wB[0], wB[1]); c.moveTo(22, 44); c.lineTo(20, 34); c.stroke(); };
-      if (back) { drawWheels(); drawFrame(); }
-      // the rider, sitting: torso and head from the walking frame, legs cut short
-      const src = base[back ? "back" : "front"][0];
-      c.drawImage(src, 0, 0, 28, 31, 8, 6, 28, 31);
-      const pants = (look && look.pants) || "#2a3440";
-      c.fillStyle = pants;
-      const up = f === 1 ? 2 : f === 2 ? -2 : 0;
-      c.beginPath(); c.roundRect(14, 35, 5, 9 - up, 2); c.fill(); c.beginPath(); c.roundRect(24, 35, 5, 9 + up, 2); c.fill();
-      if (!back) { drawFrame(); drawWheels(); }
-      return cv;
-    };
-    return (rcache[k] = { front: [0, 1, 2].map((f) => make(false, f)), back: [0, 1, 2].map((f) => make(true, f)) });
-  };
 })();

@@ -18,6 +18,8 @@ FRG.Settings = (function () {
     { id: "sprint", label: "Hurry (hold)", def: "shift" },
     { id: "interact", label: "Use / talk / enter", def: "e" },
     { id: "ride", label: "Get on / off the bike", def: "b" },
+    { id: "gearDown", label: "Bike: lower gear", def: "q" },
+    { id: "gearUp", label: "Bike: higher gear", def: "r" },
     { id: "logbook", label: "Logbook", def: "l" },
     { id: "mute", label: "Mute sound", def: "m" }
   ];

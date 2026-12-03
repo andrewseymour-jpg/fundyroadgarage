@@ -102,14 +102,12 @@ FRG.Places = (function () {
     const s = st(), f = flags(), inv = s.inv || (s.inv = {});
     if (!f.bikeFrame || f.bikeBuilt) { msg("Workbench", `<p>Your great-uncle's bench. Every tool has an outline painted on the pegboard, so you can see what's missing.</p>`); return; }
     if (!inv.chainLube) { msg("The bike frame", `<p>The chain is dry and rusty. Get <b>bike chain oil</b> at Bayside Parts first.</p>`, () => G().objectiveChanged()); return; }
-    G().openModal("Rebuild the bicycle", `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div><div class="wo-side"><p><b>Get it rolling.</b></p><div id="mini"></div></div></div>
+    G().openModal("Rebuild the bicycle", `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div><div class="wo-side"><div id="mini"></div></div></div>
       <div class="mentor"><b>${MENTOR}:</b> Chain first, then air, then brakes. Oil the chain last so it doesn't pick up grit while you work.</div></div>`, { wide: true });
-    FRG.Blueprint.draw($("bp"), "bikeGears");
-    FRG.Jobs.orderGame($("mini"), ["Put the chain on the gears", "Pump the tires to the pressure on the sidewall", "Adjust the brakes so they grab", "Oil the chain"], (score) => {
+    FRG.Workshop.hands($("mini"), $("bp"), "bike", { show: s.level <= 1 }, (score) => {
       FRG.Grades.record("3.14", score, 0.5, { job: "bike", step: "repair" });
       FRG.Grades.record("5.6", 1, 0.25, { job: "bike", step: "oil" });
-      $("mini").innerHTML = "";
-      FRG.Jobs.questionGame($("mini"), { q: "You're riding up a steep hill. Which gears make pedalling easier?",
+      FRG.Jobs.questionGame($("mini"), { explore: "gears", q: "You're riding up a steep hill. Which gears make pedalling easier?",
         options: ["A small front gear and a big back gear", "A big front gear and a small back gear", "Gears don't change how hard it is"], answer: 0,
         why: "A small gear turning a big gear is slower but stronger. You get more turning force (torque) for the hill, but you go slower." }, (right) => {
         FRG.Grades.record("3.14", right ? 1 : 0, 1, { job: "bike", step: "question" });
@@ -117,10 +115,11 @@ FRG.Places = (function () {
         f.bikeBuilt = true;
         G().addMinutes(40);
         FRG.World.refresh();
-        msg("Your bicycle", `<p>It rolls! Take it outside from the garage door, then press <span class="kbd">${esc(FRG.Settings.keyLabel("ride"))}</span> to get on and off.</p>
-          <p>Riding is much faster than walking, but pedalling uses your energy. Eat to refuel.</p>`, () => G().objectiveChanged());
+        msg("Your bicycle", `<p>It rolls! Take it outside from the garage, then press <span class="kbd">${esc(FRG.Settings.keyLabel("ride"))}</span> to get on and off.</p>
+          <p>Gears: <span class="kbd">${esc(FRG.Settings.keyLabel("gearDown"))}</span> for a lower gear (easy starts, hills, grass) and <span class="kbd">${esc(FRG.Settings.keyLabel("gearUp"))}</span> for a higher gear (fast on the road).</p>
+          <p>Pedalling uses your energy. Eat to refuel.</p>`, () => G().objectiveChanged());
       }, false, 5);
-    }, 9);
+    });
   }
 
   /* ------------------------------------------------------------------ the bus */
@@ -147,7 +146,7 @@ FRG.Places = (function () {
   const BUS_QS = [
     { outcome: "6.4", q: "A full bus carries 40 people. Which uses less fuel for each person?", options: ["The full bus", "40 people each driving a car", "They use the same"], answer: 0,
       why: "One big engine moving 40 people uses far less fuel per person than 40 car engines." },
-    { outcome: "3.12", q: "This bus has a diesel engine. What does a diesel NOT have?", options: ["Spark plugs", "Pistons", "Fuel"], answer: 0,
+    { outcome: "3.12", explore: "diesel", q: "This bus has a diesel engine. What does a diesel NOT have?", options: ["Spark plugs", "Pistons", "Fuel"], answer: 0,
       why: "A diesel squeezes air so hard it gets hot enough to light the fuel by itself. No spark needed." }
   ];
   function rideBus(from, to) {
@@ -277,6 +276,7 @@ FRG.Places = (function () {
       case "college": return college();
       case "terminal": return bus("city");
     }
+    if (b.info) return msg(b.name, `<p>${esc(b.desc)}</p>`);
     msg(b.name, `<p>${esc(b.desc || "Nobody answers the door.")}</p><p class="item-meta">You can go inside in a later update.</p>`);
   }
   function spot(s) {
@@ -284,6 +284,9 @@ FRG.Places = (function () {
     switch (s.id) {
       case "busStop": return bus("fundy");
       case "trailhead": return msg("Old logging road", `<p>The road past the gate is washed out and rough: rocks, mud and roots. Too far and too rough to walk or pedal.</p><p class="item-meta">You'd need something with an engine and knobby tires.</p>`);
+      case "swings": return msg("Playground", "<p>You swing for a minute. Nobody's watching. It's great.</p>");
+      case "pool": return msg("Outdoor pool", st().season === "Summer" ? "<p>Open 1 to 8 every day. Lessons in the morning.</p>" : "<p>Closed for the season. The water is covered for the winter.</p>");
+      case "ballField": return msg("Ball field", "<p>The town team plays here on summer nights. Somebody left a glove on the bench.</p>");
       case "desk": return FRG.Jobs.openBoard();
       case "bay": return FRG.Jobs.current() ? FRG.Jobs.work() : msg("Bay 1", "<p>Empty. Take a job from the work orders on the desk.</p>");
       case "bench": return bench();

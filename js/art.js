@@ -3,7 +3,6 @@ window.FRG = window.FRG || {};
 /**
  * FRG.Art: every picture in the town, drawn in code in the isometric style and cached.
  *   get(name)            a building, vehicle or decoration sprite (see FRG.Iso.sprite)
- *   person(appearance)   a character's frames: { front: [idle, stepA, stepB], back: [...] }, each a canvas
  *   lights               where each sprite has a light at night (lamps, windows), in its own pixels
  *
  * Palette: warm cream walls, barn red, harbour blue, amber, spruce green. Flat colours with simple light and shade.
@@ -37,6 +36,9 @@ FRG.Art = (function () {
         if (!i) for (let z = 8; z < 50; z += 8) wall(c, P, 4.008, a, b, z, z + 2, "#5c8ba8");
       });
       door(c, P, 4.006, 4.75, 5.35, 38, "#6b4a2e");
+      // the office door: a sign and a step, so it reads as the way in
+      wall(c, P, 4.01, 4.6, 5.5, 41, 49, "#2f3b45"); wallText(c, P, 5.05, 4.012, 45, "OFFICE", FONT(6), "#f6d58e");
+      box(c, P, 4.65, 4, 0, 0.8, 0.3, 3, "#b9b4a8");
       windowsL(c, P, 4.006, [[5.45, 5.85]], 22, 40, "#d8ceb6");
       // sign over the bays, and a painted sign on the side facing the road
       wall(c, P, 4.01, 0.5, 4.2, 58, 72, "#2f3b45");
@@ -213,43 +215,21 @@ FRG.Art = (function () {
     });
   }
 
+  // name + "@y" gives the same object turned to run along y instead of x (mirrored across the x = y line), e.g. a car
+  // driving into a garage bay. Makers draw with FRG.Iso.sprite, so swapping its x and y while one is made is enough.
   function get(name) {
-    if (!cache[name]) { const m = MAKERS[name]; if (!m) return null; cache[name] = m(); cache[name].name = name; }
+    if (!cache[name]) {
+      const turned = name.endsWith("@y"), base = turned ? name.slice(0, -2) : name;
+      const m = MAKERS[base]; if (!m) return null;
+      if (turned) {
+        const orig = I.sprite;
+        I.sprite = (w, d, h, fn, o) => { const s = orig(d, w, h, (c, P) => fn(c, (x, y, z) => P(y, x, z)), o); return s; };
+        try { cache[name] = m(); } finally { I.sprite = orig; }
+      } else cache[name] = m();
+      cache[name].name = name;
+    }
     return cache[name];
   }
 
-  /* ------------------------------------------------------------ characters */
-  const pcache = {};
-  function person(ap) {
-    ap = ap || {};
-    const k = [ap.skin, ap.hair, ap.shirt, ap.pants].join("|");
-    if (pcache[k]) return pcache[k];
-    const skin = ap.skin || "#e8b48a", hair = ap.hair || "#3b2618", shirt = ap.shirt || "#2f5d8c", pants = ap.pants || "#2a3440";
-    const R = (c, x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
-    const make = (back, f) => {
-      const cv = document.createElement("canvas"); cv.width = 28; cv.height = 50;
-      const c = cv.getContext("2d");
-      c.fillStyle = "rgba(0,0,0,.22)"; c.beginPath(); c.ellipse(14, 46, 9, 3.5, 0, 0, 7); c.fill();
-      const la = f === 1 ? -2 : f === 2 ? 2 : 0;           // legs swing
-      R(c, 8.5, 29 + Math.max(0, la), 5, 14 - Math.abs(la), 2, pants); R(c, 14.5, 29 + Math.max(0, -la), 5, 14 - Math.abs(la), 2, pants);
-      R(c, 7.5, 41 + Math.max(0, la), 6.5, 3.5, 1.6, "#1e1e24"); R(c, 14, 41 + Math.max(0, -la), 6.5, 3.5, 1.6, "#1e1e24");
-      R(c, 4.5, 18 + (la > 0 ? 1 : 0), 4, 12, 2, shade(shirt, 0.88)); R(c, 19.5, 18 + (la < 0 ? 1 : 0), 4, 12, 2, shade(shirt, 0.88));
-      R(c, 7, 16.5, 14, 15.5, 4, shirt);
-      R(c, 7, 28.5, 14, 3, 1.5, shade(shirt, 0.78));
-      c.fillStyle = skin; c.beginPath(); c.arc(6.5, 30.5 + (la > 0 ? 1 : 0), 2, 0, 7); c.arc(21.5, 30.5 + (la < 0 ? 1 : 0), 2, 0, 7); c.fill();
-      if (!back) R(c, 9, 20, 4.5, 2.4, 1, "#f4efe4");      // name patch
-      R(c, 12, 14, 4, 4, 1, shade(skin, 0.9));            // neck
-      c.fillStyle = skin; c.beginPath(); c.arc(14, 9.5, 6.5, 0, 7); c.fill();
-      c.fillStyle = hair;
-      if (back) { c.beginPath(); c.arc(14, 9, 6.9, 0, 7); c.fill(); }
-      else {
-        c.beginPath(); c.arc(14, 8.6, 6.9, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(21.5, 6, 20.6, 12); c.lineTo(19, 8.5); c.lineTo(9, 8.5); c.lineTo(7.4, 12); c.quadraticCurveTo(6.5, 6, 7.2, 7); c.fill();
-        c.fillStyle = "#1e1e24"; c.beginPath(); c.arc(11.6, 11, 1.1, 0, 7); c.arc(16.4, 11, 1.1, 0, 7); c.fill();
-      }
-      return cv;
-    };
-    return (pcache[k] = { front: [0, 1, 2].map((f) => make(false, f)), back: [0, 1, 2].map((f) => make(true, f)) });
-  }
-
-  return { get, person, lights, MAKERS, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
+  return { get, lights, MAKERS, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
 })();

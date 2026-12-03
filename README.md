@@ -17,6 +17,16 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The trades college** in Mercer Falls: after enough jobs, a training block of 5 questions moves you up an apprentice level (3 of 5 to pass)
 - **Energy:** walking, riding and working use it. Food at the diner and café (labelled in kJ) refuels you, and sleep restores it.
 
+**Phase 2b (feedback round):**
+
+- **Hands-on repairs:** pick a tool, then click the part, in a safe order (for example, brakes: loosen the lug nuts, jack, jack stand, wheel off, caliper, pads, push the piston back, new pads, and so on). Wrong tools and wrong parts get a specific message, and a pulse shows the part after two misses.
+- **Read it yourself:** tests show a picture and a reference chart (plug colours, pad thickness, volts, terminals, fuel) and the student decides; the result no longer gives the answer away
+- **Explainers you can play with** before some questions: two gear setups side by side, a hydraulic press, a battery circuit, a diesel and a spark engine
+- **A clearer spark plug gap game:** a gauge bar with the target band, tap closed or pry open, then check with the feeler gauge
+- **Movement:** characters are jointed 3D figures with walk cycles that plant their feet (no more floating); walking speeds up and slows down; the bike has steering, momentum, coasting, braking, three gears (Q and R) and slows on grass and gravel; the camera follows smoothly
+- **The garage inside matches the outside:** you come in by the office door beside the bays, and the bay doors, the office door and the exit are where they are on the building
+- **The town:** a real layout (Main Street, School Road, Shore Road), a school with its lot, buses and a playing field, a park with a pond, playground and gazebo, a library, a ball field, the arena, an outdoor pool, a church and a lighthouse. People walk the sidewalks, kids play on the field, cars drive and stop for you, a boat crosses the bay, gulls circle, and chimneys smoke in the cold months.
+
 Still to come: the shore trail and farm country for the bike, the dirt bike, the engine rebuild, more jobs, the electric car and the teacher dashboard (see the design document).
 
 **Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls) and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
@@ -31,6 +41,7 @@ Open `index.html`, or host the folder on GitHub Pages.
 | Run | Hold Shift |
 | Go in / talk / use | E or Enter |
 | Get on or off the bike | B |
+| Bike gears (down / up) | Q / R |
 | Logbook | L |
 | Menu | Esc |
 | Mute | M |
@@ -51,10 +62,13 @@ Until then the game saves on the computer it's played on.
 | `index.html`, `style.css` | Page layout, HUD, dialogs, sign-in screen |
 | `js/game.js` | Game state, clock, player, menus, sign-in and autosave |
 | `js/world.js` | Loads one map at a time and draws it (cached ground and sprites, depth sorting, night, rain); collisions and "what's nearby" |
+| `js/life.js` | The town's life: people walking, cars, a boat, gulls, chimney smoke |
+| `js/people.js` | Characters and the bike as jointed 3D figures, drawn once per pose and cached |
 | `js/map-fundy.js`, `js/map-garage.js`, `js/map-city.js` | The maps: Fundy Road, inside the garage, and Mercer Falls |
-| `js/art.js`, `js/art-more.js` | Every building, tree, vehicle, prop and person, drawn in code |
+| `js/art.js`, `js/art-more.js` | Every building, tree, vehicle and prop, drawn in code |
 | `js/jobs-data.js` | The job content: customers, parts, the three jobs and their versions |
-| `js/jobs.js` | Work orders, the seven job steps and the minigames (order steps, spark plug gap, multimeter) |
+| `js/jobs.js` | Work orders, the seven job steps and the minigames (spark plug gap, multimeter, reading test pictures) |
+| `js/workshop.js` | Hands-on repairs (tool, then part) and the explainers you can play with |
 | `js/blueprint.js` | Blueprint teaching drawings |
 | `js/grades.js` | Outcomes and recent-weighted percents |
 | `js/places.js` | Shops, food, home, the bus, the college, the bike rebuild, the mentor and the logbook |
