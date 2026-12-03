@@ -122,8 +122,12 @@ FRG.Jobs = (function () {
         </div>
         ${tip}
       </div>`, { wide: true });
-    if ($("wo-hint")) $("wo-hint").onclick = () => { o.hints[step] = true; jobsState().active.hints[step] = true; if (opts.onHint) opts.onHint(); show(); };
-    picture(opts.picture || o.t.picture);
+    if ($("wo-hint")) $("wo-hint").onclick = () => {
+      o.hints[step] = true; jobsState().active.hints[step] = true;
+      if (opts.onHint) { opts.onHint(); const box = $("wo-hint").parentElement; box.className = "mentor"; box.innerHTML = `<b>${MENTOR}:</b> ${esc(opts.tip)}`; }
+      else show();
+    };
+    picture(opts.picture || o.t.picture, opts.pictureOpts);
   }
   function picture(key, extra, cap) { const cv = $("bp"); if (cv) FRG.Blueprint.draw(cv, key, extra); if ($("bp-cap")) $("bp-cap").textContent = cap || ""; }
   function save() { Object.assign(jobsState().active, { step: o.step, think: o.think, tests: o.tests, hints: o.hints, tries: o.tries, diag: o.diag, repaired: o.repaired }); }
@@ -194,9 +198,21 @@ FRG.Jobs = (function () {
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
       const t = tests.find((x) => x.id === b.dataset.t);
       const finish = () => { G().addMinutes(t.min); o.tests.push(t.id); save(); stepTest(); };
-      if (t.meter) meterGame(t, finish); else finish();
+      const read = () => (t.read ? readTest(t, finish) : finish());
+      if (t.meter) meterGame(t, read); else read();
     }));
     $("s-next").onclick = () => go("diagnose");
+  }
+
+  // look at what the test shows (with a chart or a ruler) and decide what it means
+  function readTest(t, done) {
+    const R = t.read;
+    frame(`<p><b>${esc(t.label)}</b></p><div id="mini"></div>`, "test", { tip: "Look closely and compare. What does it tell you?", picture: R.pic, pictureOpts: R.opts ? R.opts(o.v) : {} });
+    const opts = typeof R.options === "function" ? R.options(o.v) : R.options;
+    questionGame($("mini"), { q: R.q, options: opts, answer: R.answer(o.v), why: "You see: " + t.result(o.v) }, (right) => {
+      rec(o.t.tags.test, right ? 1 : 0, 0.5, "test");
+      done();
+    }, false, o.tests.length + 11);
   }
 
   function testScore() {
@@ -255,6 +271,15 @@ FRG.Jobs = (function () {
       G().useEnergy(4);
       go("writeup");
     };
+    if (R.type === "hands") {
+      let ctl = null;
+      frame(`<div id="mini"></div>`, "repair", { tip: R.tip, picture: o.t.picture, onHint: () => ctl && ctl.showSteps() });
+      ctl = FRG.Workshop.hands($("mini"), $("bp"), R.scene, {
+        show: tipShown() || !!o.hints.repair, mm: o.v.mm,
+        game: (name, el, cb) => gapGame(el, { target: 0.76 }, cb)
+      }, done);
+      return;
+    }
     frame(`<p><b>${esc(R.title)}</b></p><div id="mini"></div>`, "repair", { tip: R.tip, picture: R.type === "gap" ? "gap" : o.t.picture });
     if (R.type === "gap") gapGame($("mini"), R, done);
     else orderGame($("mini"), R.steps, done, o.id.length * 7 + jobsState().seq);
@@ -343,24 +368,34 @@ FRG.Jobs = (function () {
     render();
   }
 
-  // bend the side electrode until the gauge fits
+  // set the gap: pry the side electrode open or tap it closed until the 0.76 mm feeler gauge slides in with a light drag
   function gapGame(el, R, onDone) {
-    let mm = 0.45, checks = 0;
-    const draw = () => picture("gap", { mm });
+    let mm = 0.5, checks = 0;
+    const LO = 0.71, HI = 0.81;
+    const draw = () => {
+      picture("gap", { mm });
+      const pos = (v) => ((v - 0.3) / 0.9) * 100;
+      const bar = el.querySelector(".gap-scale"); if (!bar) return;
+      bar.querySelector(".mark").style.left = pos(mm) + "%";
+    };
     el.innerHTML = `
+      <p><b>Set the gap on the new spark plug.</b></p>
+      <p>Goal: the <b>0.76 mm</b> feeler gauge slides into the gap with a light drag.</p>
+      <div class="gap-scale"><span class="band" style="left:${((LO - 0.3) / 0.9) * 100}%;width:${((HI - LO) / 0.9) * 100}%"></span><span class="mark"></span>
+        <span class="lbl" style="left:0">too tight</span><span class="lbl" style="right:0">too wide</span></div>
       <div class="gap-ctrl">
-        <button class="btn" id="g-in2">Close it a lot</button><button class="btn" id="g-in">Close a little</button>
-        <button class="btn" id="g-out">Open a little</button><button class="btn" id="g-out2">Open it a lot</button>
+        <button class="btn" id="g-in">Tap it closed a little</button>
+        <button class="btn" id="g-out">Pry it open a little</button>
       </div>
       <div class="dialog-actions"><button class="btn btn-primary" id="g-check">Check with the feeler gauge</button></div>
       <p class="wo-feedback" id="g-fb"></p>`;
-    const set = (d) => { mm = Math.max(0.2, Math.min(1.4, Math.round((mm + d) * 100) / 100)); draw(); };
-    el.querySelector("#g-in2").onclick = () => set(-0.15); el.querySelector("#g-in").onclick = () => set(-0.03);
-    el.querySelector("#g-out").onclick = () => set(0.03); el.querySelector("#g-out2").onclick = () => set(0.15);
+    const set = (d) => { mm = Math.max(0.3, Math.min(1.2, Math.round((mm + d) * 100) / 100)); draw(); el.querySelector("#g-fb").textContent = ""; };
+    el.querySelector("#g-in").onclick = () => set(-0.05);
+    el.querySelector("#g-out").onclick = () => set(0.05);
     el.querySelector("#g-check").onclick = () => {
       checks++;
-      if (mm >= 0.7 && mm <= 0.82) { if (FRG.Audio) FRG.Audio.sfx("good"); onDone(checks === 1 ? 1 : checks === 2 ? 0.7 : 0.5); }
-      else { if (FRG.Audio) FRG.Audio.sfx("bad"); el.querySelector("#g-fb").textContent = mm < 0.7 ? "The gauge won't go in. The gap is too small." : "The gauge flops around. The gap is too wide."; }
+      if (mm >= LO && mm <= HI) { if (FRG.Audio) FRG.Audio.sfx("good"); onDone(checks === 1 ? 1 : checks === 2 ? 0.7 : 0.5); }
+      else { if (FRG.Audio) FRG.Audio.sfx("bad"); el.querySelector("#g-fb").textContent = mm < LO ? "The gauge won't go in. The gap is too small: pry it open." : "The gauge flops around. The gap is too wide: tap it closed."; }
     };
     setTimeout(draw, 0);
   }
@@ -405,10 +440,13 @@ FRG.Jobs = (function () {
   function questionGame(el, Q, onDone, hinted, seed) {
     const opts = shuffled(Q.options.map((t, i) => ({ t, i })), seed || 3);
     const drop = hinted ? opts.find((x) => x.i !== Q.answer).i : -1;
+    const cv = $("bp"), explore = Q.explore && cv && FRG.Workshop && FRG.Workshop.EXPLORERS[Q.explore];
     el.innerHTML = `
+      ${explore ? `<p class="item-meta">Try it on the drawing first:</p><div id="xp"></div>` : ""}
       <p class="wo-quote big">"${esc(Q.q)}"</p>
       <div class="pick-list">${opts.map((x) => `<button class="pick" data-a="${x.i}" ${x.i === drop ? "disabled" : ""}>${esc(x.t)}</button>`).join("")}</div>
       <p class="wo-feedback" id="q-fb"></p>`;
+    if (explore) FRG.Workshop.explore(cv, Q.explore, el.querySelector("#xp"));
     el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => {
       const right = Number(b.dataset.a) === Q.answer;
       el.querySelectorAll("[data-a]").forEach((x) => { x.disabled = true; if (Number(x.dataset.a) === Q.answer) x.classList.add("right"); });

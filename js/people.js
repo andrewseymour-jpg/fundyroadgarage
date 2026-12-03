@@ -1,0 +1,226 @@
+window.FRG = window.FRG || {};
+
+/**
+ * FRG.People: characters and the bicycle, drawn as small 3D figures and cached.
+ *
+ * Every pose is a jointed figure (hips, knees, feet, shoulders, hands, head) placed in 3D and projected onto the
+ * isometric view, so a character can face 8 ways and its feet stay planted while it walks.
+ *
+ *   walker(look)            { frame(dir, phase, run) -> canvas }   dir 0..7 (world heading in 45-degree steps,
+ *                           0 = +x, down-right on screen); phase 0..1 through one walk cycle (two steps); phase < 0 = standing
+ *   cyclist(look)           { frame(dir16, pedal) -> canvas }      dir 0..15; pedal 0..1 through one crank turn
+ *   FOOT_Y, BIKE_FOOT_Y     how far below the canvas bottom-centre the ground point is (for FRG.World.render footY)
+ *   dirOf(dx, dy, n)        a world direction -> the nearest of n headings
+ *   STRIDE, RUN_STRIDE      tiles travelled in one walk cycle, so animation matches speed
+ *   WHEEL                   tiles travelled in one turn of the bike wheel
+ */
+FRG.People = (function () {
+  const PX = 45.25;                 // px of horizontal distance per tile, seen side-on
+  const WALK_PHASES = 8, BIKE_PHASES = 8;
+  const STRIDE = 1.06, RUN_STRIDE = 1.32;
+  const WHEEL = (2 * Math.PI * 9) / PX;
+
+  const shade = (hex, f) => FRG.Iso.shade(hex, f);
+  const dirOf = (dx, dy, n) => { const a = Math.atan2(dy, dx); return ((Math.round(a / (2 * Math.PI / n)) % n) + n) % n; };
+
+  // a projector for a figure facing heading h, with the ground point at canvas (ax, ay)
+  function projector(h, ax, ay) {
+    const fx = Math.cos(h), fy = Math.sin(h), lx = -fy, ly = fx;
+    // local (u forward px, v sideways px, z up px) -> canvas px
+    const P = (u, v, z) => { const x = (fx * u + lx * v) / PX, y = (fy * u + ly * v) / PX; return [ax + (x - y) * 32, ay + (x + y) * 16 - z]; };
+    // how close a sideways offset is to the camera (the camera looks toward -x -y)
+    const nearSide = Math.sign(lx + ly) || 1;
+    // is the face toward the camera?
+    const facing = fx + fy;
+    // the heading as a 2D screen direction
+    const sd = [(fx - fy) * 32, (fx + fy) * 16]; const sl = Math.hypot(sd[0], sd[1]) || 1;
+    return { P, nearSide, facing, sdir: [sd[0] / sl, sd[1] / sl] };
+  }
+  function seg(c, a, b, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+  function seg3(c, a, b, d, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.stroke(); }
+  // a knee (or elbow) between two points in the (u, z) plane, bending toward +u (or -u)
+  function joint(a, b, L, bend) {
+    const du = b.u - a.u, dz = b.z - a.z, d = Math.hypot(du, dz) || 0.001;
+    const h = Math.sqrt(Math.max(0, L * L - (d / 2) * (d / 2)));
+    // perpendicular to the a->b line in the (u, z) plane
+    let pu = -dz / d, pz = du / d;
+    if (pu * bend < 0) { pu = -pu; pz = -pz; }
+    return { u: (a.u + b.u) / 2 + pu * h, v: (a.v + b.v) / 2, z: (a.z + b.z) / 2 + pz * h };
+  }
+
+  function head(c, T, hc, look, r) {
+    const skin = look.skin || "#e8b48a", hair = look.hair || "#3b2618";
+    const [x, y] = hc;
+    c.fillStyle = skin; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    // hair: a cap on top, and the back half of the head
+    const [sx, sy] = T.sdir;
+    c.save(); c.beginPath(); c.arc(x, y, r + 0.4, 0, 7); c.clip();
+    c.fillStyle = hair;
+    c.fillRect(x - r - 1, y - r - 1, 2 * r + 2, r * 0.75 + 1);           // top cap
+    // back of the head: the half away from where the face points
+    c.beginPath();
+    const bx = -sx, by = -sy * 0.5, len = Math.hypot(bx, by) || 1, nx = bx / len, ny = by / len;
+    const ox = x + nx * r * (T.facing > -0.45 ? 0.55 : -0.2), oy = y + ny * r * (T.facing > -0.45 ? 0.55 : -0.2);
+    c.arc(ox, oy - 1, r * (T.facing > -0.45 ? 0.9 : 1.2), 0, 7); c.fill();
+    c.restore();
+    if (T.facing > -0.45) {
+      // eyes, toward the face direction
+      const ex = x + sx * r * 0.45, ey = y + 1.2 + sy * r * 0.2;
+      const px = -sy * 0.5, py = sx * 0.5;   // sideways on screen
+      const spread = 2.4 * Math.min(1, Math.abs(T.facing) + 0.4);
+      c.fillStyle = "#1e1e24";
+      c.beginPath(); c.arc(ex + px * spread * 1.6, ey + py * spread, 1.05, 0, 7); c.arc(ex - px * spread * 1.6, ey - py * spread, 1.05, 0, 7); c.fill();
+    }
+  }
+
+  /* ------------------------------------------------------------------ walking */
+  function drawWalker(look, dir, phase, run) {
+    const W = 40, H = 60, AX = 20, AY = 54;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    const h = dir * Math.PI / 4;
+    const T = projector(h, AX, AY);
+    const shirt = look.shirt || "#2f5d8c", pants = look.pants || "#2a3440", skin = look.skin || "#e8b48a", shoe = "#1e1e24";
+    // shadow
+    c.fillStyle = "rgba(0,0,0,.22)"; c.beginPath(); c.ellipse(AX, AY, 9, 3.6, 0, 0, 7); c.fill();
+
+    const standing = phase < 0;
+    const a = standing ? 0 : phase * Math.PI * 2;
+    const s = Math.sin(a), cs = Math.cos(a);
+    const reach = run ? 13 : 10;
+    const bob = standing ? 0 : Math.abs(cs) * (run ? 2.2 : 1.3) - (run ? 1.2 : 0.6);
+    const lean = run ? 3 : 1;
+    const hipZ = 22 + bob, shZ = 36 + bob, headZ = 43 + bob;
+    const legs = [-1, 1].map((side) => {
+      const sw = side * s;                                   // + = this foot forward
+      const lift = standing ? 0 : Math.max(0, side * cs) * (run ? 5 : 3.2);   // the swinging foot is up
+      const hip = { u: lean * 0.3, v: side * 3.2, z: hipZ };
+      const foot = { u: sw * reach, v: side * 2.6, z: lift };
+      const knee = joint(hip, foot, 11.6, 1);
+      return { side, hip, foot, knee };
+    });
+    const arms = [-1, 1].map((side) => {
+      const sw = -side * s;
+      const sh = { u: lean, v: side * 6, z: shZ };
+      const hand = { u: sw * (run ? 8 : 5.5) + (run ? 2 : 0), v: side * 6.6, z: (run ? 25 : 22) + Math.abs(sw) * (run ? 3 : 1) };
+      const el = joint(sh, hand, 7.5, -1);
+      return { side, sh, hand, el };
+    });
+    const pt = (q) => T.P(q.u, q.v, q.z);
+    const far = (side) => side !== T.nearSide;
+    const drawLeg = (L) => { seg3(c, pt(L.hip), pt(L.knee), pt(L.foot), 5, far(L.side) ? shade(pants, 0.82) : pants);
+      const f = pt(L.foot), toe = T.P(L.foot.u + 3, L.foot.v, L.foot.z); seg(c, f, toe, 4, shoe); };
+    const drawArm = (A) => { seg3(c, pt(A.sh), pt(A.el), pt(A.hand), 4, far(A.side) ? shade(shirt, 0.78) : shade(shirt, 0.92));
+      c.fillStyle = skin; const hp = pt(A.hand); c.beginPath(); c.arc(hp[0], hp[1], 2, 0, 7); c.fill(); };
+
+    legs.filter((L) => far(L.side)).forEach(drawLeg);
+    arms.filter((A) => far(A.side)).forEach(drawArm);
+    legs.filter((L) => !far(L.side)).forEach(drawLeg);
+    // torso: a thick rounded block from hips to shoulders
+    const hipC = T.P(lean * 0.3, 0, hipZ + 2), shC = T.P(lean, 0, shZ - 1);
+    seg(c, hipC, shC, 13, shirt);
+    const belt = T.P(lean * 0.3, 0, hipZ + 1); seg(c, [belt[0] - 5, belt[1]], [belt[0] + 5, belt[1]], 2.4, shade(shirt, 0.75));
+    if (T.facing > 0.1) { const np = T.P(lean + 3, -2.5 * T.nearSide, shZ - 5); c.fillStyle = "#f4efe4"; c.fillRect(np[0] - 2, np[1] - 1, 4, 2.2); }
+    // neck and head
+    const nk = T.P(lean, 0, shZ + 1); c.fillStyle = shade(skin, 0.9); c.fillRect(nk[0] - 2, nk[1] - 3, 4, 4);
+    head(c, T, T.P(lean + 0.6, 0, headZ + 4), look, 6.4);
+    arms.filter((A) => !far(A.side)).forEach(drawArm);
+    return cv;
+  }
+
+  const wcache = {};
+  function walker(look) {
+    look = look || {};
+    const k = [look.skin, look.hair, look.shirt, look.pants].join("|");
+    if (wcache[k]) return wcache[k];
+    const frames = {};
+    const frame = (dir, phase, run) => {
+      const n = phase < 0 ? -1 : Math.floor(((phase % 1) + 1) % 1 * WALK_PHASES);
+      const key = dir + ":" + n + ":" + (run && n >= 0 ? 1 : 0);
+      return frames[key] || (frames[key] = drawWalker(look, dir, n < 0 ? -1 : n / WALK_PHASES, run && n >= 0));
+    };
+    return (wcache[k] = { frame });
+  }
+
+  /* ------------------------------------------------------------------ the bicycle */
+  function drawCyclist(look, dir, pedal) {
+    const W = 72, H = 76, AX = 36, AY = 62;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    const h = dir * Math.PI / 8;
+    const T = projector(h, AX, AY);
+    const shirt = look.shirt || "#2f5d8c", pants = look.pants || "#2a3440", skin = look.skin || "#e8b48a";
+    const FRAME = "#2f7d6d", TIRE = "#22262b", METAL = "#9aa1a8";
+    const P = T.P;
+    c.fillStyle = "rgba(0,0,0,.2)";
+    { const a = P(-22, 0, 0), b = P(22, 0, 0); c.beginPath(); c.ellipse((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(8, Math.abs(b[0] - a[0]) / 2 + 6), Math.max(3.5, Math.abs(b[1] - a[1]) / 2 + 3), 0, 0, 7); c.fill(); }
+    const R = 9, rear = -15, front = 15, crank = -2;
+    const wheel = (u0, v) => {
+      c.strokeStyle = TIRE; c.lineWidth = 2.4; c.beginPath();
+      for (let k = 0; k <= 24; k++) { const t = k / 24 * Math.PI * 2; const p = P(u0 + Math.cos(t) * R, v, R + Math.sin(t) * R); k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
+      c.stroke();
+      c.strokeStyle = "rgba(200,205,210,.55)"; c.lineWidth = 0.8; c.beginPath();
+      const rot = pedal * Math.PI * 2 * 1.7;
+      for (let k = 0; k < 3; k++) { const t = rot + k * Math.PI / 3; const p1 = P(u0 + Math.cos(t) * R, v, R + Math.sin(t) * R), p2 = P(u0 - Math.cos(t) * R, v, R - Math.sin(t) * R); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); }
+      c.stroke();
+    };
+    const pa = pedal * Math.PI * 2;
+    const pedalAt = (side) => { const t = pa + (side > 0 ? 0 : Math.PI); return { u: crank + Math.cos(t) * 5, v: side * 3.5, z: R + Math.sin(t) * 5 }; };
+    const seat = { u: -7, z: 27 }, bars = { u: 12, z: 31 }, headTube = { u: 11, z: 24 };
+    const hipZ = 30, shoulder = { u: 5, z: 44 }, headC = { u: 8, z: 52 };
+    const far = (side) => side !== T.nearSide;
+    const pt = (q, v) => P(q.u, v == null ? (q.v || 0) : v, q.z);
+    const leg = (side) => {
+      const hip = { u: -6, v: side * 3, z: hipZ }, foot = pedalAt(side);
+      const knee = joint(hip, foot, 13, 1);
+      seg3(c, pt(hip), pt(knee), pt(foot), 5, far(side) ? shade(pants, 0.82) : pants);
+      seg(c, pt(foot), P(foot.u + 3, foot.v, foot.z), 4, "#1e1e24");
+    };
+    const arm = (side) => {
+      const sh = { u: shoulder.u, v: side * 6, z: shoulder.z }, hand = { u: bars.u, v: side * 7, z: bars.z + 1 };
+      const el = joint(sh, hand, 9, 1);
+      seg3(c, pt(sh), pt(el), pt(hand), 4, far(side) ? shade(shirt, 0.78) : shade(shirt, 0.92));
+      c.fillStyle = skin; const hp = pt(hand); c.beginPath(); c.arc(hp[0], hp[1], 2, 0, 7); c.fill();
+    };
+    const crankArm = (side) => { const p = pedalAt(side); seg(c, P(crank, side * 2, R), pt(p), 1.8, METAL); };
+    const sideStuff = (side) => { crankArm(side); leg(side); };
+
+    // far side first, then the bike, then the near side
+    const fs = -T.nearSide, ns = T.nearSide;
+    wheel(rear, 0); wheel(front, 0);
+    sideStuff(fs); arm(fs);
+    // frame
+    c.strokeStyle = FRAME; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath();
+    const rh = P(rear, 0, R), ch = P(crank, 0, R), st = P(seat.u + 1, 0, seat.z - 3), ht = P(headTube.u, 0, headTube.z), fh = P(front, 0, R);
+    c.moveTo(rh[0], rh[1]); c.lineTo(ch[0], ch[1]); c.lineTo(st[0], st[1]); c.lineTo(rh[0], rh[1]);
+    c.moveTo(st[0], st[1]); c.lineTo(ht[0], ht[1]); c.lineTo(ch[0], ch[1]);
+    c.moveTo(ht[0], ht[1]); c.lineTo(fh[0], fh[1]); c.stroke();
+    { const cr = P(crank, 0, R); c.fillStyle = METAL; c.beginPath(); c.arc(cr[0], cr[1], 2.6, 0, 7); c.fill(); }
+    seg(c, P(seat.u - 3, 0, seat.z), P(seat.u + 3, 0, seat.z), 3.5, "#2a2a2e");
+    seg(c, ht, P(bars.u, 0, bars.z), 2.2, METAL);
+    seg(c, P(bars.u, -7, bars.z), P(bars.u, 7, bars.z), 2.2, "#2a2a2e");
+    // the rider's body
+    const hipC = P(-6, 0, hipZ + 1), shC = pt(shoulder, 0);
+    seg(c, hipC, shC, 12, shirt);
+    const nk = P(shoulder.u + 1, 0, shoulder.z + 2); c.fillStyle = shade(skin, 0.9); c.fillRect(nk[0] - 2, nk[1] - 3, 4, 4);
+    head(c, T, pt(headC, 0), look, 6.4);
+    sideStuff(ns); arm(ns);
+    return cv;
+  }
+
+  const ccache = {};
+  function cyclist(look) {
+    look = look || {};
+    const k = [look.skin, look.hair, look.shirt, look.pants].join("|");
+    if (ccache[k]) return ccache[k];
+    const frames = {};
+    const frame = (dir, pedal) => {
+      const n = Math.floor(((pedal % 1) + 1) % 1 * BIKE_PHASES);
+      const key = dir + ":" + n;
+      return frames[key] || (frames[key] = drawCyclist(look, dir, n / BIKE_PHASES));
+    };
+    return (ccache[k] = { frame });
+  }
+
+  return { walker, cyclist, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+})();

@@ -11,6 +11,7 @@ window.FRG = window.FRG || {};
  *   blocked(x, y)         true where nobody can stand (water, walls, buildings, trees, fences...)
  *   move(p, dx, dy, r)    moves p by (dx, dy) tiles, sliding along walls; r = body radius in tiles
  *   nearest(p)            the closest thing to use: { kind: "door" | "spot" | "npc" | "exit", ref, label, verb } or null
+ *   setDynamic(fn)        moving things that also block (cars): fn(x, y) -> true where they are
  *   render(view)          one frame: ground, objects and people (back to front), then night and rain
  *
  * Map definition (see maps-*.js): { id, name, W, H, outdoor, bg, topPad, ground(x, y), edge?(x, y), paint?(c, P, dash),
@@ -27,9 +28,12 @@ FRG.World = (function () {
     grass: ["#86b86f", "#7fb068"], road: ["#5b6068", "#5b6068"], gravel: ["#b9b4a8", "#b2ada0"], plank: ["#9a7350", "#8d6847"],
     mud: ["#a5523a", "#9b4c35"], water: ["#3f7fa6", "#3b79a0"], sand: ["#d8c79a", "#d1c091"], woods: ["#4d7a43", "#47723e"],
     concrete: ["#a9adb2", "#a3a7ac"], tile: ["#d9d4c8", "#cfc9bc"], floor: ["#8f7a62", "#88735b"], lawn: ["#7cb066", "#76a860"],
-    sidewalk: ["#c4c0b6", "#bdb9ae"], brick: ["#b0705a", "#a86a54"], wall: ["#2b323b", "#2b323b"]
+    sidewalk: ["#c4c0b6", "#bdb9ae"], brick: ["#b0705a", "#a86a54"], wall: ["#2b323b", "#2b323b"],
+    pool: ["#5fb8d6", "#5ab3d1"], clay: ["#c98b5e", "#c28559"]
   };
-  const BLOCKS = new Set(["water", "woods", "wall"]);
+  const BLOCKS = new Set(["water", "woods", "wall", "pool"]);
+  const Q = 4;   // collision cells per tile
+  let dynamic = null;   // moving things that block too (cars): fn(x, y) -> true
 
   function tile(c, x, y, col) {
     const [sx, sy] = I.toScreen(x, y);
@@ -62,6 +66,20 @@ FRG.World = (function () {
       if (g === "water" && (x * 3 + y * 5) % 7 === 0) { c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx - 10, sy + 16); c.lineTo(sx + 6, sy + 16); c.stroke(); }
       if (g === "mud" && (x + y * 3) % 5 === 0) { c.fillStyle = "rgba(255,255,255,.12)"; c.beginPath(); c.ellipse(sx, sy + 16, 9, 3, 0, 0, 7); c.fill(); }
       if (g === "concrete" && (x * 11 + y * 5) % 13 === 0) { c.fillStyle = "rgba(40,40,40,.12)"; c.beginPath(); c.ellipse(sx + 4, sy + 17, 11, 4, 0, 0, 7); c.fill(); }
+      if (g === "grass" || g === "lawn") {
+        // tufts, a few flowers and clover patches, the same every time
+        const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        c.strokeStyle = "rgba(40,80,30,.28)"; c.lineWidth = 1; c.beginPath();
+        for (let k = 0; k < 3; k++) { const tx = sx - 14 + ((h >> (k * 5)) % 28), ty = sy + 8 + ((h >> (k * 4 + 2)) % 16); c.moveTo(tx, ty); c.lineTo(tx - 1, ty - 4); c.moveTo(tx + 2, ty); c.lineTo(tx + 3, ty - 3); }
+        c.stroke();
+        if (g === "grass" && h % 9 === 0) { c.fillStyle = h % 2 ? "rgba(244,239,228,.85)" : "rgba(233,200,74,.85)"; for (let k = 0; k < 3; k++) c.fillRect(sx - 8 + ((h >> (k * 3)) % 16), sy + 10 + ((h >> (k * 3 + 1)) % 10), 2, 2); }
+        if (g === "grass" && h % 7 === 1) { c.fillStyle = "rgba(60,110,50,.18)"; c.beginPath(); c.ellipse(sx + ((h >> 3) % 10) - 5, sy + 16, 12, 5, 0, 0, 7); c.fill(); }
+        if (g === "lawn" && x % 2 === 0) { c.fillStyle = "rgba(255,255,255,.05)"; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.lineTo(sx - I.TW, sy + I.TH); c.closePath(); c.fill(); }
+      }
+      if (g === "sidewalk") { c.strokeStyle = "rgba(0,0,0,.1)"; c.lineWidth = 1; c.beginPath(); c.moveTo(sx - I.TW, sy + I.TH); c.lineTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.stroke(); }
+      if (g === "pool") { c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(sx - 8, sy + 14 + (x % 2) * 4); c.quadraticCurveTo(sx, sy + 10 + (x % 2) * 4, sx + 8, sy + 14 + (x % 2) * 4); c.stroke(); }
+      if (g === "sand" && (x * 5 + y * 3) % 4 === 0) { c.fillStyle = "rgba(120,90,50,.18)"; c.fillRect(sx - 6 + (x % 3) * 4, sy + 14, 2, 2); c.fillRect(sx + 4, sy + 19 - (y % 3) * 2, 2, 2); }
+      if (g === "road" && (x * 13 + y * 7) % 11 === 0) { c.fillStyle = "rgba(0,0,0,.08)"; c.beginPath(); c.ellipse(sx + (x % 3) * 4 - 4, sy + 16, 10, 3.5, 0, 0, 7); c.fill(); }
       if (g === "tile") { c.strokeStyle = "rgba(0,0,0,.08)"; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.stroke(); }
     }
     if (M.paint) M.paint(c, I.worldP, dash);
@@ -69,12 +87,17 @@ FRG.World = (function () {
 
   function buildObjects() {
     objs = [];
-    solid = new Uint8Array(M.W * M.H);
+    // collisions are kept on a grid 4 times finer than the tiles, so thin walls and doorways work
+    solid = new Uint8Array(M.W * Q * M.H * Q);
     const add = (sp, o) => {
       const s = FRG.Art.get(sp); if (!s) { console.warn("no sprite", sp); return; }
       const w = o.w || s.w, d = o.d || s.d;
       objs.push({ s, x: o.x, y: o.y, x1: o.x + w, y1: o.y + d, key: o.x + w / 2 + o.y + d / 2, name: sp });
-      if (o.block !== false) for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) { const X = Math.floor(o.x) + i, Y = Math.floor(o.y) + j; if (X >= 0 && Y >= 0 && X < M.W && Y < M.H) solid[Y * M.W + X] = 1; }
+      if (o.block !== false) {
+        const bx0 = Math.max(0, Math.floor(o.x * Q + 0.01)), by0 = Math.max(0, Math.floor(o.y * Q + 0.01));
+        const bx1 = Math.min(M.W * Q, Math.ceil((o.x + w) * Q - 0.01)), by1 = Math.min(M.H * Q, Math.ceil((o.y + d) * Q - 0.01));
+        for (let Y = by0; Y < by1; Y++) for (let X = bx0; X < bx1; X++) solid[Y * M.W * Q + X] = 1;
+      }
     };
     (M.buildings || []).forEach((b) => add(b.sprite, b));
     (M.decor ? M.decor() : []).forEach((o) => { if (!o.when || o.when()) add(o.sprite, o); });
@@ -93,7 +116,8 @@ FRG.World = (function () {
   function blocked(x, y) {
     const X = Math.floor(x), Y = Math.floor(y);
     if (X < 0 || Y < 0 || X >= M.W || Y >= M.H) return true;
-    if (solid[Y * M.W + X]) return true;
+    if (solid[Math.floor(y * Q) * M.W * Q + Math.floor(x * Q)]) return true;
+    if (dynamic && dynamic(x, y)) return true;
     return BLOCKS.has(M.ground(X, Y));
   }
   const fits = (x, y, R) => !blocked(x - R, y - R) && !blocked(x + R, y - R) && !blocked(x - R, y + R) && !blocked(x + R, y + R);
@@ -162,18 +186,32 @@ FRG.World = (function () {
       if (X > x1 || Y > y1 || X + o.s.cv.width < x0 || Y + o.s.cv.height < y0) continue;
       o.X = X; o.Y = Y; list.push(o);
     }
+    // people, and other moving things: { s } a sprite at its corner (x, y) (cars, boats); { lift } px off the ground;
+    // { alpha } see-through; { top } drawn over everything (birds, smoke)
+    const over = [];
     for (const p of view.people) {
-      const img = p.img || p.frames[p.face][p.step];
       const [sx, sy] = I.toScreen(p.x, p.y);
-      const r = p.r || 0.2;
-      list.push({ person: p, img, X: Math.round(sx - img.width / 2), Y: Math.round(sy - img.height + (p.footY || 4)), x: p.x - r, y: p.y - r, x1: p.x + r, y1: p.y + r, key: p.x + p.y });
+      let it;
+      if (p.s) it = { person: p, img: p.s.cv, X: Math.round(sx - p.s.ax), Y: Math.round(sy - p.s.ay), x: p.x, y: p.y, x1: p.x + p.s.w, y1: p.y + p.s.d, key: p.x + p.s.w / 2 + p.y + p.s.d / 2 };
+      else {
+        const img = p.img || p.frames[p.face][p.step], r = p.r || 0.2;
+        it = { person: p, img, X: Math.round(sx - img.width / 2), Y: Math.round(sy - img.height + (p.footY || 4) - (p.lift || 0)), x: p.x - r, y: p.y - r, x1: p.x + r, y1: p.y + r, key: p.x + p.y };
+      }
+      if (it.X > x1 || it.Y > y1 || it.X + it.img.width < x0 || it.Y + it.img.height < y0) continue;
+      (p.top ? over : list).push(it);
     }
     list.sort(order);
-    for (const it of list) {
-      if (it.person && it.person.flip) { ctx.save(); ctx.translate(it.X + it.img.width, it.Y); ctx.scale(-1, 1); ctx.drawImage(it.img, 0, 0); ctx.restore(); }
+    for (const it of list.concat(over)) {
+      const p = it.person;
+      if (p && p.alpha != null) ctx.globalAlpha = p.alpha;
+      if (p && p.flip) { ctx.save(); ctx.translate(it.X + it.img.width, it.Y); ctx.scale(-1, 1); ctx.drawImage(it.img, 0, 0); ctx.restore(); }
       else ctx.drawImage(it.img || it.s.cv, it.X, it.Y);
+      if (p && p.alpha != null) ctx.globalAlpha = 1;
     }
 
+    // the player, faintly, on top of everything: you can still see yourself behind a building
+    const me = list.find((it) => it.person && it.person.ghost);
+    if (me) { ctx.globalAlpha = 0.32; ctx.drawImage(me.img, me.X, me.Y); ctx.globalAlpha = 1; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!M.outdoor) return list.length;
     // night: a dark tint, with lamps and windows glowing on Full
@@ -212,5 +250,5 @@ FRG.World = (function () {
     return a.key - b.key;
   }
 
-  return { init, load, refresh, map: () => M, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH] };
+  return { init, load, refresh, map: () => M, setDynamic: (fn) => { dynamic = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH] };
 })();

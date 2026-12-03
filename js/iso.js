@@ -25,10 +25,13 @@ FRG.Iso = (function () {
   // P for drawing straight onto the world picture: world tile (x, y) at z px up
   const worldP = (x, y, z) => { const [a, b] = toScreen(x, y); return [a, b - (z || 0)]; };
 
-  function shade(hex, f) {
-    const n = parseInt(hex.slice(1), 16);
+  // a colour made lighter (f > 1) or darker (f < 1); takes "#rrggbb" or "rgb(r,g,b)"
+  function shade(col, f) {
+    let r, g, b;
+    if (col[0] === "#") { const n = parseInt(col.slice(1), 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
+    else [r, g, b] = col.match(/[\d.]+/g).map(Number);
     const ch = (v) => Math.max(0, Math.min(255, Math.round(v * f)));
-    return `rgb(${ch(n >> 16)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+    return `rgb(${ch(r)},${ch(g)},${ch(b)})`;
   }
   function poly(c, pts, fill) {
     c.beginPath();
