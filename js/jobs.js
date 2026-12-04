@@ -490,5 +490,5 @@ FRG.Jobs = (function () {
     }));
   }
 
-  return { current, openBoard, work, refill, orderGame, questionGame, gapGame, full, state: jobsState };
+  return { current, openBoard, work, refill, orderGame, questionGame, gapGame, full, makeOrder, state: jobsState };
 })();

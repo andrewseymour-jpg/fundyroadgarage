@@ -104,6 +104,20 @@ Open `index.html`, or host the folder on GitHub Pages.
 | Menu | Esc |
 | Mute | M |
 
+## Testing the game (teacher tester)
+
+Open `index.html?test` (for example `https://<your-site>/index.html?test`). A red **Tester** button appears (or press F2). By default nothing you do while testing is graded or saved, so you can sign in with any name, or press **Quick start as "Tester"**. Two switches at the top turn grading and saving back on.
+
+- **Go to:** every map with its doors, spots, people and exits. **Go** stands you there; **Open** uses it right away. Going to a person also sets the time and day they're there.
+- **World:** time of day, next morning, weather, season, level, +$100, full energy, make a training block due.
+- **Progress:** presets (new game, Level 1, Level 2 with the engines done, Level 3, racing ready, Red Seal), every story flag as a checkbox, and townsfolk friendship (talk, or add a heart to reach the next scene).
+- **Jobs:** every job and every fault in it. **Start** puts it in bay 1, puts its part on the shelf and opens it.
+- **Questions:** every question from the jobs, the training blocks, the townsfolk and racing. **Show the answers** lists each with its answer and the reason, for reviewing the content; **Try** opens it the way a student sees it, with its picture.
+- **Racing:** sponsor, car and race fund, another race today, open the pit, office and dyno, and let the computer drive your car.
+- **State:** the whole save as text, to copy or edit (for example to jump to a story stage).
+
+The answers you give while testing are listed at the bottom of the panel. Without `?test` the game has no tester.
+
 ## Cloud saves
 
 Saves use the `frg_*` tables and functions in Supabase, kept separate from Blomidon Millworks. To turn them on:
