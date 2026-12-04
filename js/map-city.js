@@ -52,6 +52,7 @@ FRG.Maps.city = (function () {
     for (const [x, y] of [[14, 14], [23, 14], [14, 20], [23, 20], [18, 14], [19, 20]]) put("mapleRed", x, y);
     put("bench", 17, 17, 1, 1, false); put("bench", 20, 17, 1, 1, false);
     put("flag", 18, 9, 1, 1);
+    put("signBoard", 37, 8, 1, 1);
     // chargers and EVs waiting
     for (const y of [14, 16, 18, 20]) put("evCharger", 5, y);
     put("carWhite", 6.2, 15, 2, 1); put("carTeal", 6.2, 19, 2, 1);
@@ -75,7 +76,8 @@ FRG.Maps.city = (function () {
     ground, edge: () => "grass", paint, buildings: BUILDINGS, decor,
     spots: [],
     npcs: [],
-    exits: [],
+    // Speedway Road: the east end of the north street leads out to Mercer Falls Speedway
+    exits: [{ x: 39.4, y: 10.5, r: 1.3, to: "speedway", at: [2.5, 59.5], label: "Mercer Falls Speedway", verb: "go to the speedway" }],
     spawn: [16.5, 31.6]
   };
 })();

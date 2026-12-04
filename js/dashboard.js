@@ -228,6 +228,9 @@ FRG.Dashboard = (function () {
       <div class="card"><h2>Training blocks</h2><p class="help">A practice block still moves the student up a level, but its questions don't count toward grades.</p>
         ${[1, 2, 3, 4, 5].map((n) => `<label class="check"><input type="checkbox" class="s-practice" value="${n}" ${set.practice.includes(n) ? "checked" : ""}> The block for ${esc(lvlName(n))} is practice</label>`).join("")}
       </div>
+      <div class="card"><h2>Racing</h2><p class="help">Students who reach the speedway post their best lap time. The shared board shows the shop name, class code and lap time from every class that allows it.</p>
+        <label class="check"><input type="checkbox" id="s-race" ${set.raceBoard ? "checked" : ""}> Show this class on the shared race board</label>
+      </div>
       <div class="card"><h2>Class days off</h2><p class="help">Weekends are always off. Add holidays, storm days and PD days, one date per line (YYYY-MM-DD). Used for the "not playing" flag.</p>
         <textarea id="s-off" rows="5" placeholder="2026-12-21">${esc(offDays.join("\n"))}</textarea>
       </div>
@@ -303,7 +306,8 @@ FRG.Dashboard = (function () {
     const next = {
       target: Number($("s-target").value), weight: Number($("s-weight").value),
       focus: [...document.querySelectorAll(".s-focus:checked")].map((x) => x.value),
-      practice: [...document.querySelectorAll(".s-practice:checked")].map((x) => Number(x.value))
+      practice: [...document.querySelectorAll(".s-practice:checked")].map((x) => Number(x.value)),
+      raceBoard: $("s-race").checked
     };
     const raw = $("s-off").value.split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
     const bad = raw.filter((x) => !/^\d{4}-\d{2}-\d{2}$/.test(x) || isNaN(Date.parse(x)));

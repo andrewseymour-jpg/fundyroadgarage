@@ -98,11 +98,13 @@ FRG.Places = (function () {
       <div class="shop-row"><div><b>Spare gas can, 2 L</b><div class="item-meta">Carried with you. Used if you run dry. You have ${inv.gasCan || 0}.</div></div><button class="btn btn-sm" id="p-can" ${s.cash < 4 || (inv.gasCan || 0) >= 2 ? "disabled" : ""}>$4.00</button></div>` : "";
     G().openModal("Bayside Parts & Supply", `
       <p>Dot: "Parts go on the garage's account. You pay me when your customer pays you."${off < 1 ? ` <span class="tag">10% off for you</span>` : ""}</p>
+      ${FRG.Race ? FRG.Race.offerRow() : ""}
       ${rows}
       ${gas}
       <p class="item-meta">Garage account owed: <b>$${Math.round((s.owed || 0) * 100) / 100}</b></p>
       <div class="dialog-actions"><button class="btn" id="p-talk">Talk to Dot</button><button class="btn" id="p-ok">Done</button></div>`);
     $("p-talk").onclick = () => FRG.Cast.talk("dot", parts);
+    if ($("p-race")) $("p-race").onclick = () => FRG.Race.offer(parts);
     if ($("p-gas")) $("p-gas").onclick = () => {
       if (s.cash < gasCost) return;
       s.cash = Math.round((s.cash - gasCost) * 100) / 100; s.fuel = G().TANK;
@@ -134,8 +136,10 @@ FRG.Places = (function () {
     if (!f.bikeFrame) {
       body += `<div class="shop-row"><div><b>Old bicycle frame</b><div class="item-meta">Rusty but straight. Needs a chain, air and a tune-up.</div></div><button class="btn btn-sm" id="p-frame" ${s.cash < 12 ? "disabled" : ""}>$12</button></div>`;
     } else body += `<p class="item-meta">${f.bikeBuilt ? "How's that bike riding?" : "Fix that frame up on your workbench."}</p>`;
+    if (FRG.Race) body += FRG.Race.carRow();
     G().openModal("Salvage Yard Office", body + `<div class="dialog-actions">${btn}<button class="btn" id="p-talk">Talk to Wade</button><button class="btn" id="p-ok">Done</button></div>`);
     $("p-talk").onclick = () => FRG.Cast.talk("wade", salvage);
+    if ($("p-racecar")) $("p-racecar").onclick = () => FRG.Race.buyCar(salvage);
     if ($("p-recycle")) $("p-recycle").onclick = () => { flags().recycled = true; FRG.Shop.recycle(salvage); };
     if ($("p-frame")) $("p-frame").onclick = () => {
       if (s.cash < 12) return;

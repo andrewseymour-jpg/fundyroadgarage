@@ -55,6 +55,7 @@ FRG.Grades = (function () {
     const t = Number(c.target); if (Number.isInteger(t) && t >= 1 && t <= 5) out.target = t;
     if (Array.isArray(c.focus)) out.focus = c.focus.filter((a) => AREAS.includes(a));
     if (Array.isArray(c.practice)) out.practice = c.practice.map(Number).filter((n) => n >= 1 && n <= 5);
+    out.raceBoard = c.raceBoard !== false;                    // show this class on the shared race board (Phase 8)
     return out;
   }
   // a training block question ("block3") counts as practice when the teacher marked that block as practice

@@ -489,7 +489,21 @@ function headers(extra = {}) {
     }
   }
 
+  /* the shared race board (supabase-race.sql): the fastest laps at the speedway from every class whose teacher
+     allows it -> [{ name, cls, best, car }]. On this computer only (local saves) when there's no cloud. */
+  async function raceBoard() {
+    const local = () => localSaves("").filter((s) => s.race && Number(s.race.best) > 0)
+      .map((s) => ({ name: s.shopName, cls: s.classCode, best: Number(s.race.best), car: s.race.bestCar || "" })).sort((a, b) => a.best - b.best);
+    if (!isConfigured() || !useRpc) return local();
+    try {
+      const r = await rpcOptional("frg_race_board", {}, 5000);
+      if (r.missing || r.httpError || !Array.isArray(r.data)) return local();
+      return r.data.map((x) => ({ name: x.name, cls: x.cls, best: Number(x.best), car: x.car || "" })).filter((x) => x.best > 0);
+    } catch (e) { return local(); }
+  }
+
   return {
+    raceBoard,
     classInfo,
     setClassOff,
     setClassSettings,
