@@ -437,7 +437,7 @@ FRG.Game = (function () {
     return `Your training block for ${LEVELS[state.level + 1]} is open at the trades college in ${FRG.Maps.city.name}. Take the bus from Main Street.`;
   }
   function objective() {
-    const J = FRG.Jobs.state(), a = FRG.Jobs.current(), f = state.flags || {}, inv = state.inv || {}, map = state.map;
+    const J = FRG.Jobs.state(), a = FRG.Jobs.current(), f = state.flags || {}, inv = state.inv || {}, map = FRG.Interiors ? FRG.Interiors.outside(state.map) : state.map;
     if (state.blockDue) return map === "city" ? "Go to the trades college for your training block." : `Take the bus to ${FRG.Maps.city.name} for your training block at the trades college.`;
     const urgent = FRG.Story ? FRG.Story.urgent() : "";
     if (urgent) return urgent;

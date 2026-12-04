@@ -71,7 +71,7 @@ It runs in any modern browser with no install and no build step, and is designed
 - **Exports:** a gradebook CSV (percent per outcome and unit), a raw events CSV and a write-ups CSV
 - **In the game:** every graded answer is now kept with its date and level, play time is counted per day (only while the student is active), the job log keeps the write-up score and tests used, and the write-up has an optional note box. Saves from before this version still show their in-game percents.
 
-**Phase 8 (this version, racing sponsorship):**
+**Phase 8 (racing sponsorship):**
 
 - **The speedway:** a new map at the north end of the city (an exit by the trades college): a 700 m road course with a front straight, a hairpin and a fast sweeper, pit garages, the race office, a dyno shed, grandstands and a timing tower.
 - **The sponsorship:** at Level 2, once the class engine is rebuilt, Dot at Bayside Parts offers a $600 race fund. Wade at the salvage yard sells a tired hatchback for $250 of it, and it lives in your pit garage. Stu Hiltz, the retired racer, watches from the stands on weekends.
@@ -82,9 +82,17 @@ It runs in any modern browser with no install and no build step, and is designed
 - **Lap board:** each student's best lap, and a shared board of the fastest laps from every class (`sql/supabase-race.sql`, run once). A teacher can take their class off the shared board on the dashboard (Settings, Racing).
 - The physics (`js/race-sim.js`) are simple but real: power and gearing through a 3-speed automatic, air drag, rolling resistance, tire grip (friction x weight, plus downforce), brake heat and fade.
 
+**Phase 9 (this version, inside the buildings):**
+
+- **Every building can be entered:** 31 rooms across Fundy Road, the farm, Mercer Falls and the speedway. Walk up to a door and press Use to go in; walk back out the door to leave, and you come out where you went in.
+- **What used to be a menu at the door is now a place inside:** order at the diner or cafe counter, buy parts at Dot's counter, sleep in your bed at home, read the repair manuals at the library, sign up at the college front desk, check bus times at the terminal ticket counter, do business at Wade's desk. At the speedway the pit garage, race office and dyno shed are real buildings now, with the car setup, sign-up and dyno inside.
+- **Things to look at:** the arena's ice plant (how it moves heat), the lighthouse lens (bending light into a beam), the fire truck, a Red Seal certificate, a cut-away engine, the dealer's scan tools, a diesel engine, the school's EPT shop and chalkboard. Short, plain text.
+- **People inside:** Rosie works the diner (7 to 8 PM, with a break at 2) and Dot the parts counter (9 to 5). New people with a line or two each: neighbours, the town clerk, the librarian, the EPT teacher, a college instructor, a car salesperson, a diesel mechanic and more. Some are only home at certain hours.
+- **Scale:** people and bikes are drawn smaller (0.74 x) and buildings taller (1.3 x), so a person is shorter than a door and the school looks like a school.
+
 Still to come: the class pilot.
 
-**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), Walt and the tapes, Ines Boudreau, Pat Gaudet the electrician, the quick-lube chain, the storm and the council, the townsfolk's names, lines and friendship scenes, the customer names, and at the speedway Bev Langille (race office), Valley Motors and the drivers (Jo Comeau, Ray Melanson, Kim Doucette, Sam Pothier, Lee Hatt, Max Boutilier, Ali Whynot). The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
+**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), Walt and the tapes, Ines Boudreau, Pat Gaudet the electrician, the quick-lube chain, the storm and the council, the townsfolk's names, lines and friendship scenes, the customer names, and at the speedway Bev Langille (race office), Valley Motors and the drivers (Jo Comeau, Ray Melanson, Kim Doucette, Sam Pothier, Lee Hatt, Max Boutilier, Ali Whynot), and the people inside buildings (Remy, Clerk Joan, Mrs. Comeau, Ms. Pictou, Mrs. Doucet, Jean-Luc, Abby, Mr. Nkemelu, Instructor Haddad, Kim, Big Lou, Mr. Osei) and the signs and facts on their walls. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
 
 ## Playing
 
@@ -142,7 +150,8 @@ Until then the game saves on the computer it's played on.
 | `js/race-sim.js` | Race physics and computer drivers: engine power and gearing, drag, tire grip, brakes and heat, laps |
 | `js/race.js` | Racing in the game: the sponsorship, the pit garage (parts, tuning), the dyno, the race office and series, the race HUD and the debrief |
 | `js/bp-race.js` | Blueprint drawings for racing: final drive, power for each kilogram, tires, brake heat, the wing, the air pump, springs, the dyno chart |
-| `js/art.js`, `js/art-more.js` | Every building, tree, vehicle and prop, drawn in code |
+| `js/art.js`, `js/art-more.js`, `js/art-interior.js` | Every building, tree, vehicle and prop, drawn in code; furniture for the rooms inside |
+| `js/interiors.js` | The inside of every building: a room builder (floors, walls, windows, signs, the cut-away front wall) and the 31 rooms, their spots and people |
 | `js/jobs-data.js` | Customers, parts, the write-up words, the first three jobs, and `add()`, the shorthand the other job files use |
 | `js/jobs-small.js`, `js/jobs-drive.js`, `js/jobs-car.js` | The other jobs: small engines, drive and hydraulics, cars and trucks |
 | `js/bp-jobs.js` | Blueprint drawings for those jobs and their read-it-yourself tests |

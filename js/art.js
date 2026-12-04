@@ -217,19 +217,26 @@ FRG.Art = (function () {
 
   // name + "@y" gives the same object turned to run along y instead of x (mirrored across the x = y line), e.g. a car
   // driving into a garage bay. Makers draw with FRG.Iso.sprite, so swapping its x and y while one is made is enough.
+  // buildings: drawn 1.3 times taller than their numbers, so a storey and a door are taller than a person
+  const TALL = new Set(["garage", "houseSmall", "houseA", "houseB", "houseC", "diner", "parts", "townhall", "firehall", "church", "library", "school",
+    "arena", "shed", "lighthouse", "college", "terminal", "dealer", "dieselShop", "warehouse", "towerA", "towerB", "cafe", "barn",
+    "pitGarage", "raceOffice", "dynoShed", "raceTower"]);
+  const TALL_K = 1.3;
   function get(name) {
     if (!cache[name]) {
       const turned = name.endsWith("@y"), base = turned ? name.slice(0, -2) : name;
       const m = MAKERS[base]; if (!m) return null;
+      I.setZScale(TALL.has(base) ? TALL_K : 1);
       if (turned) {
         const orig = I.sprite;
         I.sprite = (w, d, h, fn, o) => { const s = orig(d, w, h, (c, P) => fn(c, (x, y, z) => P(y, x, z)), o); return s; };
         try { cache[name] = m(); } finally { I.sprite = orig; }
       } else cache[name] = m();
+      I.setZScale(1);
       cache[name].name = name;
     }
     return cache[name];
   }
 
-  return { get, lights, MAKERS, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
+  return { get, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
 })();
