@@ -86,7 +86,11 @@ FRG.Places = (function () {
     const need = FRG.Jobs.current();
     const needPart = need && need.v.part;
     const off = FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
-    const rows = Object.entries(D.PARTS).map(([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? " &middot; needed for the job in bay 1" : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`).join("");
+    // the part for the job in bay 1 first, then what's on the shelf; the rest of the catalogue folds away
+    const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? " &middot; needed for the job in bay 1" : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
+    const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a]) => (a === needPart ? -1 : 1));
+    const rest = all.filter((e) => !top.includes(e));
+    const rows = top.map(row).join("") + `<details class="catalog"${top.length ? "" : " open"}><summary>All parts (${rest.length})</summary>${rest.map(row).join("")}</details>`;
     const f = flags(), gasNeed = Math.max(0, G().TANK - (s.fuel || 0)), gasCost = Math.ceil(gasNeed * G().GAS_PRICE * 100) / 100;
     const gas = f.dirtFound ? `<h3 class="set-h">Gas (cash only)</h3>
       <div class="shop-row"><div><b>Fill the dirt bike's tank</b><div class="item-meta">${(s.fuel || 0).toFixed(1)} of ${G().TANK} L now &middot; $${G().GAS_PRICE.toFixed(2)} a litre</div></div><button class="btn btn-sm" id="p-gas" ${gasNeed < 0.1 || s.cash < gasCost ? "disabled" : ""}>$${gasCost.toFixed(2)}</button></div>
@@ -315,20 +319,7 @@ FRG.Places = (function () {
   }
 
   /* ------------------------------------------------------------------ the trade college */
-  const BLOCK_QS = [
-    { outcome: "3.12", q: "What are the four strokes of an engine, in order?", options: ["Intake, compression, power, exhaust", "Power, intake, exhaust, compression", "Spark, fuel, air, smoke"], answer: 0, why: "Suck in, squeeze, bang, blow out." },
-    { outcome: "3.12", q: "How does a diesel engine light its fuel?", options: ["It squeezes air until it's hot enough", "With a spark plug", "With a battery heater on every piston"], answer: 0, why: "Squeezing air heats it. A diesel squeezes it so much the fuel lights by itself." },
-    { outcome: "4.5", q: "In an engine, the fuel's energy changes into...", options: ["Heat, then motion", "Light, then sound", "Electricity, then oil"], answer: 0, why: "Burning makes heat; hot gas pushes the piston: motion." },
-    { outcome: "5.4", q: "Why do brakes use fluid in the lines?", options: ["Fluid can't be squeezed, so it passes the push along", "Fluid keeps the brakes cool", "Fluid makes the brakes quiet"], answer: 0, why: "Liquid doesn't squash, so a push at one end comes out the other." },
-    { outcome: "1.28", q: "To measure a car battery's voltage, set the multimeter to...", options: ["V DC", "A (amps)", "OHM"], answer: 0, why: "A battery makes direct current. Volts DC, red on +, black on -." },
-    { outcome: "1.2", q: "A bulb only lights when...", options: ["There is a complete loop from + back to -", "The wire touches the + side only", "The battery is upside down"], answer: 0, why: "Current needs a complete circuit." },
-    { outcome: "3.14", q: "A small gear turns a big gear. The big gear turns...", options: ["Slower, but with more force", "Faster, with more force", "At the same speed"], answer: 0, why: "Trade speed for force: that's how low gears climb hills." },
-    { outcome: "5.6", q: "What does engine oil do?", options: ["Cuts friction so parts don't wear out", "Makes the fuel burn", "Charges the battery"], answer: 0, why: "Less friction means less wear and less wasted energy." },
-    { outcome: "3.10", q: "What does a carburetor do?", options: ["Mixes fuel and air", "Makes the spark", "Cools the engine"], answer: 0, why: "Fuel and air have to mix in the right amounts to burn well." },
-    { outcome: "1.1", q: "Voltage is...", options: ["The push that moves current through a circuit", "How heavy a battery is", "The speed of the engine"], answer: 0, why: "Voltage pushes; current flows; resistance slows it." },
-    { outcome: "6.6", q: "What should happen to used engine oil?", options: ["It goes to a recycling depot", "Pour it down a drain", "Bury it in the yard"], answer: 0, why: "Used oil can be cleaned and reused. One litre can pollute a huge amount of water." },
-    { outcome: "3.2", q: "Which of these uses a small engine?", options: ["A chainsaw", "A toaster", "A bicycle"], answer: 0, why: "Chainsaws, mowers, generators and outboards all use small engines." }
-  ];
+  // the questions come from FRG.Blocks (js/blocks.js): a bank per level, each question with a picture
   function college() {
     const s = st();
     const due = s.blockDue;
@@ -343,10 +334,10 @@ FRG.Places = (function () {
     }
     const title = G().LEVELS[due];
     const seed = s.dayCount * 13 + due;
-    const qs = BLOCK_QS.map((q, i) => ({ q, k: Math.sin(seed + i * 7.1) })).sort((a, b) => a.k - b.k).slice(0, 5).map((x) => x.q);
+    const qs = FRG.Blocks.pick(due, seed);
     let i = 0, right = 0;
     const ask = () => {
-      G().openModal(`Training block: ${title}`, `<div class="wo"><div class="wo-steps">${qs.map((_, k) => `<span class="${k < i ? "done" : k === i ? "now" : ""}">${k + 1}</span>`).join("")}</div><div id="mini"></div></div>`, { wide: true });
+      G().openModal(`Training block: ${title}`, `<div class="wo"><div class="wo-steps">${qs.map((_, k) => `<span class="${k < i ? "done" : k === i ? "now" : ""}">${k + 1}</span>`).join("")}</div><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div><div class="wo-side" id="mini"></div></div></div>`, { wide: true });
       FRG.Jobs.questionGame($("mini"), qs[i], (ok) => {
         FRG.Grades.record(qs[i].outcome, ok ? 1 : 0, 1, { job: "block" + due, step: "q" + i });
         if (ok) right++;
@@ -433,6 +424,7 @@ FRG.Places = (function () {
       case "salvage": return salvage();
       case "mentor": return msg(b.name, `<p>Nobody answers. ${MENTOR} spends the days at the garage.</p>`);
       case "college": return college();
+      case "library": return FRG.Library.open();
       case "terminal": return bus("city");
     }
     if (b.info) return msg(b.name, `<p>${esc(b.desc)}</p>`);

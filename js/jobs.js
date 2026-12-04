@@ -49,7 +49,7 @@ FRG.Jobs = (function () {
     const ev = s.evidence || {};
     let best = null, bestScore = -1e9;
     D.TEMPLATES.forEach((t, i) => {
-      if (exclude.includes(t.id)) return;
+      if (exclude.includes(t.id) || (t.level || 0) > (s.level || 0)) return;
       const tags = Object.values(t.tags).concat(t.variants.map((v) => v.question.outcome));
       const n = tags.reduce((a, o) => a + (ev[o] ? ev[o].n : 0), 0) / tags.length;
       const avg = tags.reduce((a, o) => a + (ev[o] ? ev[o].avg : 0), 0) / tags.length;
@@ -93,7 +93,8 @@ FRG.Jobs = (function () {
       const o = J.board.splice(Number(b.dataset.take), 1)[0];
       J.active = o;
       if (FRG.World.map().id === "garage") FRG.World.refresh();
-      G().toast(`${full(o).cust.name}'s ${o.tpl === "mowerNoStart" ? "mower" : "car"} is in bay 1.`, "good");
+      const fo = full(o);
+      G().toast(`${fo.cust.name}'s ${fo.t.thing || (fo.t.machine === "car" ? "car" : fo.t.machine)} is in bay 1.`, "good");
       G().closeModal();
       G().objectiveChanged();
     }));
@@ -174,7 +175,7 @@ FRG.Jobs = (function () {
       o.think = [...sel]; save(); stepThink();
     }));
     $("s-next").onclick = () => {
-      const want = THINK_FOR[o.v.cause];
+      const want = o.v.think || THINK_FOR[o.v.cause] || o.v.cause;
       const unlikely = o.think.filter((id) => (T.options.find((x) => x.id === id) || {}).likely === false).length;
       const score = Math.max(0, Math.min(1, (o.think.includes(want) ? 1 : 0.4) - 0.3 * unlikely));
       rec(o.t.tags.think, score, 1, "think");
@@ -285,8 +286,18 @@ FRG.Jobs = (function () {
     else orderGame($("mini"), R.steps, done, o.id.length * 7 + jobsState().seq);
   }
 
+  // the drop-down lists for this job: every answer this template can have, plus distractors from the shared lists
+  function wordsFor(o) {
+    const out = {};
+    for (const k of ["part", "cond", "action"]) {
+      const mine = [...new Set(o.t.variants.map((v) => v.writeup[k]).concat((o.t.words && o.t.words[k]) || []))];
+      const others = shuffled(D.WRITEUP[k].filter((w) => !mine.includes(w)), o.id.length * 3 + k.length);
+      out[k] = shuffled(mine.concat(others.slice(0, Math.max(2, 7 - mine.length))), jobsState().seq + k.length).sort();
+    }
+    return out;
+  }
   function stepWriteup() {
-    const W = D.WRITEUP, ans = o.v.writeup;
+    const W = wordsFor(o), ans = o.v.writeup;
     const sel = (id, list, hintVal) => `<select id="${id}"><option value="">choose...</option>${list.map((x) => `<option ${o.hints.writeup && x === hintVal ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
     frame(`
       <p><b>Write it up</b> on the work order: the 3 Cs.</p>
@@ -334,17 +345,20 @@ FRG.Jobs = (function () {
     if (FRG.Shop) FRG.Shop.jobDone(o);
     s.levelJobs = (s.levelJobs || 0) + 1;
     s.log = s.log || [];
-    s.log.push({ d: s.dayCount, wo: o.id, job: o.title, who: o.cust.name, note: a.writeup || "", guessed: !!a.guessed, hints: Object.keys(o.hints).length });
+    const L = FRG.Library, libBefore = L ? L.ENTRIES.filter(L.unlocked).map((e) => e.id) : [];
+    s.log.push({ d: s.dayCount, wo: o.id, tpl: o.tpl, job: o.title, who: o.cust.name, note: a.writeup || "", guessed: !!a.guessed, hints: Object.keys(o.hints).length });
     if (s.log.length > 200) s.log.shift();
     s.rep = Math.max(0, Math.min(100, (s.rep || 50) + (a.guessed ? -2 : 2)));
     refill();
     if (FRG.World.map().id === "garage") FRG.World.refresh();
     const lvl = G().checkLevel();
+    const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
       <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed ? ` ($${o.t.pay} labour + $${billed} parts)` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
       ${paid ? `<p>You paid Bayside Parts $${paid} on the garage account.</p>` : ""}
       <p>${MENTOR} signs your logbook. Jobs done: <b>${J.done}</b>.</p>
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
+      ${libNew.length ? `<p class="item-meta">New in the tech library (Fundy Shore Library): <b>${esc(libNew.join(", "))}</b>.</p>` : ""}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
     $("s-ok").onclick = () => { G().closeModal(); G().objectiveChanged(); };
     if (FRG.Audio) FRG.Audio.sfx("coin");
@@ -372,17 +386,18 @@ FRG.Jobs = (function () {
 
   // set the gap: pry the side electrode open or tap it closed until the 0.76 mm feeler gauge slides in with a light drag
   function gapGame(el, R, onDone) {
+    const target = (R && R.target) || 0.76;
     let mm = 0.5, checks = 0;
-    const LO = 0.71, HI = 0.81;
+    const LO = target - 0.05, HI = target + 0.05;
     const draw = () => {
-      picture("gap", { mm });
+      picture("gap", { mm, target });
       const pos = (v) => ((v - 0.3) / 0.9) * 100;
       const bar = el.querySelector(".gap-scale"); if (!bar) return;
       bar.querySelector(".mark").style.left = pos(mm) + "%";
     };
     el.innerHTML = `
       <p><b>Set the gap on the new spark plug.</b></p>
-      <p>Goal: the <b>0.76 mm</b> feeler gauge slides into the gap with a light drag.</p>
+      <p>Goal: the <b>${target.toFixed(2)} mm</b> feeler gauge slides into the gap with a light drag.</p>
       <div class="gap-scale"><span class="band" style="left:${((LO - 0.3) / 0.9) * 100}%;width:${((HI - LO) / 0.9) * 100}%"></span><span class="mark"></span>
         <span class="lbl" style="left:0">too tight</span><span class="lbl" style="right:0">too wide</span></div>
       <div class="gap-ctrl">
@@ -445,10 +460,12 @@ FRG.Jobs = (function () {
     const cv = $("bp"), explore = Q.explore && cv && FRG.Workshop && FRG.Workshop.EXPLORERS[Q.explore];
     el.innerHTML = `
       ${explore ? `<p class="item-meta">Try it on the drawing first:</p><div id="xp"></div>` : ""}
+      ${!explore && Q.pic && cv ? `<p class="item-meta">Look at the drawing.</p>` : ""}
       <p class="wo-quote big">"${esc(Q.q)}"</p>
       <div class="pick-list">${opts.map((x) => `<button class="pick" data-a="${x.i}" ${x.i === drop ? "disabled" : ""}>${esc(x.t)}</button>`).join("")}</div>
       <p class="wo-feedback" id="q-fb"></p>`;
     if (explore) FRG.Workshop.explore(cv, Q.explore, el.querySelector("#xp"));
+    else if (Q.pic && cv) FRG.Blueprint.draw(cv, Q.pic, Q.picOpts || {});
     el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => {
       const right = Number(b.dataset.a) === Q.answer;
       el.querySelectorAll("[data-a]").forEach((x) => { x.disabled = true; if (Number(x.dataset.a) === Q.answer) x.classList.add("right"); });

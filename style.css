@@ -218,3 +218,13 @@ body.riding .dpad .gear-btn { display: block; }
 .people { display: flex; flex-direction: column; gap: 6px; }
 .person { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #e4ded1; }
 @media (max-width: 560px) { .bins { grid-template-columns: repeat(2, 1fr); } }
+
+/* Phase 5: parts catalogue, tech library */
+details.catalog { margin: 8px 0; }
+details.catalog summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 10px 0; }
+.lib-card { text-align: left; padding: 10px 12px; border-radius: 10px; border: 2px solid #1d4f86; background: #eef4fb; color: #1d2a38; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.lib-card:hover { background: #dce9f7; }
+.lib-card.locked { border-color: #cfc8b8; background: #f3efe6; color: #8a8478; cursor: default; }
+.lib-lines { margin: 0 0 10px; padding-left: 18px; font-size: 15px; line-height: 1.45; }
+.lib-research { margin: 0 0 10px; padding-left: 20px; font-size: 14px; }

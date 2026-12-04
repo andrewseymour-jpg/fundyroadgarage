@@ -48,6 +48,21 @@ FRG.Blueprint = (function () {
     c.restore();
     circ(c, px, py, 2.5, null, col || INK);
   }
+  // a left-aligned label (wraps to maxW) with a leader line from the part to the nearest side of the text
+  function tag(c, text, tx, ty, px, py, col, maxW) {
+    c.save(); c.font = "600 11px Archivo, Arial, sans-serif";
+    const W = maxW || Math.min(150, 348 - tx), words = String(text).split(" "), lines = [];
+    let cur = "";
+    for (const w of words) { const t = cur ? cur + " " + w : w; if (c.measureText(t).width > W && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur);
+    const w = Math.max(...lines.map((l) => c.measureText(l).width)), h = lines.length * 13, top = ty - h / 2;
+    const ex = px < tx ? tx - 3 : px > tx + w ? tx + w + 3 : px, ey = ex === px ? (py < ty ? top - 2 : top + h + 2) : ty;
+    c.strokeStyle = SOFT; c.lineWidth = 1; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(px, py); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]);
+    c.fillStyle = col || INK; c.textAlign = "left";
+    lines.forEach((l, i) => c.fillText(l, tx, top + 6.5 + i * 13));
+    c.restore();
+    circ(c, px, py, 2.5, null, col || INK);
+  }
   const title = (c, t) => { c.save(); c.font = "800 13px Archivo, Arial, sans-serif"; c.fillStyle = HOT; c.textAlign = "left"; c.fillText(t.toUpperCase(), 16, 22); c.restore(); };
 
   function plug(c, x, y, fouled, gapPx) {
@@ -88,15 +103,15 @@ FRG.Blueprint = (function () {
       const mm = o && o.mm != null ? o.mm : 0.5, px = 4 + mm * 22;
       const bottom = plug(c, 150, 90, false, px);
       // feeler gauge blade
-      const t = 0.76 * 22;
-      c.save(); c.fillStyle = mm < 0.7 ? "rgba(255,143,122,.35)" : mm > 0.82 ? "rgba(255,210,122,.25)" : "rgba(159,240,184,.35)";
+      const g = (o && o.target) || 0.76, t = g * 22, lo = g - 0.05, hi = g + 0.05;
+      c.save(); c.fillStyle = mm < lo ? "rgba(255,143,122,.35)" : mm > hi ? "rgba(255,210,122,.25)" : "rgba(159,240,184,.35)";
       c.fillRect(130, bottom + px / 2 - t / 2, 120, t); c.restore();
       rect(c, 130, bottom + px / 2 - t / 2, 120, t, SOFT);
       c.fillStyle = INK;
-      fitText(c, "0.76 mm feeler gauge", 256, bottom + px / 2, "left", 90);
+      fitText(c, g.toFixed(2) + " mm feeler gauge", 256, bottom + px / 2, "left", 90);
       c.font = "800 22px Archivo, Arial"; c.fillStyle = HOT; c.textAlign = "left"; c.fillText(mm.toFixed(2) + " mm", 30, 190);
       c.font = "600 12px Archivo, Arial"; c.fillStyle = INK;
-      fitText(c, mm < 0.7 ? "Too tight: the gauge won't fit" : mm > 0.82 ? "Too wide: the gauge is loose" : "Just right: slides with a light drag", 140, 190, "left", 200);
+      fitText(c, mm < lo ? "Too tight: the gauge won't fit" : mm > hi ? "Too wide: the gauge is loose" : "Just right: slides with a light drag", 140, 190, "left", 200);
     },
     brake(c) {
       title(c, "Disc brake: hydraulics");
@@ -181,6 +196,6 @@ FRG.Blueprint = (function () {
   function toDrawing(cv, px, py) { const s = Math.min(cv.width / 360, cv.height / 220); return [(px - (cv.width - 360 * s) / 2) / s, (py - (cv.height - 220 * s) / 2) / s]; }
   // other files add drawings with add(key, fn) and draw with the same kit
   const add = (key, fn) => { D[key] = fn; };
-  const kit = { base, line, rect, circ, label, title, fitText, plug, BG, INK, SOFT, HOT, BAD, OK };
+  const kit = { base, line, rect, circ, label, tag, title, fitText, plug, BG, INK, SOFT, HOT, BAD, OK };
   return { draw, has: (k) => !!D[k], add, kit, toDrawing };
 })();

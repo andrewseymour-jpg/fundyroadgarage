@@ -536,4 +536,48 @@ window.FRG = window.FRG || {};
     })
   });
 
+  /* ---------------------------------------------------- customer machines on the bay 1 lift (Phase 5 jobs) */
+  function stand(c, P) { box(c, P, 0.2, 0.2, 0, 1.6, 1.6, 10, "#5d636b"); }
+  function tire(c, P, x, y, r) { const [a, b] = P(x, y, r); c.fillStyle = "#22262b"; c.beginPath(); c.ellipse(a, b, r * 0.8, r, 0, 0, 7); c.fill(); c.fillStyle = "#9aa1a8"; c.beginPath(); c.ellipse(a, b, r * 0.3, r * 0.36, 0, 0, 7); c.fill(); }
+  Object.assign(M, {
+    gensetStand: () => I.sprite(2, 2, 44, (c, P) => {
+      stand(c, P);
+      box(c, P, 0.4, 0.45, 10, 1.2, 0.9, 3, "#3d4852");                                    // frame rails
+      box(c, P, 0.5, 0.55, 13, 0.55, 0.7, 13, "#3d4852");                                   // engine
+      box(c, P, 1.05, 0.6, 13, 0.45, 0.6, 11, "#9aa1a8");                                   // alternator end
+      wall(c, P, 1.202, 1.15, 1.4, 16, 20, "#22262b");                                      // the outlets
+      box(c, P, 0.5, 0.55, 26, 1.0, 0.7, 8, "#e0b23b");                                     // the tank on top
+      box(c, P, 0.7, 0.8, 34, 0.12, 0.12, 2, "#22262b");
+    }),
+    sawStand: () => I.sprite(2, 2, 34, (c, P) => {
+      stand(c, P);
+      box(c, P, 0.45, 0.7, 10, 0.55, 0.45, 9, "#e07a2b");                                   // the body
+      box(c, P, 0.5, 0.72, 19, 0.4, 0.4, 2, "#22262b");                                     // top handle
+      box(c, P, 1.0, 0.86, 12, 0.85, 0.12, 3, "#c9cdd2");                                   // the bar
+      box(c, P, 0.98, 0.84, 11, 0.9, 0.16, 1, "#3d4852");                                   // the chain
+    }),
+    outboardStand: () => I.sprite(2, 2, 70, (c, P) => {
+      box(c, P, 0.3, 0.5, 0, 1.3, 1.1, 22, "#2f5d8c");                                       // test tank of water
+      box(c, P, 0.32, 0.52, 22, 1.26, 1.06, 0.5, "#7fb4d8");
+      box(c, P, 0.85, 0.95, 18, 0.18, 0.18, 22, "#3d4852");                                 // the leg, into the water
+      box(c, P, 0.7, 0.85, 40, 0.5, 0.4, 16, "#e9edf0");                                    // the cowl
+      box(c, P, 0.72, 0.87, 54, 0.46, 0.36, 3, "#c8553d");
+      box(c, P, 0.35, 0.95, 44, 0.35, 0.08, 3, "#22262b");                                  // the tiller
+    }),
+    atv: () => I.sprite(2, 1, 36, (c, P) => {
+      box(c, P, 0.3, 0.25, 8, 1.4, 0.5, 6, "#3d4852");                                      // frame
+      box(c, P, 0.2, 0.18, 14, 0.5, 0.64, 6, "#8c2f2f"); box(c, P, 1.3, 0.18, 14, 0.5, 0.64, 6, "#8c2f2f"); // racks/fenders
+      box(c, P, 0.75, 0.32, 14, 0.55, 0.36, 8, "#22262b");                                  // seat
+      box(c, P, 1.25, 0.2, 24, 0.06, 0.6, 2, "#22262b");                                    // handlebar
+      for (const x of [0.4, 1.6]) tire(c, P, x, 0.92, 8);
+    }),
+    splitter: () => I.sprite(2, 1, 34, (c, P) => {
+      box(c, P, 0.05, 0.42, 6, 1.9, 0.16, 6, "#2f7d4a");                                    // the beam
+      box(c, P, 1.55, 0.3, 12, 0.25, 0.4, 14, "#c9cdd2");                                   // the wedge
+      box(c, P, 0.15, 0.36, 12, 0.7, 0.26, 8, "#c9cdd2");                                   // the ram cylinder
+      box(c, P, 0.2, 0.05, 6, 0.55, 0.3, 12, "#3d4852"); box(c, P, 0.25, 0.1, 18, 0.4, 0.2, 4, "#e0b23b");   // engine + tank
+      tire(c, P, 0.5, 0.95, 6);
+    })
+  });
+
 })();

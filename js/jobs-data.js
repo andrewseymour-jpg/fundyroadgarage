@@ -18,7 +18,11 @@ FRG.JobData = (function () {
     pyke: { name: "Jordan Pyke", who: "has a first car", look: { skin: "#f2c9a5", hair: "#c9a24e", shirt: "#8c2f2f", pants: "#4a5a6a" } },
     melanson: { name: "Barb Melanson", who: "school bus driver", look: { skin: "#e8b48a", hair: "#8a8a8a", shirt: "#2f5d8c", pants: "#3a3a3a" } },
     hiltz: { name: "Stu Hiltz", who: "retired stock-car racer", look: { skin: "#f2c9a5", hair: "#8a8a8a", shirt: "#3a3a42", pants: "#5a4a36" } },
-    tobin: { name: "Chief Laura Tobin", who: "fire chief", look: { skin: "#7a4a2c", hair: "#1c1a1a", shirt: "#8c2f2f", pants: "#2a3440" } }
+    tobin: { name: "Chief Laura Tobin", who: "fire chief", look: { skin: "#7a4a2c", hair: "#1c1a1a", shirt: "#8c2f2f", pants: "#2a3440" } },
+    rosie: { name: "Rosie LeBlanc", who: "runs the diner", look: { skin: "#f2c9a5", hair: "#7a2e1e", shirt: "#c94f4f", pants: "#3a3a3a" } },
+    dot: { name: "Dot Fraser", who: "runs the parts store", look: { skin: "#e8b48a", hair: "#d9d4c8", shirt: "#2f6b5a", pants: "#3a3a3a" } },
+    wade: { name: "Wade Comeau", who: "runs the salvage yard", look: { skin: "#c98e62", hair: "#3b2618", shirt: "#6b5a48", pants: "#2a3440", hat: "#c8553d" } },
+    shop: { name: "Mr. Ainsley", who: "owns the garage", look: { skin: "#e8b48a", hair: "#8a8a8a", shirt: "#2f5d8c", pants: "#2a3440" } }
   };
 
   // what Bayside Parts sells (cost to the garage)
@@ -27,14 +31,42 @@ FRG.JobData = (function () {
     brakePads: { name: "Front brake pads (set)", cost: 38 },
     terminalKit: { name: "Battery terminal cleaning kit", cost: 6 },
     chainLube: { name: "Chain oil", cost: 5 },
-    pistonRings: { name: "Piston rings (dirt bike)", cost: 24 }
+    pistonRings: { name: "Piston rings (dirt bike)", cost: 24 },
+    airFilter: { name: "Small-engine air filter", cost: 9 },
+    mainJet: { name: "Carburetor jet and gasket kit", cost: 12 },
+    starterRope: { name: "Starter rope and handle", cost: 7 },
+    recoilSpring: { name: "Recoil starter spring", cost: 11 },
+    impeller: { name: "Outboard water pump impeller", cost: 28 },
+    mowerBelt: { name: "Mower drive belt", cost: 22 },
+    atvSprocket: { name: "ATV rear sprocket", cost: 34 },
+    clutchCable: { name: "Tractor clutch cable", cost: 26 },
+    shearPin: { name: "PTO shear pin", cost: 3 },
+    caliperSeal: { name: "Brake caliper rebuild kit", cost: 19 },
+    hydraulicOil: { name: "Hydraulic oil (4 L)", cost: 24 },
+    hydraulicHose: { name: "Hydraulic hose", cost: 31 },
+    bulb: { name: "Headlight bulb", cost: 14 },
+    fuse: { name: "Fuse (15 amp)", cost: 2 },
+    relay: { name: "Starter relay", cost: 18 },
+    groundStrap: { name: "Engine ground strap", cost: 12 },
+    alternator: { name: "Rebuilt alternator", cost: 120 },
+    serpBelt: { name: "Serpentine belt", cost: 30 },
+    coolant: { name: "Coolant (4 L)", cost: 16 },
+    thermostat: { name: "Thermostat and gasket", cost: 22 },
+    plugWire: { name: "Spark plug wire", cost: 15 },
+    carPlug: { name: "Car spark plug", cost: 9 },
+    timingBelt: { name: "Timing belt kit", cost: 95 },
+    engineOil: { name: "Engine oil (5 L) and filter", cost: 38 },
+    glowPlug: { name: "Glow plug", cost: 24 },
+    winterOil: { name: "0W-40 winter oil (6 L) and filter", cost: 52 },
+    mixOil: { name: "Two-stroke oil (50:1)", cost: 6 },
+    breaker: { name: "Circuit breaker (30 amp)", cost: 16 }
   };
 
   // 3C write-up: Cause = [part] + [condition], Correction = [action]
   const WRITEUP = {
-    part: ["spark plug", "fuel", "air filter", "brake pads", "brake fluid", "battery", "battery terminal", "starter"],
-    cond: ["fouled", "stale", "clogged", "worn out", "low", "drained", "corroded", "broken"],
-    action: ["replaced it", "drained and refilled it", "cleaned it", "charged it", "topped it up", "adjusted it"]
+    part: ["spark plug", "fuel", "air filter", "brake pads", "brake fluid", "battery", "battery terminal", "starter", "belt", "fuse", "oil", "coolant", "chain"],
+    cond: ["fouled", "stale", "clogged", "worn out", "low", "drained", "corroded", "broken", "loose", "leaking", "stuck", "too tight"],
+    action: ["replaced it", "drained and refilled it", "cleaned it", "charged it", "topped it up", "adjusted it", "tightened it", "bled it"]
   };
 
   const TEMPLATES = [
@@ -197,5 +229,36 @@ FRG.JobData = (function () {
     }
   ];
 
-  return { CUSTOMERS, PARTS, WRITEUP, TEMPLATES, get: (id) => TEMPLATES.find((t) => t.id === id) };
+  /* Shorthand for the job files that add templates (jobs-small.js, jobs-drive.js, jobs-car.js):
+   *   complaint: "text" or { cause: "text", _: "anything else" }
+   *   think.options / diagnose: [id, label, likely]
+   *   tests[].says: "text" or { cause: "text", _: "otherwise" }. finds = the causes named, unless finds is given.
+   *   tests[].read: answer is a number or { cause: n, _: n }; opts is a function or { cause: {...}, _: {...} }
+   *   variant.repair: { title, tip, steps: [...] } is an order game; question.answer defaults to 0 (options are shuffled)
+   * The right diagnosis is the variant's cause; the right "think" pick is variant.think (or the cause). */
+  const byCause = (m, dflt) => (v) => (m[v.cause] !== undefined ? m[v.cause] : m._ !== undefined ? m._ : dflt);
+  const opt = (a) => (Array.isArray(a) ? { id: a[0], label: a[1], likely: a[2] } : a);
+  function add(t) {
+    if (typeof t.complaint !== "function") { const m = t.complaint; t.complaint = typeof m === "string" ? () => m : byCause(m, ""); }
+    t.think.options = t.think.options.map(opt);
+    t.diagnose = { options: (t.diagnose.options || t.diagnose).map(opt) };
+    t.tests.forEach((x) => {
+      if (x.says !== undefined) {
+        const m = x.says;
+        x.result = typeof m === "string" ? () => m : byCause(m, "");
+        if (!x.finds && typeof m === "object") x.finds = Object.keys(m).filter((k) => k !== "_");
+      }
+      const R = x.read;
+      if (R && typeof R.answer !== "function") { const a = R.answer; R.answer = typeof a === "number" ? () => a : byCause(a, 0); }
+      if (R && R.opts && typeof R.opts !== "function") { const m = R.opts; R.opts = byCause(m, {}); }
+    });
+    t.variants.forEach((v) => {
+      if (v.repair && v.repair.steps && !v.repair.type) v.repair.type = "order";
+      if (v.question && v.question.answer === undefined) v.question.answer = 0;
+    });
+    TEMPLATES.push(t);
+    return t;
+  }
+
+  return { CUSTOMERS, PARTS, WRITEUP, TEMPLATES, add, get: (id) => TEMPLATES.find((t) => t.id === id) };
 })();
