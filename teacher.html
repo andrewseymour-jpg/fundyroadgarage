@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fundy Road Garage: teacher dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="kicker">Energy, Power &amp; Transportation 11</span><b>Fundy Road Garage</b> <span class="dim">teacher dashboard</span></div>
+    <div class="top-right hidden" id="top-right">
+      <span id="class-label"></span>
+      <span class="badge" id="mode-badge"></span>
+      <button class="btn btn-sm" id="btn-refresh">Refresh</button>
+      <button class="btn btn-sm" id="btn-signout">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="signin" class="card signin">
+      <h1>Sign in</h1>
+      <p class="dim">Use your class code and teacher PIN. A new class code is created the first time you sign in with it.</p>
+      <label>Class code<input id="t-code" maxlength="20" autocomplete="off" placeholder="EPT11"></label>
+      <label>Teacher PIN<input id="t-pin" type="password" autocomplete="off" placeholder="4 or more characters"></label>
+      <label id="setup-row" class="hidden">School setup code<input id="t-setup" type="password" autocomplete="off"></label>
+      <button class="btn btn-primary" id="btn-signin">Open the class</button>
+      <p class="status" id="signin-status"></p>
+      <p class="dim small"><a href="index.html">Back to the game</a></p>
+    </section>
+
+    <section id="dash" class="hidden">
+      <nav class="tabs" id="tabs">
+        <button data-tab="class" class="on">Class</button>
+        <button data-tab="students">Students</button>
+        <button data-tab="writeups">Write-ups</button>
+        <button data-tab="flags">Flags</button>
+        <button data-tab="settings">Settings</button>
+        <button data-tab="export">Export</button>
+      </nav>
+      <p class="status" id="dash-status"></p>
+      <div id="view"></div>
+    </section>
+  </main>
+
+  <script src="js/cloud-sync.js?v=2"></script>
+  <script src="js/grades.js?v=2"></script>
+  <script src="js/dashboard.js?v=1"></script>
+</body>
+</html>

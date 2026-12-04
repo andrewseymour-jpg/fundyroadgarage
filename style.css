@@ -244,3 +244,8 @@ details.catalog summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .ending { text-align: center; }
 .ending .test-log { display: inline-block; text-align: left; }
 b.bad { color: #e0583f; }
+
+/* the optional note on the write-up */
+.wo-note { display: block; margin-top: 10px; font-size: 13px; color: var(--muted, #6b6457); }
+.wo-note textarea { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #c9c0ad; border-radius: 6px; resize: vertical; box-sizing: border-box; }
+.login-teacher { margin-top: 2px; }
