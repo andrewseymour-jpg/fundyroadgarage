@@ -264,7 +264,7 @@ FRG.Places = (function () {
     f.dirtReady = true; FRG.World.refresh(); G().objectiveChanged();
     if (FRG.Audio) FRG.Audio.sfx("good");
     msg("It starts!", `<p>Choke on, two pulls on the kick-starter, and the old bike coughs to life. Choke off. It settles into a steady thump.</p>
-      <p>Press <span class="kbd">${esc(FRG.Settings.keyLabel("moto"))}</span> outside to get on and off. Hold a direction for gas, hold the opposite way to brake.</p>
+      <p>Press <span class="kbd">${esc(FRG.Settings.keyLabel("moto"))}</span> outside to get on and off. Up for gas, down to brake, left and right to steer.</p>
       <p>Gears: <span class="kbd">${esc(FRG.Settings.keyLabel("gearDown"))}</span> down, <span class="kbd">${esc(FRG.Settings.keyLabel("gearUp"))}</span> up. Low gears pull hard; high gears go fast.</p>
       <p>Watch the gas. The old logging road past the gate at the top of the trunk road is open to you now.</p>`, () => dirtBike());
   }

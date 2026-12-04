@@ -91,14 +91,15 @@ FRG.Game = (function () {
     goMap("fundy", [9.05, 27]);
     state.riding = true; state.ride = kind === "dirt" ? "dirt" : "bike"; player.gear = 0; refreshLook();
     const key = FRG.Settings.keyLabel(kind === "dirt" ? "moto" : "ride");
-    toast(kind === "dirt" ? `On the dirt bike. Hold a direction for gas. ${key} to get off.` : `On the bike. Press ${key} to get off.`, "good");
+    toast(`${kind === "dirt" ? "On the dirt bike" : "On the bike"}. Up to go, down to brake, left and right to steer. ${key} to get off.`, "good");
   }
   // B: the bicycle. V: the dirt bike. The same key gets you off again.
   function toggleRide(kind) {
     kind = kind || "bike";
     if (state.riding) {
       const was = state.ride;
-      if (Math.abs(player.v) > 3) { toast("Slow down first."); return; }
+      // hop off any time: you stop, and the bike stands beside you
+      player.v = 0; player.vx = 0; player.vy = 0;
       state.riding = false; refreshLook();
       if (was === kind) return;
     }
@@ -171,6 +172,25 @@ FRG.Game = (function () {
     return dist > 0;
   }
 
+  /* Vehicle controls (bike and dirt bike): up = go (pedal / throttle), down = brake, then back up slowly once stopped,
+     left / right = steer. Steering turns the heading evenly on screen (not in tile space), slower at speed. */
+  function vehicleInput() {
+    return { go: dirHeld("up"), brake: dirHeld("down"), steer: (dirHeld("right") ? 1 : 0) - (dirHeld("left") ? 1 : 0) };
+  }
+  function steer(s, dir, rate) {
+    if (!dir) return;
+    // tile heading -> screen angle (a tile is twice as wide as tall), turn, then back to tiles
+    const c = Math.cos(player.h), n = Math.sin(player.h);
+    const a = Math.atan2((c + n) / 2, c - n) + dir * rate * s;
+    const sx = Math.cos(a), sy = Math.sin(a);
+    player.h = Math.atan2(sy - sx / 2, sx / 2 + sy);
+  }
+  // brake to a stop; once stopped, holding brake rolls you slowly backward
+  function brakeOrBack(s, hard) {
+    if (player.v > 0.05) player.v = Math.max(0, player.v - hard * s);
+    else player.v = Math.max(-1, player.v - 3 * s);
+  }
+
   /* the bicycle: it has a heading and a speed. It steers toward the direction you hold, rolls on when you let go,
      and brakes if you hold the opposite way. Gears: low starts quickly but tops out slow; high is the reverse. */
   const GEARS = [
@@ -182,28 +202,20 @@ FRG.Game = (function () {
   const ROLL = { road: [0.35, 1], concrete: [0.4, 1], sidewalk: [0.45, 0.95], plank: [0.5, 0.95], tile: [0.4, 1], floor: [0.45, 1], gravel: [1.6, 0.7], grass: [2.6, 0.5], lawn: [2.6, 0.5], mud: [4, 0.35], sand: [4, 0.35], brick: [0.6, 0.9] };
   let bumpT = 0;
   function rideBike(s) {
-    const d = inputDir(), G = GEARS[player.gear];
+    const I = vehicleInput(), G = GEARS[player.gear];
     const surf = FRG.World.groundAt(player) || "road";
-    const [roll, topF] = ROLL[surf] || [0.8, 0.85];
+    const [roll, topF] = ROLL[surf] || [1.8, 0.85];
     const top = G.top * topF;
+    steer(s, I.steer, player.v < 1 ? 3.2 : 3 - 1 * Math.min(1, player.v / 11));
     let pedalling = false;
-    if (d) {
-      const want = Math.atan2(d[1], d[0]);
-      let diff = want - player.h; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI;
-      if (Math.abs(diff) > 2.3 && player.v > 1) {
-        player.v = Math.max(0, player.v - 9 * s);                 // holding the opposite way: brakes
-      } else {
-        // slow: turn tightly; fast: wider turns
-        const rate = player.v < 1 ? 7 : 3.4 - 1.6 * Math.min(1, player.v / 11);
-        player.h += Math.max(-rate * s, Math.min(rate * s, diff));
-        if (Math.abs(diff) < 1.3) {
-          pedalling = true;
-          if (player.v < top) player.v = Math.min(top, player.v + G.push * (1 - player.v / (top + 0.5)) * s);
-        }
-      }
+    if (I.brake) brakeOrBack(s, 12);
+    else if (I.go) {
+      if (player.v < 0) player.v = Math.min(0, player.v + 6 * s);
+      else { pedalling = true; if (player.v < top) player.v = Math.min(top, player.v + G.push * (1 - player.v / (top + 0.5)) * s); }
     }
-    // rolling resistance and air: always slow you a little; above the gear's top speed you can't pedal faster
-    player.v = Math.max(0, player.v - (roll + 0.02 * player.v * player.v) * s * (pedalling ? 0.3 : 1));
+    // rolling resistance and air slow you down when you stop pedalling; above the gear's top speed you can't pedal faster
+    if (player.v > 0) player.v = Math.max(0, player.v - (roll + 0.025 * player.v * player.v) * s * (pedalling ? 0.3 : 1));
+    else if (!I.brake) player.v = Math.min(0, player.v + 4 * s);
     if (player.v > top && pedalling) player.v = Math.max(top, player.v - 2 * s);
     const vx = Math.cos(player.h) * player.v, vy = Math.sin(player.h) * player.v;
     const x0 = player.x, y0 = player.y;
@@ -235,29 +247,26 @@ FRG.Game = (function () {
     gravel: [0.9, 0.92], dirt: [0.8, 0.95], grass: [1.2, 0.85], lawn: [1.2, 0.85], rock: [1.8, 0.7], mud: [2.4, 0.6], sand: [2.2, 0.6] };
   const GAS_PRICE = 1.65, TANK = 6, KM_PER_TILE = 0.05;
   function rideMoto(s) {
-    const d = inputDir(), G = MGEARS[player.gear] || MGEARS[0];
+    const I = vehicleInput(), G = MGEARS[player.gear] || MGEARS[0];
     const surf = FRG.World.groundAt(player) || "road";
     const [roll, topF] = MROLL[surf] || [1, 0.85];
     const gas = state.fuel > 0;
     const top = gas ? G.top * topF : 1.6;
+    steer(s, I.steer, player.v < 1 ? 3 : 2.8 - 1 * Math.min(1, player.v / 13));
     let throttle = 0;
-    if (d) {
-      const want = Math.atan2(d[1], d[0]);
-      let diff = want - player.h; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff < -Math.PI) diff += 2 * Math.PI;
-      if (Math.abs(diff) > 2.3 && player.v > 1) player.v = Math.max(0, player.v - 14 * s);       // brakes
+    if (I.brake) brakeOrBack(s, 15);
+    else if (I.go) {
+      if (player.v < 0) player.v = Math.min(0, player.v + 6 * s);
       else {
-        const rate = player.v < 1 ? 6 : 3.2 - 1.6 * Math.min(1, player.v / 13);
-        player.h += Math.max(-rate * s, Math.min(rate * s, diff));
-        if (Math.abs(diff) < 1.3) {
-          throttle = 1;
-          let push = gas ? G.push : 2.5;
-          if (gas && player.gear >= 2 && player.v < MGEARS[player.gear].top * 0.3) push *= 0.3;   // lugging
-          if (player.v < top) player.v = Math.min(top, player.v + push * (1 - player.v / (top + 0.5)) * s);
-        }
+        throttle = 1;
+        let push = gas ? G.push : 2.5;
+        if (gas && player.gear >= 2 && player.v < MGEARS[player.gear].top * 0.3) push *= 0.3;   // lugging
+        if (player.v < top) player.v = Math.min(top, player.v + push * (1 - player.v / (top + 0.5)) * s);
       }
     }
     // rolling resistance, air, and the engine holding you back when you let off the gas
-    player.v = Math.max(0, player.v - (roll + 0.012 * player.v * player.v + (throttle ? 0 : gas ? 0.8 : 0)) * s * (throttle ? 0.4 : 1));
+    if (player.v > 0) player.v = Math.max(0, player.v - (roll + 0.015 * player.v * player.v + (throttle ? 0 : gas ? 2 : 0.6)) * s * (throttle ? 0.4 : 1));
+    else if (!I.brake) player.v = Math.min(0, player.v + 4 * s);
     if (player.v > top && throttle) player.v = Math.max(top, player.v - 3 * s);
     const vx = Math.cos(player.h) * player.v, vy = Math.sin(player.h) * player.v;
     const x0 = player.x, y0 = player.y;
@@ -270,7 +279,7 @@ FRG.Game = (function () {
     bumpT -= s;
     player.spin = ((player.spin || 0) + dist / (2 * Math.PI * 10 / 45.25)) % 1;
     // engine speed follows the wheel through the gear; it idles when stopped
-    const load = player.v / G.top;
+    const load = Math.abs(player.v) / G.top;
     player.rpm = gas ? Math.max(1400, Math.min(9800, 1400 + 8000 * load + (throttle && player.v < 0.5 ? 1200 : 0))) : 0;
     player.throttle = throttle;
     // gas: a little to idle, more per tile under load and at high revs
@@ -304,28 +313,40 @@ FRG.Game = (function () {
     updateBikeHud(true);
   }
   let bikeKey = "";
+  // the readout changes every frame; the "get off" button stays put so it can be clicked
+  function hudBox(el) {
+    let info = el.querySelector(".hb-info");
+    const label = `Get off (${FRG.Settings.keyLabel(onMoto() ? "moto" : "ride")})`;
+    if (!info) {
+      el.innerHTML = `<div class="hb-info"></div><button class="btn btn-sm" data-off="1"></button>`;
+      info = el.querySelector(".hb-info");
+      el.querySelector("[data-off]").onclick = (e) => { e.currentTarget.blur(); if (state.riding) toggleRide(state.ride); };
+    }
+    const btn = el.querySelector("[data-off]"); if (btn.textContent !== label) btn.textContent = label;
+    return info;
+  }
   function updateBikeHud(force) {
     const el = $("hud-bike"); if (!el) return;
     document.body.classList.toggle("riding", !!state.riding);
     if (!state.riding) { if (bikeKey !== "off") { el.classList.add("hidden"); bikeKey = "off"; } return; }
     if (onMoto()) return motoHud(el, force);
-    const kmh = Math.round(player.v * 2.2);
+    const kmh = Math.round(Math.abs(player.v) * 2.2);
     const surf = FRG.World.groundAt(player) || "road";
     const feel = !player.cadence ? "coasting" : player.cadence > 2.2 ? "legs spinning fast" : player.cadence < 1.1 && player.v < GEARS[player.gear].top * 0.6 ? "pushing hard" : "pedalling";
     const k = [player.gear, kmh, feel, surf].join("|");
     if (k === bikeKey && !force) return; bikeKey = k;
     el.classList.remove("hidden");
-    el.innerHTML = `<div class="gears">${GEARS.map((g, i) => `<span class="${i === player.gear ? "on" : ""}">${i + 1}</span>`).join("")}</div>
-      <div><b>${kmh} km/h</b> &middot; ${GEARS[player.gear].name} gear<div class="item-meta">${feel}${ROLL[surf] && ROLL[surf][0] > 1 ? ` &middot; ${surf}: hard to roll on` : ""}</div></div>`;
+    hudBox(el).innerHTML = `<div class="gears">${GEARS.map((g, i) => `<span class="${i === player.gear ? "on" : ""}">${i + 1}</span>`).join("")}</div>
+      <div><b>${kmh} km/h</b> &middot; ${GEARS[player.gear].name} gear<div class="item-meta">${feel}${ROLL[surf] && ROLL[surf][0] > 2 ? ` &middot; ${surf}: hard to roll on` : ""}</div></div>`;
   }
   function motoHud(el, force) {
-    const G = MGEARS[player.gear], kmh = Math.round(player.v * 4), rpm = player.rpm || 0;
+    const G = MGEARS[player.gear], kmh = Math.round(Math.abs(player.v) * 4), rpm = player.rpm || 0;
     const feel = !state.fuel ? "out of gas: pushing" : player.throttle && player.gear >= 2 && player.v < G.top * 0.3 ? "lugging: shift down (Q)" : rpm > 9200 ? "engine screaming: shift up (R)" : !player.throttle ? (player.v > 0.5 ? "coasting" : "idling") : "pulling";
     const kmLeft = Math.round(state.fuel / 0.04);
     const k = [player.gear, kmh, Math.round(rpm / 500), feel, state.fuel.toFixed(1)].join("|");
     if (k === bikeKey && !force) return; bikeKey = k;
     el.classList.remove("hidden");
-    el.innerHTML = `<div class="gears">${MGEARS.map((g, i) => `<span class="${i === player.gear ? "on" : ""}">${i + 1}</span>`).join("")}</div>
+    hudBox(el).innerHTML = `<div class="gears">${MGEARS.map((g, i) => `<span class="${i === player.gear ? "on" : ""}">${i + 1}</span>`).join("")}</div>
       <div><b>${kmh} km/h</b> &middot; ${Math.round(rpm / 100) * 100} rpm<div class="rpm"><i style="width:${Math.min(100, rpm / 100)}%" class="${rpm > 9200 ? "hot" : ""}"></i></div><div class="item-meta">${feel}</div></div>
       <div class="fuel"><b>Gas ${state.fuel.toFixed(1)} L</b><div class="fuel-bar"><i style="width:${Math.min(100, state.fuel / TANK * 100)}%" class="${state.fuel < 1 ? "low" : ""}"></i></div><div class="item-meta">about ${kmLeft} km left</div></div>`;
   }

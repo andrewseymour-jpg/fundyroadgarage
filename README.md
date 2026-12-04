@@ -66,8 +66,9 @@ Open `index.html`, or host the folder on GitHub Pages.
 | Walk | W A S D or arrow keys (touch screens get a d-pad) |
 | Run | Hold Shift |
 | Go in / talk / use | E or Enter |
-| Get on or off the bike | B |
-| Get on or off the dirt bike | V (hold a direction for gas) |
+| Get on or off the bike | B (any time, or the Get off button) |
+| Get on or off the dirt bike | V (any time, or the Get off button) |
+| On a bike: go / brake (back up when stopped) / steer | Up / Down / Left and Right |
 | Gears, bike or dirt bike (down / up) | Q / R |
 | Logbook | L |
 | Menu | Esc |
