@@ -72,6 +72,11 @@ FRG.Maps.garage = (function () {
     // pegboard above the workbench, with tool outlines
     fill([[0.8, 0, 30], [3.4, 0, 30], [3.4, 0, 78], [0.8, 0, 78]], "#c8b48a");
     for (let k = 0; k < 7; k++) { const x = 1 + k * 0.33; fill([[x, 0, 50 + (k % 2) * 8], [x + 0.12, 0, 50 + (k % 2) * 8], [x + 0.12, 0, 70], [x, 0, 70]], ["#c8553d", "#3f6e8c", "#6b7480"][k % 3]); }
+    // the electrical panel, between the windows, with its conduit up to the ceiling
+    fill([[7.55, 0, 30], [8.25, 0, 30], [8.25, 0, 64], [7.55, 0, 64]], "#7d8791");
+    fill([[7.62, 0, 33], [8.18, 0, 33], [8.18, 0, 61], [7.62, 0, 61]], "#9aa4ad");
+    for (let k = 0; k < 5; k++) fill([[7.7, 0, 37 + k * 4.6], [8.1, 0, 37 + k * 4.6], [8.1, 0, 39.6 + k * 4.6], [7.7, 0, 39.6 + k * 4.6]], "#3d4852");
+    fill([[7.86, 0, 64], [7.94, 0, 64], [7.94, 0, 96], [7.86, 0, 96]], "#8f9aa5");
     // posters: the four strokes, and a safety sign
     fill([[0, 1.4, 44], [0, 3.8, 44], [0, 3.8, 82], [0, 1.4, 82]], "#1f4e79");
     c.save(); { const [px, py] = P(0, 2.6, 66); c.setTransform(1, -0.5, 0, 1, px, py); } c.fillStyle = "#e8f1f8"; c.font = "700 6px Archivo, Arial"; c.textAlign = "center";
@@ -139,6 +144,9 @@ FRG.Maps.garage = (function () {
       { id: "shelf", x: 1.4, y: 5.9, r: 1.1, label: "Parts shelf", verb: "look" },
       { id: "tarps", x: 6.8, y: 5.4, r: 1.4, label: () => (S().flags && S().flags.dirtFound ? "The dirt bike" : "Under the tarps"), verb: () => { const f = S().flags || {}; return f.dirtReady ? "ride it out" : f.dirtFound ? "work on it" : "look"; } },
       { id: "engineStand", x: 10.1, y: 2.75, r: 1.1, label: "Small-engine stand", verb: "work on the engine" },
+      { id: "panel", x: 8.3, y: 0.85, r: 0.8, label: "Electrical panel", verb: () => (FRG.Shop.billDue() ? "pay the power bill" : "check the power use") },
+      { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
+      { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" },
       { id: "bike", x: 9.9, y: 5.4, r: 0.8, label: "Your bicycle", verb: "take it outside", when: () => !!S().flags && S().flags.bikeBuilt && !S().riding }
     ],
     npcs: [

@@ -29,7 +29,7 @@ FRG.Game = (function () {
       dayCount: 1, season: "Autumn", timeMin: 7 * 60, weather: "Sunny",
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
-      inv: {}, flags: {}, jobs: null, evidence: {}, log: [],
+      inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [],
       savedAt: 0
     };
   }
@@ -111,9 +111,11 @@ FRG.Game = (function () {
     if (kind === "dirt" && state.fuel <= 0) toast("The tank is empty. Buy gas at Bayside Parts.", "bad");
   }
   // people standing in the current map (the mentor...)
-  let npcPeople = null;
+  let npcPeople = null, npcKey = "";
   function npcs() {
-    if (!npcPeople) npcPeople = (FRG.World.map().npcs || []).map((n) => ({ x: n.x, y: n.y, img: FRG.People.walker(n.look).frame(n.dir == null ? 1 : n.dir, -1), footY: FRG.People.FOOT_Y, when: n.when }));
+    const id = FRG.World.map().id, k = FRG.Cast.key(id);
+    if (k !== npcKey) { npcKey = k; npcPeople = null; }
+    if (!npcPeople) npcPeople = (FRG.World.map().npcs || []).concat(FRG.Cast.here(id)).map((n) => ({ x: n.x, y: n.y, img: FRG.People.walker(n.look).frame(n.dir == null ? 1 : n.dir, -1), footY: FRG.People.FOOT_Y, when: n.when }));
     return npcPeople.filter((n) => !n.when || n.when());
   }
 
@@ -358,6 +360,8 @@ FRG.Game = (function () {
     }
     if (J.board.length || J.done === 0) return J.done === 0 && map !== "garage" ? "Go into your garage and check the work orders on the desk." : "Take a job from the work orders on the garage desk.";
     if (J.done >= 1 && !f.bikeFrame) return "Buy the old bike frame at the salvage yard, or wait for new work tomorrow.";
+    if (J.done >= 2 && !f.recycled && FRG.Shop.wasteCount()) return "Take the garage's old oil, batteries and tires to the salvage yard to be recycled.";
+    if (FRG.Shop.billDue()) return "The shop's power bill came. Pay it from the panel in the garage.";
     return "New work orders come in each morning. Eat, rest, or explore.";
   }
   let objKey = "";
@@ -379,7 +383,7 @@ FRG.Game = (function () {
     if (k === hudKey) return; hudKey = k;
     const dayIn = (state.dayCount - 1) % DAYS_PER_SEASON + 1;
     $("hud-time").textContent = clock(state.timeMin);
-    $("hud-day").textContent = `${state.season}, day ${dayIn}`;
+    $("hud-day").textContent = `${FRG.Cast.DAYS[(state.dayCount - 1) % 7].slice(0, 3)} · ${state.season}, day ${dayIn}`;
     $("hud-weather").textContent = `${WEATHER_ICON[state.weather] || ""} ${state.weather}`;
     $("hud-cash").textContent = "$" + Math.floor(state.cash);
     $("hud-level").textContent = state.levelTitle;
@@ -471,6 +475,7 @@ FRG.Game = (function () {
     if (state.timeMin >= 26 * 60) newDay(true);
   }
   function newDay(passedOut) {
+    FRG.Shop.endDay();
     state.dayCount += 1;
     state.season = SEASONS[Math.floor((state.dayCount - 1) / DAYS_PER_SEASON) % 4];
     state.weather = rollWeather(state.dayCount, state.season);
@@ -482,6 +487,7 @@ FRG.Game = (function () {
       goMap("fundy", [h.door[0], h.door[1] + 0.3]);
       toast("You were up too late and woke up at home, still tired.", "");
     }
+    if (FRG.Shop.billDue()) setTimeout(() => { if (!modalOpen()) FRG.Shop.showBill(); }, 900);
     save(true);
   }
   function sleep() {

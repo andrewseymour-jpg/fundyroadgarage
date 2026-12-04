@@ -64,6 +64,13 @@ FRG.People = (function () {
     const ox = x + nx * r * (T.facing > -0.45 ? 0.55 : -0.2), oy = y + ny * r * (T.facing > -0.45 ? 0.55 : -0.2);
     c.arc(ox, oy - 1, r * (T.facing > -0.45 ? 0.9 : 1.2), 0, 7); c.fill();
     c.restore();
+    if (look.hat) {
+      // a cap or toque: a dome over the top of the head, with a brim toward the face
+      c.fillStyle = look.hat;
+      c.beginPath(); c.ellipse(x, y - r * 0.3, r + 1, r * 0.85, 0, Math.PI, 0); c.fill();
+      c.fillRect(x - r - 1, y - r * 0.32, 2 * r + 2, 1.6);
+      if (T.facing > -0.45) { c.beginPath(); c.ellipse(x + sx * r * 0.6, y - r * 0.25 + sy * r * 0.2, r * 0.75, 1.4, 0, 0, 7); c.fill(); }
+    }
     if (T.facing > -0.45) {
       // eyes, toward the face direction
       const ex = x + sx * r * 0.45, ey = y + 1.2 + sy * r * 0.2;
@@ -132,7 +139,7 @@ FRG.People = (function () {
   const wcache = {};
   function walker(look) {
     look = look || {};
-    const k = [look.skin, look.hair, look.shirt, look.pants].join("|");
+    const k = [look.skin, look.hair, look.shirt, look.pants, look.hat].join("|");
     if (wcache[k]) return wcache[k];
     const frames = {};
     const frame = (dir, phase, run) => {

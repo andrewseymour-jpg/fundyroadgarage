@@ -29,7 +29,7 @@ FRG.World = (function () {
     mud: ["#a5523a", "#9b4c35"], water: ["#3f7fa6", "#3b79a0"], sand: ["#d8c79a", "#d1c091"], woods: ["#4d7a43", "#47723e"],
     concrete: ["#a9adb2", "#a3a7ac"], tile: ["#d9d4c8", "#cfc9bc"], floor: ["#8f7a62", "#88735b"], lawn: ["#7cb066", "#76a860"],
     sidewalk: ["#c4c0b6", "#bdb9ae"], brick: ["#b0705a", "#a86a54"], wall: ["#2b323b", "#2b323b"],
-    pool: ["#5fb8d6", "#5ab3d1"], clay: ["#c98b5e", "#c28559"], dirt: ["#a3794f", "#9c734a"], rock: ["#9a958b", "#928d83"]
+    pool: ["#5fb8d6", "#5ab3d1"], clay: ["#c98b5e", "#c28559"], dirt: ["#a3794f", "#9c734a"], rock: ["#9a958b", "#928d83"], hay: ["#c9b56e", "#c2ae67"]
   };
   const BLOCKS = new Set(["water", "woods", "wall", "pool"]);
   const Q = 4;   // collision cells per tile
@@ -136,7 +136,7 @@ FRG.World = (function () {
     const consider = (x, y, r, item) => { const d = Math.hypot(p.x - x, p.y - y); if (d < r && d < bd) { bd = d; best = item; } };
     (M.buildings || []).forEach((b) => consider(b.door[0], b.door[1], 0.95, { kind: "door", ref: b, label: b.name, verb: b.verb || "go in" }));
     (M.spots || []).forEach((s) => { if (!s.when || s.when()) consider(s.x, s.y, s.r || 1.1, { kind: "spot", ref: s, label: val(s.label), verb: val(s.verb) || "use" }); });
-    (M.npcs || []).forEach((n) => { if (!n.when || n.when()) consider(n.x, n.y, 1.3, { kind: "npc", ref: n, label: n.name, verb: "talk" }); });
+    (M.npcs || []).concat(FRG.Cast ? FRG.Cast.here(M.id) : []).forEach((n) => { if (!n.when || n.when()) consider(n.x, n.y, 1.3, { kind: "npc", ref: n, label: n.name, verb: "talk" }); });
     (M.exits || []).forEach((e) => consider(e.x, e.y, e.r || 1, { kind: "exit", ref: e, label: e.label, verb: e.verb || "go" }));
     return best;
   }

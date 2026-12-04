@@ -15,3 +15,5 @@
 - Placeholder names (mentor Mr. Ainsley, the city Mercer Falls, customers) and the job content are drafts for the teacher to review.
 - Engine rebuilds are `FRG.Rebuild.open(engineId, ...)` in `js/rebuild.js` (parts, what must come off first, specs per engine in `ENGINES`). Progress is saved in `state.flags.rebuild`.
 - The dirt bike: `state.ride === "dirt"` with `state.fuel` (litres). Back-country breakdowns are in `js/trail.js` (`FAULTS`).
+- Townsfolk are `FRG.Cast` in `js/cast.js`: each has `where` (map, x, y, facing, from hour, to hour, weekdays), lines and three scenes. Check new spots aren't blocked at any hour. Friendship is saved in `state.friends`.
+- Running the shop is `FRG.Shop` in `js/shop.js`: power (watts x hours, a bill every 7 days) in `state.power`, waste in `state.waste`. A job's `waste` field (template or variant) adds to the waste corner.

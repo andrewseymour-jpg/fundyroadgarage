@@ -27,7 +27,7 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The garage inside matches the outside:** you come in by the office door beside the bays, and the bay doors, the office door and the exit are where they are on the building
 - **The town:** a real layout (Main Street, School Road, Shore Road), a school with its lot, buses and a playing field, a park with a pond, playground and gazebo, a library, a ball field, the arena, an outdoor pool, a church and a lighthouse. People walk the sidewalks, kids play on the field, cars drive and stop for you, a boat crosses the bay, gulls circle, and chimneys smoke in the cold months.
 
-**Phase 3 (this version, engine rebuild):**
+**Phase 3 (engine rebuild):**
 
 - **The class engine rebuild** (Apprentice Level 1, the small-engine stand in the garage): a single-cylinder, carbureted four-stroke like the one in class. Drain the gas and oil, then take it apart from the outside in on an exploded-view blueprint. Every part gets a one-line label and shows which of the four strokes it works in. Parts go back on in the reverse order.
 - **Measuring:** the piston ring end gap with feeler blades (in spec or worn out), the valve clearance and the coil air gap (set with the adjuster, check with the blade)
@@ -36,9 +36,17 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The dirt bike** under the second tarp in bay 2: rebuild its engine (the rings are worn, so buy new ones), then the chassis (chain slack, chain oil, tires, spark plug gap), buy gas and start it. V gets on and off. It has a throttle, four gears, a rev counter and a gas tank; gas costs $1.65/L at Bayside Parts, which also sells a spare 2 L can.
 - **The back country:** past the gate at the top of the trunk road, old logging roads with mud holes lead to a fire lookout, an old mine and Lighthouse Cove. From the second trip on, the bike can break down out there (empty float bowl, fouled plug, chain off): test first, then fix it.
 
-Still to come: the shore trail and farm country for the bike, more jobs, the electric car, a racing sponsorship and the teacher dashboard (see the design document).
+**Phase 4 (this version, town and cast):**
 
-**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls) and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
+- **The people of Fundy Road:** nine townsfolk with daily routines (where they are depends on the hour and the weekday, shown on the HUD): Rosie at the diner, Dot at the parts store, Wade at the salvage yard, Gail the dairy farmer, Remy the lobster fisher, Jordan with a first car, Barb the bus driver, Stu the retired racer and Chief Tobin. Talk once a day and do jobs for them to get to know them. Each has a three-scene friendship story; some scenes ask a question (careers, two-strokes, gears, saving fuel), and some give a perk: 10% off parts, a free morning coffee, more for recycling, apples at the farm. The logbook lists the people you know.
+- **The diner:** Rosie's gossip (hints about the town and its story) and a daily special
+- **Recycling:** jobs and rebuilds leave used oil, old gas, batteries, tires and scrap in the garage's waste corner, on top of the junk your great-uncle left. At the salvage yard, sort each into the right bin (some pay a little).
+- **The shop's power bill:** the lights, the air compressor, the heater and the coffee maker use power every open day (watts x hours = kWh). A bill comes every 7 days. The panel on the garage wall shows what uses the most, and sells LED lights and weatherstrip. Find the compressor's air leak with soapy water, and drain its tank each morning.
+- **The shore trail and Coldwell Dairy:** Shore Road now runs west to a new map with a trail along the bay, a barn and silo, a pasture of cows, an orchard and a hay field
+
+Still to come: more jobs and the tech library, the pickup and the tapes, the electric car, the storm, a racing sponsorship and the teacher dashboard (see the design document).
+
+**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), the townsfolk's names, lines and friendship scenes, and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
 
 ## Playing
 
@@ -74,13 +82,15 @@ Until then the game saves on the computer it's played on.
 | `js/world.js` | Loads one map at a time and draws it (cached ground and sprites, depth sorting, night, rain); collisions and "what's nearby" |
 | `js/life.js` | The town's life: people walking, cars, a boat, gulls, chimney smoke |
 | `js/people.js` | Characters and the bike as jointed 3D figures, drawn once per pose and cached |
-| `js/map-fundy.js`, `js/map-garage.js`, `js/map-city.js`, `js/map-back.js` | The maps: Fundy Road, inside the garage, Mercer Falls and the back country |
+| `js/map-fundy.js`, `js/map-garage.js`, `js/map-city.js`, `js/map-back.js`, `js/map-farm.js` | The maps: Fundy Road, inside the garage, Mercer Falls, the back country, and the shore trail and farm |
 | `js/art.js`, `js/art-more.js` | Every building, tree, vehicle and prop, drawn in code |
 | `js/jobs-data.js` | The job content: customers, parts, the three jobs and their versions |
 | `js/jobs.js` | Work orders, the seven job steps and the minigames (spark plug gap, multimeter, reading test pictures) |
 | `js/workshop.js` | Hands-on repairs (tool, then part) and the explainers you can play with |
 | `js/rebuild.js` | The engine rebuild: exploded view, measuring, timing marks, first start |
 | `js/trail.js` | Back-country breakdowns and the places to find |
+| `js/cast.js` | The townsfolk: routines, everyday lines, friendship scenes and perks |
+| `js/shop.js` | Running the garage: the power bill, the compressor chores, waste and recycling |
 | `js/blueprint.js` | Blueprint teaching drawings |
 | `js/grades.js` | Outcomes and recent-weighted percents |
 | `js/places.js` | Shops, food, home, the bus, the college, the bike rebuild, the mentor and the logbook |

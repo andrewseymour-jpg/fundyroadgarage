@@ -13,7 +13,7 @@ FRG.Maps = FRG.Maps || {};
  *   - a ball field and the woods; houses along the lane (y 9-10)
  *   - Main Street (y 20-21): diner, parts store, town hall, fire hall, church; the park and library west of the trunk road
  *   - School Road (y 28-29): the school with its parking lot, the arena, the school field and the outdoor pool
- *   - Shore Road (y 35-36), the beach, the wharf and the lighthouse
+ *   - Shore Road (y 35-36), the beach, the wharf and the lighthouse; west, it runs out to the shore trail and the farm
  * The old trunk road (x 12-13) runs the length of town past the garage, up to the closed logging road.
  *
  *   ground(x, y)  -> "grass" | "road" | "gravel" | "sidewalk" | "lawn" | "concrete" | "clay" | "pool" | "plank" | "mud" | "water" | "sand"
@@ -29,7 +29,7 @@ FRG.Maps.fundy = (function () {
     if ((y === 9 || y === 10) && x >= 14 && x <= 40) return true;        // the lane
     if ((y === 28 || y === 29) && x >= 14 && x <= 36) return true;       // School Road (it ends at the salvage yard gate)
     if ((x === 30 || x === 31) && y >= 21 && y <= 36) return true;       // Wharf Road
-    if ((y === 35 || y === 36) && x >= 4 && x <= 44) return true;        // Shore Road
+    if ((y === 35 || y === 36) && x >= 0 && x <= 44) return true;        // Shore Road (west, it runs on to the farms)
     return false;
   }
   const inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
@@ -106,6 +106,7 @@ FRG.Maps.fundy = (function () {
     // the bus shelter on Main Street, and the end of the trunk road where the old logging road starts
     put("busStop", BUS_STOP[0], BUS_STOP[1]);
     put("gateX", 12, 0, 2, 1);
+    put("trailSign", 1, 34);                     // the shore trail, out to the farms
     // the garage lot: pumps by the road, a parked pickup, tires and crates
     put("pump", 10, 27); put("pump", 10, 29);
     put("truckYellow", 7, 28, 2, 1); put("tires", 4, 27); put("crates", 4, 29); put("tires", 9, 22);
@@ -174,7 +175,7 @@ FRG.Maps.fundy = (function () {
     // centre lines, broken at the crossings
     for (let y = 0; y <= 36; y += 2) if (!near(y, 19, 22) && !near(y, 27, 30) && y < 34) dash(c, 13, y + 0.2, 13, y + 0.8, Y);
     for (let x = 0; x < N; x += 2) if (!near(x, 11, 14) && !near(x, 29, 32)) dash(c, x + 0.2, 21, x + 0.8, 21, Y);
-    for (let x = 5; x < 44; x += 2) if (!near(x, 11, 14) && !near(x, 29, 32)) dash(c, x + 0.2, 36, x + 0.8, 36);
+    for (let x = 1; x < 44; x += 2) if (!near(x, 11, 14) && !near(x, 29, 32)) dash(c, x + 0.2, 36, x + 0.8, 36);
     for (let x = 15; x < 36; x += 2) if (!near(x, 29, 32)) dash(c, x + 0.2, 29, x + 0.8, 29);
     for (let y = 22; y < 35; y += 2) if (!near(y, 27, 30)) dash(c, 31, y + 0.2, 31, y + 0.8, Y);
     // crosswalks at the corner of Main Street and the trunk road, and in front of the school
@@ -251,7 +252,7 @@ FRG.Maps.fundy = (function () {
       { id: "ballField", x: 8.5, y: 9.2, r: 1.4, label: "Ball field", verb: "look" }
     ],
     npcs: [],
-    exits: [],
+    exits: [{ x: 0.6, y: 35.5, r: 1.2, to: "farm", at: [34.3, 22.5], label: "Shore trail", verb: "go out to the farms" }],
     spawn: [12.5, 26.5],
     waterDist: (p) => Math.max(0, 41 - p.y)
   };
