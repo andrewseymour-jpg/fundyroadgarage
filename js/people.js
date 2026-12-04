@@ -19,8 +19,12 @@ window.FRG = window.FRG || {};
 FRG.People = (function () {
   const PX = 45.25;                 // px of horizontal distance per tile, seen side-on
   const WALK_PHASES = 8, BIKE_PHASES = 8;
-  const STRIDE = 1.06, RUN_STRIDE = 1.32;
-  const WHEEL = (2 * Math.PI * 9) / PX;
+  // people (and bikes) are drawn at K of their size in the world, to match the buildings; strides shrink with them
+  // so the feet don't slide. Cars are drawn full size (they already match).
+  const K = 0.74;
+  const STRIDE = 1.06 * K, RUN_STRIDE = 1.32 * K;
+  const WHEEL = ((2 * Math.PI * 9) / PX) * K;
+  const small = (cv) => { cv.actorK = K; return cv; };
 
   const shade = (hex, f) => FRG.Iso.shade(hex, f);
   const dirOf = (dx, dy, n) => { const a = Math.atan2(dy, dx); return ((Math.round(a / (2 * Math.PI / n)) % n) + n) % n; };
@@ -134,7 +138,7 @@ FRG.People = (function () {
     const nk = T.P(lean, 0, shZ + 1); c.fillStyle = shade(skin, 0.9); c.fillRect(nk[0] - 2, nk[1] - 3, 4, 4);
     head(c, T, T.P(lean + 0.6, 0, headZ + 4), look, 6.4);
     arms.filter((A) => !far(A.side)).forEach(drawArm);
-    return cv;
+    return small(cv);
   }
 
   const wcache = {};
@@ -214,7 +218,7 @@ FRG.People = (function () {
     const nk = P(shoulder.u + 1, 0, shoulder.z + 2); c.fillStyle = shade(skin, 0.9); c.fillRect(nk[0] - 2, nk[1] - 3, 4, 4);
     head(c, T, pt(headC, 0), look, 6.4);
     sideStuff(ns); arm(ns);
-    return cv;
+    return small(cv);
   }
 
   const ccache = {};
@@ -294,7 +298,7 @@ FRG.People = (function () {
     c.fillStyle = RED; c.beginPath(); c.arc(hc[0], hc[1], 7.4, Math.PI * 1.05, Math.PI * 1.95); c.fill();
     if (T.facing > -0.4) { const [sx, sy] = T.sdir; c.fillStyle = "#2a2f36"; c.beginPath(); c.ellipse(hc[0] + sx * 3.4, hc[1] + 1 + sy * 1.5, 4, 2.4, Math.atan2(sy, sx) * 0.3, 0, 7); c.fill(); }
     leg(ns); arm(ns);
-    return cv;
+    return small(cv);
   }
   const mcache = {};
   function moto(look) {
@@ -370,5 +374,5 @@ FRG.People = (function () {
     return (kcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir, opt)) });
   }
 
-  return { walker, cyclist, moto, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+  return { K, walker, cyclist, moto, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
 })();

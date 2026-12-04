@@ -27,7 +27,7 @@ FRG.Cast = (function () {
     rosie: {
       name: "Rosie LeBlanc", role: "Owns the Tidewater Diner",
       look: { skin: "#f2c9a5", hair: "#7a2e1e", shirt: "#c94f4f", pants: "#3a3a3a" },
-      where: [["fundy", 16.4, 18.5, 1, 6, 7], ["fundy", 16.4, 18.5, 1, 14, 15]],
+      where: [["fundy", 16.4, 18.5, 1, 6, 7], ["fundy", 16.4, 18.5, 1, 14, 15], ["in_diner", 10.1, 1.7, 1, 7, 14], ["in_diner", 10.1, 1.7, 1, 15, 20]],
       inside: "the diner",
       lines: [
         "Coffee's on. It's always on.",
@@ -47,7 +47,7 @@ FRG.Cast = (function () {
     dot: {
       name: "Dot Fraser", role: "Runs Bayside Parts & Supply",
       look: { skin: "#e8b48a", hair: "#d9d4c8", shirt: "#2f6b5a", pants: "#3a3a3a" },
-      where: [["fundy", 22.6, 18.5, 1, 8, 9], ["fundy", 22.6, 18.5, 1, 17, 18]],
+      where: [["fundy", 22.6, 18.5, 1, 8, 9], ["fundy", 22.6, 18.5, 1, 17, 18], ["in_parts", 9.7, 3.4, 1, 9, 17]],
       inside: "the parts store",
       lines: [
         "Need a part? I've probably got it. If not, I can get it by Thursday.",
@@ -274,7 +274,8 @@ FRG.Cast = (function () {
   function whereNow(id) {
     const P = PEOPLE[id], h = (st().timeMin / 60) % 24, wd = weekday();
     const w = P.where.find(([, , , , from, to, days]) => h >= from && h < to && (!days || days.includes(wd)));
-    if (w) return w[0] === "farm" ? "at the farm" : "out in town";
+    if (w && FRG.Maps[w[0]] && FRG.Maps[w[0]].inside) return `in ${P.inside || FRG.Maps[w[0]].name}`;
+    if (w) return w[0] === "farm" ? "at the farm" : w[0] === "speedway" ? "at the speedway" : "out in town";
     return P.inside ? `in ${P.inside}` : "not around right now";
   }
 

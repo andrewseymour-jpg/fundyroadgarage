@@ -200,8 +200,8 @@ FRG.World = (function () {
       let it;
       if (p.s) it = { person: p, img: p.s.cv, X: Math.round(sx - p.s.ax), Y: Math.round(sy - p.s.ay), x: p.x, y: p.y, x1: p.x + p.s.w, y1: p.y + p.s.d, key: p.x + p.s.w / 2 + p.y + p.s.d / 2 };
       else {
-        const img = p.img || p.frames[p.face][p.step], r = p.r || 0.2;
-        it = { person: p, img, X: Math.round(sx - img.width / 2), Y: Math.round(sy - img.height + (p.footY || 4) - (p.lift || 0)), x: p.x - r, y: p.y - r, x1: p.x + r, y1: p.y + r, key: p.x + p.y };
+        const img = p.img || p.frames[p.face][p.step], r = p.r || 0.2, k = img.actorK || 1;   // people are drawn smaller (FRG.People.K)
+        it = { person: p, img, k, X: Math.round(sx - img.width * k / 2), Y: Math.round(sy - (img.height - (p.footY || 4)) * k - (p.lift || 0)), x: p.x - r, y: p.y - r, x1: p.x + r, y1: p.y + r, key: p.x + p.y };
       }
       if (it.X > x1 || it.Y > y1 || it.X + it.img.width < x0 || it.Y + it.img.height < y0) continue;
       (p.top ? over : list).push(it);
@@ -210,14 +210,16 @@ FRG.World = (function () {
     for (const it of list.concat(over)) {
       const p = it.person;
       if (p && p.alpha != null) ctx.globalAlpha = p.alpha;
-      if (p && p.flip) { ctx.save(); ctx.translate(it.X + it.img.width, it.Y); ctx.scale(-1, 1); ctx.drawImage(it.img, 0, 0); ctx.restore(); }
+      const k = it.k || 1;
+      if (p && p.flip) { ctx.save(); ctx.translate(it.X + it.img.width * k, it.Y); ctx.scale(-1, 1); ctx.drawImage(it.img, 0, 0, it.img.width * k, it.img.height * k); ctx.restore(); }
+      else if (k !== 1) ctx.drawImage(it.img, it.X, it.Y, it.img.width * k, it.img.height * k);
       else ctx.drawImage(it.img || it.s.cv, it.X, it.Y);
       if (p && p.alpha != null) ctx.globalAlpha = 1;
     }
 
     // the player, faintly, on top of everything: you can still see yourself behind a building
     const me = list.find((it) => it.person && it.person.ghost);
-    if (me) { ctx.globalAlpha = 0.32; ctx.drawImage(me.img, me.X, me.Y); ctx.globalAlpha = 1; }
+    if (me) { ctx.globalAlpha = 0.32; ctx.drawImage(me.img, me.X, me.Y, me.img.width * (me.k || 1), me.img.height * (me.k || 1)); ctx.globalAlpha = 1; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // the power is out (the storm): dark, with a little light around you
     if (view.dark) {

@@ -124,11 +124,13 @@ FRG.Tester = (function () {
     afterJump();
     G().goMap(id, at);
   }
+  // rooms (FRG.Interiors) are listed as "Inside: name", with the building id when several share a name
+  const mapName = (k) => { const M = FRG.Maps[k]; if (!M.inside) return M.name; const twin = Object.values(FRG.Maps).filter((o) => o.inside && o.name === M.name).length > 1; return `Inside: ${M.name}${twin ? ` (${M.building})` : ""}`; };
   function tabGo(b) {
     const ids = Object.keys(FRG.Maps);
     mapSel = mapSel || st().map;
     const list = places(mapSel);
-    b.innerHTML = `<label class="t-lab">Map <select id="t-map">${ids.map((k) => `<option value="${k}" ${k === mapSel ? "selected" : ""}>${esc(FRG.Maps[k].name)}</option>`).join("")}</select></label>
+    b.innerHTML = `<label class="t-lab">Map <select id="t-map">${ids.map((k) => `<option value="${k}" ${k === mapSel ? "selected" : ""}>${esc(mapName(k))}</option>`).join("")}</select></label>
       <button class="t-b" id="t-spawn">Go to the start of this map</button>
       <div class="t-list">${list.map((p, i) => `<div class="t-row"><span class="t-kind">${p.kind}</span> <span class="t-name">${esc(p.name)}</span><span class="t-acts"><button class="t-b" data-go="${i}">Go</button><button class="t-b" data-open="${i}">Open</button></span></div>`).join("")}</div>
       <p class="t-dim">Going to a person also sets the time (and day) they're there.</p>`;

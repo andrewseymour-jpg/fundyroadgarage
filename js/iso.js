@@ -44,13 +44,18 @@ FRG.Iso = (function () {
 
   /** a sprite: footprint w x d tiles, h px tall. Returns { cv, ax, ay, w, d } where (ax, ay) is the
    *  canvas pixel of the footprint's back corner, tile (0, 0, 0). */
+  // zScale: buildings are drawn taller than their numbers say (see FRG.Art.TALL), so a storey is taller than a person
+  let zScale = 1;
+  function setZScale(k) { zScale = k || 1; }
   function sprite(w, d, h, draw, opts) {
+    const zs = (opts && opts.zs) || zScale;
+    h = h * zs;
     const pad = 10, W = (w + d) * TW + pad * 2, H = (w + d) * TH + h + pad * 2;
     const cv = document.createElement("canvas");
     cv.width = Math.ceil(W); cv.height = Math.ceil(H);
     const c = cv.getContext("2d");
     const ax = d * TW + pad, ay = h + pad;
-    const P = (x, y, z) => [ax + (x - y) * TW, ay + (x + y) * TH - (z || 0)];
+    const P = (x, y, z) => [ax + (x - y) * TW, ay + (x + y) * TH - (z || 0) * zs];
     if (!(opts && opts.noShadow)) {
       c.globalAlpha = 0.2;
       poly(c, [P(0, 0, 0), P(w, 0, 0), P(w + 0.45, d + 0.25, 0), P(0.3, d + 0.35, 0)], "#000");
@@ -96,5 +101,5 @@ FRG.Iso = (function () {
     c.restore();
   }
 
-  return { TW, TH, N, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText };
+  return { TW, TH, N, setZScale, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText };
 })();

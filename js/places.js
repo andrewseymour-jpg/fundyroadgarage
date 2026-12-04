@@ -434,8 +434,7 @@ FRG.Places = (function () {
       case "terminal": return bus("city");
       case "firehall": case "townhall": if (FRG.Storm && FRG.Storm.place(b.id)) return; break;
     }
-    if (b.info) return msg(b.name, `<p>${esc(b.desc)}</p>`);
-    msg(b.name, `<p>${esc(b.desc || "Nobody answers the door.")}</p><p class="item-meta">You can go inside in a later update.</p>`);
+    msg(b.name, `<p>${esc(b.desc || "Nobody answers the door.")}</p>`);
   }
   function spot(s) {
     const f = flags();
@@ -473,7 +472,15 @@ FRG.Places = (function () {
     f.appleDay = s.dayCount; s.energy = Math.min(100, s.energy + 8); G().addMinutes(10);
     msg("Orchard", "<p>You pick a couple of apples. Crunchy and sour. (+600 kJ)</p>");
   }
-  function npc(n) { if (n.id === "mentor") return mentor(); if (n.cast) return FRG.Cast.talk(n.id); msg(n.name, "<p>\"Hi there.\"</p>"); }
+  // people in a room (FRG.Interiors) have a few lines each: a different one each time you talk
+  const said = {};
+  function npc(n) {
+    if (n.id === "mentor") return mentor();
+    if (n.cast) return FRG.Cast.talk(n.id);
+    if (n.use) return n.use();
+    const L = n.lines || ["Hi there."], i = (said[n.id] = ((said[n.id] == null ? st().dayCount || 0 : said[n.id] + 1)) % L.length);
+    msg(n.name, `<p class="wo-quote big">"${esc(L[i])}"</p>`);
+  }
 
-  return { door, spot, npc, logbook, BUS };
+  return { door, spot, npc, logbook, BUS, info: msg };
 })();
