@@ -330,6 +330,8 @@ FRG.Jobs = (function () {
     let paid = 0;
     if (s.owed > 0) { paid = Math.min(s.owed, s.cash); s.cash -= paid; s.owed -= paid; }
     J.done += 1; J.active = null;
+    if (FRG.Cast) FRG.Cast.jobDone(a.customer);
+    if (FRG.Shop) FRG.Shop.jobDone(o);
     s.levelJobs = (s.levelJobs || 0) + 1;
     s.log = s.log || [];
     s.log.push({ d: s.dayCount, wo: o.id, job: o.title, who: o.cust.name, note: a.writeup || "", guessed: !!a.guessed, hints: Object.keys(o.hints).length });

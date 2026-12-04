@@ -7,6 +7,8 @@ window.FRG = window.FRG || {};
  * A template has variants (the actual cause); the variant decides test results, the right diagnosis, the part,
  * the repair minigame, the write-up answer and the customer question. Each step is tagged with an outcome.
  *
+ * waste (on a template or a variant): what the job leaves for recycling, see FRG.Shop.
+ *
  * Draft content: the teacher checks each template for accuracy before it goes to students.
  */
 FRG.JobData = (function () {
@@ -77,13 +79,13 @@ FRG.JobData = (function () {
         ]
       },
       variants: [
-        { id: "A", cause: "plug", part: "sparkPlug",
+        { id: "A", cause: "plug", part: "sparkPlug", waste: { scrap: 1 },
           repair: { type: "hands", scene: "plug", tip: "Pull the boot, not the wire. Gap the new plug to 0.76 mm (0.030 inch). Start it by hand so it can't cross-thread." },
           writeup: { part: "spark plug", cond: "fouled", action: "replaced it" },
           question: { outcome: "4.5", explore: "spark", q: "Why does the mower need a spark?",
             options: ["The spark lights the fuel and air, and the burning gas pushes the piston down.", "The spark charges up the mower's battery.", "The spark keeps the oil warm so it flows."], answer: 0,
             why: "Burning fuel turns chemical energy into heat. The hot gas expands and pushes the piston: heat becomes motion." } },
-        { id: "B", cause: "fuel", part: null,
+        { id: "B", cause: "fuel", part: null, waste: { gas: 1 },
           repair: { type: "hands", scene: "fuel", tip: "Old fuel has to come out of the tank and the carburetor bowl, or the engine still gets the bad gas." },
           writeup: { part: "fuel", cond: "stale", action: "drained and refilled it" },
           question: { outcome: "4.4", explore: "spark", q: "Where does the mower's energy come from?",
@@ -94,7 +96,7 @@ FRG.JobData = (function () {
 
     /* ------------------------------------------------------------ brakes: worn pads */
     {
-      id: "brakePads", title: "Grinding brakes", machine: "car", pay: 80, level: 0,
+      id: "brakePads", title: "Grinding brakes", machine: "car", pay: 80, level: 0, waste: { scrap: 1 },
       customers: ["pyke", "melanson", "tobin"], sprites: ["carRed", "carTeal", "carWhite"],
       picture: "brake",
       complaint: () => "When I stop it squeals. Now it makes a grinding sound too. It's kind of scary.",

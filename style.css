@@ -199,3 +199,22 @@ body.riding .dpad .gear-btn { display: block; }
 .restore-list { list-style: none; padding: 0; margin: 8px 0; }
 .restore-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #e3e7ec; }
 .restore-list li.done b { text-decoration: line-through; color: #6b7480; }
+
+/* Phase 4: people, the power bill, recycling */
+.cast-who { margin: 0 0 6px; color: #5a6470; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pips { display: inline-flex; gap: 3px; vertical-align: middle; }
+.pips i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--amber-d); background: transparent; display: inline-block; }
+.pips i.on { background: var(--amber); }
+.perk { background: #e5f4e4; border-radius: 8px; padding: 8px 10px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; background: var(--amber); color: var(--ink); border-radius: 10px; padding: 1px 8px; margin-left: 4px; }
+.bill { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0 8px; }
+.bill th { text-align: left; color: #5a6470; font-weight: 600; border-bottom: 2px solid var(--line); padding: 4px 6px; }
+.bill td { padding: 4px 6px; border-bottom: 1px solid #e4ded1; }
+.bill tr.total td { font-weight: 800; border-top: 2px solid var(--line); }
+.bins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.bin { font: inherit; font-weight: 700; font-size: 14px; padding: 14px 8px; border: 2px dashed var(--steel-2); border-radius: 10px; background: #eef1f4; cursor: pointer; }
+.bin:disabled { opacity: .5; cursor: default; }
+.bin:not(:disabled):hover { background: #fbecd2; border-color: var(--amber-d); }
+.people { display: flex; flex-direction: column; gap: 6px; }
+.person { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid #e4ded1; }
+@media (max-width: 560px) { .bins { grid-template-columns: repeat(2, 1fr); } }

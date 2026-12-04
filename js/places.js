@@ -28,16 +28,38 @@ FRG.Places = (function () {
     cafe: { title: "Corner Cafe", items: [["Tea and a cookie", 3, 900], ["Ham sandwich", 7, 2100], ["Soup and sandwich", 10, 3000]] }
   };
   // 1 point of energy is about 75 kJ for this game's purposes
+  const GOSSIP = [
+    "Wade at the salvage yard pays for old batteries. Your great-uncle left a few, I bet.",
+    "Stu's been telling everyone about the Fundy 100 again.",
+    "Gail says her tractor's been smoking. Black smoke, like tar.",
+    "Chief Tobin's at council every Tuesday about the fleet contract.",
+    "Jordan's car made a noise like a goose this morning.",
+    "Remy says lobster prices are up. Good year for the wharf.",
+    "The quick-lube at the highway put up a big new sign. Nobody likes it.",
+    "Barb says the bus heater's acting up. Cold mornings.",
+    "Your garage used to sell gas, you know. Forty cents a litre, back then."
+  ];
   function food(id) {
-    const M = MENUS[id], s = st();
-    const rows = M.items.map(([n, p, kj], i) => `<div class="shop-row"><div><b>${esc(n)}</b><div class="item-meta">${kj.toLocaleString()} kJ of food energy</div></div><button class="btn btn-sm" data-f="${i}" ${s.cash < p ? "disabled" : ""}>$${p}</button></div>`).join("");
+    const M = MENUS[id], s = st(), f = flags();
+    const diner = id === "diner", special = diner ? s.dayCount % M.items.length : -1;
+    const price = (i) => (i === special ? M.items[i][1] - 2 : M.items[i][1]);
+    const coffee = diner && FRG.Cast.perk("rosie") && f.coffeeDay !== s.dayCount;
+    const rows = M.items.map(([n, p, kj], i) => `<div class="shop-row ${i === special ? "need" : ""}"><div><b>${esc(n)}</b>${i === special ? ` <span class="tag">Today's special</span>` : ""}<div class="item-meta">${kj.toLocaleString()} kJ of food energy</div></div><button class="btn btn-sm" data-f="${i}" ${s.cash < price(i) ? "disabled" : ""}>$${price(i)}</button></div>`).join("");
     G().openModal(M.title, `
+      ${diner ? `<p class="wo-quote">Rosie: "${esc(GOSSIP[(s.dayCount * 5) % GOSSIP.length])}"</p>` : ""}
       <p>Your energy: <b>${Math.round(s.energy)}%</b>. Food is your fuel: walking, riding and working all use it.</p>
+      ${coffee ? `<div class="shop-row need"><div><b>Coffee, on Rosie</b><div class="item-meta">1,000 kJ. Free, once a day.</div></div><button class="btn btn-sm" id="p-coffee">Free</button></div>` : ""}
       ${rows}
       <p class="item-meta">kJ = kilojoules, a measure of energy. A busy day uses about 10,000 kJ.</p>
-      <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
+      <div class="dialog-actions">${diner ? `<button class="btn" id="p-talk">Talk to Rosie</button>` : ""}<button class="btn" id="p-ok">Done</button></div>`);
+    if ($("p-talk")) $("p-talk").onclick = () => FRG.Cast.talk("rosie", () => food(id));
+    if ($("p-coffee")) $("p-coffee").onclick = () => {
+      if (s.energy >= 99) { G().toast("You're too full for anything more."); return; }
+      f.coffeeDay = s.dayCount; s.energy = Math.min(100, s.energy + 1000 / 75); G().addMinutes(10);
+      G().toast("Coffee: +1,000 kJ. Thanks, Rosie.", "good"); food(id);
+    };
     document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => {
-      const [n, p, kj] = M.items[Number(b.dataset.f)];
+      const [n, , kj] = M.items[Number(b.dataset.f)], p = price(Number(b.dataset.f));
       if (s.cash < p) return;
       if (s.energy >= 99) { G().toast("You're too full to eat any more."); return; }
       s.cash -= p; s.energy = Math.min(100, s.energy + kj / 75);
@@ -63,17 +85,19 @@ FRG.Places = (function () {
     const s = st(), inv = s.inv || (s.inv = {});
     const need = FRG.Jobs.current();
     const needPart = need && need.v.part;
-    const rows = Object.entries(D.PARTS).map(([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? " &middot; needed for the job in bay 1" : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${p.cost}</button></div>`).join("");
+    const off = FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
+    const rows = Object.entries(D.PARTS).map(([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? " &middot; needed for the job in bay 1" : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`).join("");
     const f = flags(), gasNeed = Math.max(0, G().TANK - (s.fuel || 0)), gasCost = Math.ceil(gasNeed * G().GAS_PRICE * 100) / 100;
     const gas = f.dirtFound ? `<h3 class="set-h">Gas (cash only)</h3>
       <div class="shop-row"><div><b>Fill the dirt bike's tank</b><div class="item-meta">${(s.fuel || 0).toFixed(1)} of ${G().TANK} L now &middot; $${G().GAS_PRICE.toFixed(2)} a litre</div></div><button class="btn btn-sm" id="p-gas" ${gasNeed < 0.1 || s.cash < gasCost ? "disabled" : ""}>$${gasCost.toFixed(2)}</button></div>
       <div class="shop-row"><div><b>Spare gas can, 2 L</b><div class="item-meta">Carried with you. Used if you run dry. You have ${inv.gasCan || 0}.</div></div><button class="btn btn-sm" id="p-can" ${s.cash < 4 || (inv.gasCan || 0) >= 2 ? "disabled" : ""}>$4.00</button></div>` : "";
     G().openModal("Bayside Parts & Supply", `
-      <p>"Parts go on the garage's account. You pay me when your customer pays you."</p>
+      <p>Dot: "Parts go on the garage's account. You pay me when your customer pays you."${off < 1 ? ` <span class="tag">10% off for you</span>` : ""}</p>
       ${rows}
       ${gas}
-      <p class="item-meta">Garage account owed: <b>$${s.owed || 0}</b></p>
-      <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
+      <p class="item-meta">Garage account owed: <b>$${Math.round((s.owed || 0) * 100) / 100}</b></p>
+      <div class="dialog-actions"><button class="btn" id="p-talk">Talk to Dot</button><button class="btn" id="p-ok">Done</button></div>`);
+    $("p-talk").onclick = () => FRG.Cast.talk("dot", parts);
     if ($("p-gas")) $("p-gas").onclick = () => {
       if (s.cash < gasCost) return;
       s.cash = Math.round((s.cash - gasCost) * 100) / 100; s.fuel = G().TANK;
@@ -88,7 +112,7 @@ FRG.Places = (function () {
     };
     document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
       const id = b.dataset.p;
-      inv[id] = (inv[id] || 0) + 1; s.owed = (s.owed || 0) + D.PARTS[id].cost;
+      inv[id] = (inv[id] || 0) + 1; s.owed = Math.round(((s.owed || 0) + cost(id)) * 100) / 100;
       if (FRG.Audio) FRG.Audio.sfx("coin");
       G().toast(`${D.PARTS[id].name}: on the account.`, "good");
       G().objectiveChanged();
@@ -98,12 +122,16 @@ FRG.Places = (function () {
   }
   function salvage() {
     const s = st(), f = flags();
-    let body = `<p>"Cars, parts, scrap. Used oil and old batteries come here too: we send them off to be recycled."</p>`;
+    let body = `<p>Wade: "Cars, parts, scrap. Used oil, old batteries and tires come here too: we send them off to be recycled."</p>`;
+    const kinds = FRG.Shop.wasteCount();
+    body += kinds ? `<div class="shop-row need"><div><b>Drop off the garage's waste</b><div class="item-meta">${kinds} kind${kinds > 1 ? "s" : ""} of waste in the waste corner. Sort it into the right bins.</div></div><button class="btn btn-sm" id="p-recycle">Sort it</button></div>` : `<p class="item-meta">Your waste corner is empty.</p>`;
     let btn = "";
     if (!f.bikeFrame) {
       body += `<div class="shop-row"><div><b>Old bicycle frame</b><div class="item-meta">Rusty but straight. Needs a chain, air and a tune-up.</div></div><button class="btn btn-sm" id="p-frame" ${s.cash < 12 ? "disabled" : ""}>$12</button></div>`;
     } else body += `<p class="item-meta">${f.bikeBuilt ? "How's that bike riding?" : "Fix that frame up on your workbench."}</p>`;
-    G().openModal("Salvage Yard Office", body + `<div class="dialog-actions">${btn}<button class="btn" id="p-ok">Done</button></div>`);
+    G().openModal("Salvage Yard Office", body + `<div class="dialog-actions">${btn}<button class="btn" id="p-talk">Talk to Wade</button><button class="btn" id="p-ok">Done</button></div>`);
+    $("p-talk").onclick = () => FRG.Cast.talk("wade", salvage);
+    if ($("p-recycle")) $("p-recycle").onclick = () => { flags().recycled = true; FRG.Shop.recycle(salvage); };
     if ($("p-frame")) $("p-frame").onclick = () => {
       if (s.cash < 12) return;
       s.cash -= 12; f.bikeFrame = true;
@@ -163,6 +191,7 @@ FRG.Places = (function () {
     R.guide = id === "classEngine" && first;
     FRG.Rebuild.open(id, $("mini"), $("bp"), () => {
       G().addMinutes(90);
+      FRG.Shop.addWaste(id === "classEngine" ? { oil: 0.6, gas: 0.5 } : { oil: 1, gas: 1.5, scrap: 1 });
       (st().log || (st().log = [])).push({ job: id === "classEngine" ? "Class engine rebuild" : "Dirt bike engine rebuild", who: MENTOR, d: st().dayCount, note: "" });
       if (id === "classEngine") {
         const was = f.classRebuild; f.classRebuild = true;
@@ -370,6 +399,10 @@ FRG.Places = (function () {
     if (!f.dirtFound) return "Go pull the small tarp off in bay 2. I think you're ready for it.";
     if (!f.dirtReady) return "That old bike won't fix itself. Engine first, then the chain, tires and plug, then gas.";
     if (!f.backVisited) return "Take the dirt bike up the old logging road. Your great-uncle loved the lookout.";
+    if (FRG.Shop.wasteCount() && !f.recycled) return "That junk in the waste corner has been there since your great-uncle's day. Wade at the salvage yard takes it, and pays for some of it.";
+    const P = FRG.Shop.power();
+    if (P.drained !== s.dayCount) return "Drain the water out of the compressor tank every morning. Two minutes. Saves a tank.";
+    if (P.leak && P.bills >= 1) return "Hear that compressor kick on? Nobody's using air. There's a leak. Soapy water will find it.";
     return "A good technician tests first, fixes second, and writes it up so the next person understands.";
   }
   function logbook() {
@@ -377,6 +410,7 @@ FRG.Places = (function () {
     const rows = FRG.Grades.list().filter((o) => o.n > 0 || o.core).map((o) => `
       <div class="skill"><div class="skill-name">${esc(o.name)} <span class="item-meta">(${o.id})</span></div>
       <div class="skill-bar">${o.pct == null ? `<span class="item-meta">${o.n ? `${o.n} of 3 tries` : "not started"}</span>` : `<i style="width:${o.pct}%"></i><b>${o.pct}%</b>`}</div></div>`).join("");
+    const people = FRG.Cast.list().map((p) => `<div class="person"><div><b>${esc(p.name)}</b> <span class="item-meta">${esc(p.role)} &middot; ${esc(FRG.Cast.whereNow(p.id))}</span>${p.perk ? `<div class="item-meta">${esc(p.perk)}</div>` : ""}</div>${FRG.Cast.pips(p.hearts)}</div>`).join("");
     const recent = (s.log || []).slice(-5).reverse().map((l) => `<li><b>${esc(l.job)}</b> for ${esc(l.who)} &middot; day ${l.d}${l.note ? ` &middot; "${esc(l.note)}"` : ""}</li>`).join("");
     G().openModal("Logbook", `
       <p><b>${esc(s.levelTitle)}</b> &middot; jobs finished: ${J.done}${s.level < 5 ? ` &middot; next level after ${G().jobsToNext()} more` : ""}</p>
@@ -384,6 +418,7 @@ FRG.Places = (function () {
       <div class="skills">${rows}</div>
       <p class="item-meta">A skill shows a percent after 3 tries. Recent work counts most.</p>
       ${recent ? `<h3 class="set-h">Recent jobs</h3><ul class="test-log">${recent}</ul>` : ""}
+      ${people ? `<h3 class="set-h">People</h3><div class="people">${people}</div><p class="item-meta">Talk to people once a day, and do good work for them, to get to know them.</p>` : ""}
       <div class="dialog-actions"><button class="btn btn-primary" id="p-ok">Close</button></div>`);
     $("p-ok").onclick = G().closeModal;
   }
@@ -409,6 +444,12 @@ FRG.Places = (function () {
       case "busStop": return bus("fundy");
       case "trailhead": return trailhead();
       case "engineStand": return engineStand();
+      case "panel": return FRG.Shop.panel();
+      case "compressor": return FRG.Shop.compressor();
+      case "waste": return FRG.Shop.wasteCorner();
+      case "orchard": return orchard();
+      case "barnLook": return msg("Coldwell Dairy", "<p>Sixty cows, a milking parlour and a hayloft. The barn smells like hay and diesel.</p>");
+      case "shoreBench": return msg("Shore trail", `<p>${G().state.timeMin / 60 % 24 < 12 ? "The tide is out. Red mud flats stretch for a kilometre." : "The tide is coming in fast. Twice a day, the bay fills and empties."} Gulls everywhere.</p>`);
       case "lookout": case "mine": case "cove": case "campfire": return FRG.Trail.place(s.id);
       case "swings": return msg("Playground", "<p>You swing for a minute. Nobody's watching. It's great.</p>");
       case "pool": return msg("Outdoor pool", st().season === "Summer" ? "<p>Open 1 to 8 every day. Lessons in the morning.</p>" : "<p>Closed for the season. The water is covered for the winter.</p>");
@@ -425,7 +466,14 @@ FRG.Places = (function () {
       case "bike": return G().takeBikeOut();
     }
   }
-  function npc(n) { if (n.id === "mentor") return mentor(); msg(n.name, "<p>\"Hi there.\"</p>"); }
+  function orchard() {
+    const s = st(), f = flags();
+    if (!FRG.Cast.perk("coldwell")) return msg("Orchard", "<p>Old apple trees, heavy with fruit. They're Gail's. Better ask first.</p>");
+    if (f.appleDay === s.dayCount) return msg("Orchard", "<p>You already had some apples today.</p>");
+    f.appleDay = s.dayCount; s.energy = Math.min(100, s.energy + 8); G().addMinutes(10);
+    msg("Orchard", "<p>You pick a couple of apples. Crunchy and sour. (+600 kJ)</p>");
+  }
+  function npc(n) { if (n.id === "mentor") return mentor(); if (n.cast) return FRG.Cast.talk(n.id); msg(n.name, "<p>\"Hi there.\"</p>"); }
 
   return { door, spot, npc, logbook, BUS };
 })();

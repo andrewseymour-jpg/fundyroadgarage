@@ -478,4 +478,62 @@ window.FRG = window.FRG || {};
     c.fillStyle = DARK; c.fillRect(seat[0] - 4, seat[1] - 2, 8, 3); c.fillRect(bars[0] - 1, bars[1] - 3, 7, 2.5);
   }
 
+  /* ---------------------------------------------------- the farm and the shore trail (Phase 4) */
+  // a cylinder standing on the ground, centred in its tile(s): body, then a lit top
+  function cyl(c, P, cx, cy, r, z0, h, col) {
+    const [x0, y0] = P(cx, cy, z0), [, y1] = P(cx, cy, z0 + h), rx = r * 32 * 1.41, ry = rx / 2;
+    c.fillStyle = shade(col, 0.85); c.beginPath(); c.ellipse(x0, y0, rx, ry, 0, 0, Math.PI); c.lineTo(x0 - rx, y1); c.ellipse(x0, y1, rx, ry, 0, Math.PI, 0, true); c.closePath(); c.fill();
+    const g = c.createLinearGradient(x0 - rx, 0, x0 + rx, 0); g.addColorStop(0, shade(col, 1.08)); g.addColorStop(0.6, shade(col, 0.92)); g.addColorStop(1, shade(col, 0.72));
+    c.fillStyle = g; c.fillRect(x0 - rx, y1, rx * 2, y0 - y1);
+    c.beginPath(); c.ellipse(x0, y0, rx, ry, 0, 0, Math.PI); c.fill();
+    return [x0, y1, rx, ry];
+  }
+  Object.assign(M, {
+    barn: () => I.sprite(4, 3, 120, (c, P) => {
+      box(c, P, 0, 0, 0, 4, 3, 50, "#a8382c");
+      for (let k = 0.25; k < 4; k += 0.35) wall(c, P, 3.004, k, k + 0.03, 0, 50, "#8c2f25");
+      for (let k = 0.25; k < 3; k += 0.35) wallR(c, P, 4.004, k, k + 0.03, 0, 50, "#7a2a22");
+      // the big doors, with white X braces
+      wall(c, P, 3.006, 1.2, 2.8, 0, 38, "#8c2f25");
+      c.strokeStyle = "#f4efe4"; c.lineWidth = 2;
+      for (const [a, b] of [[1.2, 2], [2, 2.8]]) { const p1 = P(a, 3.008, 0), p2 = P(b, 3.008, 38), p3 = P(a, 3.008, 38), p4 = P(b, 3.008, 0); c.beginPath(); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); c.moveTo(p3[0], p3[1]); c.lineTo(p4[0], p4[1]); c.stroke(); const q = [P(a, 3.008, 0), P(b, 3.008, 0), P(b, 3.008, 38), P(a, 3.008, 38)]; c.beginPath(); q.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.stroke(); }
+      wall(c, P, 3.006, 1.7, 2.3, 42, 50, "#f4efe4");                 // the hayloft door
+      roof(c, P, 4, 3, 50, 44, "#4a4f57", 0.18);
+      windowsR(c, P, 4.006, [[0.6, 1.1], [1.9, 2.4]], 16, 28, "#f4efe4");
+    }),
+    silo: () => I.sprite(1, 1, 150, (c, P) => {
+      const [x, y, rx, ry] = cyl(c, P, 0.5, 0.5, 0.42, 0, 120, "#b9bec4");
+      for (let z = 14; z < 120; z += 16) { const [, yy] = P(0.5, 0.5, z); c.strokeStyle = "rgba(60,70,80,.25)"; c.lineWidth = 1; c.beginPath(); c.ellipse(x, yy, rx, ry, 0, 0, Math.PI); c.stroke(); }
+      c.fillStyle = "#8c9198"; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
+      c.fillStyle = "#6b737c"; c.beginPath(); c.moveTo(x - rx, y); c.quadraticCurveTo(x, y - 34, x + rx, y); c.ellipse(x, y, rx, ry, 0, 0, Math.PI); c.fill();
+    }),
+    cow: () => I.sprite(1, 1, 30, (c, P) => {
+      // body along x, black and white, head toward +x
+      box(c, P, 0.15, 0.38, 9, 0.62, 0.26, 11, "#f4efe4");
+      box(c, P, 0.3, 0.38, 13, 0.2, 0.265, 7, "#22262b"); box(c, P, 0.56, 0.38, 9, 0.12, 0.265, 9, "#22262b");
+      for (const [x, y] of [[0.18, 0.4], [0.18, 0.58], [0.68, 0.4], [0.68, 0.58]]) box(c, P, x, y, 0, 0.06, 0.06, 9, "#e6dcc6");
+      box(c, P, 0.77, 0.42, 14, 0.18, 0.18, 8, "#22262b"); box(c, P, 0.9, 0.44, 13, 0.08, 0.14, 4, "#e8a0a0");
+    }),
+    hayBale: () => I.sprite(1, 1, 30, (c, P) => {
+      const [x, y, rx, ry] = cyl(c, P, 0.5, 0.5, 0.36, 0, 18, "#d9b45e");
+      c.fillStyle = "#c9a24e"; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
+      c.strokeStyle = "rgba(120,90,40,.5)"; c.lineWidth = 1; c.beginPath(); c.ellipse(x, y, rx * 0.6, ry * 0.6, 0, 0, 7); c.ellipse(x, y, rx * 0.25, ry * 0.25, 0, 0, 7); c.stroke();
+    }),
+    appleTree: () => I.sprite(1, 1, 64, (c, P) => {
+      box(c, P, 0.42, 0.42, 0, 0.16, 0.16, 22, "#6b4a32");
+      const [x, y] = P(0.5, 0.5, 36);
+      c.fillStyle = "#4f8a3c"; c.beginPath(); c.ellipse(x, y, 22, 17, 0, 0, 7); c.fill();
+      c.fillStyle = "#5f9c48"; c.beginPath(); c.ellipse(x - 5, y - 5, 14, 10, 0, 0, 7); c.fill();
+      c.fillStyle = "#c8553d"; for (const [a, b] of [[-10, 2], [6, -6], [12, 5], [-3, 9], [0, -10], [-14, -6]]) { c.beginPath(); c.arc(x + a, y + b, 2.2, 0, 7); c.fill(); }
+    }),
+    milkTruck: () => I.sprite(3, 1, 54, (c, P) => {
+      box(c, P, 0.05, 0.3, 6, 2.9, 0.5, 4, "#3d4852");                                   // the frame
+      box(c, P, 0.1, 0.16, 10, 2.0, 0.7, 26, "#c9cdd2");                                 // the steel milk tank
+      box(c, P, 0.1, 0.16, 30, 2.0, 0.7, 4, "#e6e9ec");
+      wall(c, P, 0.862, 0.3, 1.9, 18, 21, "#2f5d8c"); wallText(c, P, 1.1, 0.864, 25, "FRESH MILK", FONT(6), "#2f5d8c");
+      box(c, P, 2.2, 0.12, 8, 0.75, 0.76, 30, "#f4efe4"); wall(c, P, 0.882, 2.3, 2.9, 22, 34, GLASS);   // the cab
+      for (const a of [0.4, 1.6, 2.6]) { const [u, v] = P(a, 0.88, 6); c.fillStyle = "#22262b"; c.beginPath(); c.ellipse(u, v, 6, 7, 0, 0, 7); c.fill(); }
+    })
+  });
+
 })();
