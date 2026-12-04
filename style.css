@@ -229,3 +229,18 @@ details.catalog summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .lib-lines { margin: 0 0 10px; padding-left: 18px; font-size: 15px; line-height: 1.45; }
 .lib-research { margin: 0 0 10px; padding-left: 20px; font-size: 14px; }
 .hud-bike .hb-info { display: flex; gap: 10px; align-items: center; }
+/* Phase 6: the electric car's meter, trips, the tapes, the ending */
+.evmeter { position: relative; width: 130px; height: 8px; background: rgba(255,255,255,.15); border-radius: 4px; margin: 4px 0 2px; }
+.evmeter i { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.evmeter .use { left: 50%; background: #e0a23b; }
+.evmeter .gen { right: 50%; background: #5fd08a; }
+.evmeter::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #f4efe4; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0 10px; }
+.seg span { margin-left: 6px; }
+.tape canvas { display: block; width: 100%; max-width: 540px; margin: 0 auto 8px; border-radius: 10px; }
+.tape-lines { max-height: 190px; overflow-y: auto; font-size: 1.08em; line-height: 1.45; }
+.tape-lines p { margin: 0 0 8px; }
+.tape-lines p:last-child { font-weight: 700; }
+.ending { text-align: center; }
+.ending .test-log { display: inline-block; text-align: left; }
+b.bad { color: #e0583f; }

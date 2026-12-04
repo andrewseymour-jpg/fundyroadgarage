@@ -240,6 +240,37 @@ window.FRG = window.FRG || {};
   Object.assign(M, {
     carBlueF: carFwd("#3f6e8c"), carRedF: carFwd("#c8553d"), carWhiteF: carFwd("#e9edf0"),
     carTealF: carFwd("#2f7d6d"), truckYellowF: carFwd("#e0a23b", true), truckGreyF: carFwd("#8a929c", true),
+    // Walt's pickup: as found (faded, rusty, flat tires) and restored (the shop truck)
+    truckOliveF: carFwd("#5f7f4a", true),
+    truckOldF: () => {
+      const t = carFwd("#7d8a6a", true)();
+      const c = t.cv.getContext("2d"), P = (x, y, z) => [t.ax + (x - y) * 32, t.ay + (x + y) * 16 - (z || 0)];
+      c.globalAlpha = 0.55;
+      for (const [x, z, w] of [[0.3, 9, 0.25], [1.1, 14, 0.18], [1.6, 8, 0.3]]) wall(c, P, 0.925, x, x + w, z, z + 5, "#8a4a26");
+      c.globalAlpha = 1;
+      return t;
+    },
+    // the town's trucks, for the fleet jobs in bay 1 (front at x = 0, like the parked cars)
+    plowTruck: () => I.sprite(3, 1, 50, (c, P) => {
+      box(c, P, 0.15, 0.1, 6, 2.85, 0.8, 8, "#2a2f36");
+      box(c, P, 0.3, 0.1, 14, 0.8, 0.8, 26, "#e0742b");
+      wall(c, P, 0.905, 0.38, 1.0, 28, 37, GLASS); wallR(c, P, 0.305, 0.2, 0.8, 28, 37, GLASS);
+      box(c, P, 1.2, 0.08, 14, 1.75, 0.84, 18, "#c8632b");
+      box(c, P, 0.0, 0.0, 3, 0.16, 1, 18, "#e0b23b");
+      box(c, P, 0.5, 0.35, 40, 0.3, 0.3, 4, "#e0a23b");
+      wheels(c, P, [0.7, 2.4]);
+    }),
+    fireTruck: () => I.sprite(3, 1, 52, (c, P) => {
+      box(c, P, 0, 0.08, 6, 3, 0.84, 26, "#c8302c");
+      box(c, P, 0, 0.1, 32, 0.9, 0.8, 8, "#c8302c");
+      wall(c, P, 0.925, 0.06, 0.8, 22, 30, GLASS); wallR(c, P, 0.005, 0.2, 0.8, 22, 30, GLASS);
+      for (let k = 0; k < 4; k++) wall(c, P, 0.925, 1.05 + k * 0.48, 1.45 + k * 0.48, 10, 26, "#b02a26");
+      wall(c, P, 0.926, 0, 3, 13, 15, "#f4efe4");
+      box(c, P, 1.0, 0.3, 32, 1.9, 0.4, 3, "#c9cdd2");
+      for (let k = 0; k < 8; k++) box(c, P, 1.05 + k * 0.23, 0.3, 35, 0.04, 0.4, 2, "#c9cdd2");
+      box(c, P, 0.3, 0.3, 40, 0.3, 0.4, 3, "#e05050");
+      wheels(c, P, [0.5, 2.4]);
+    }),
 
     church: () => I.sprite(3, 4, 170, (c, P) => {
       box(c, P, 0, 0, 0, 3, 4, 50, "#f4efe4");

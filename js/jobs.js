@@ -62,6 +62,9 @@ FRG.Jobs = (function () {
     const J = jobsState(), s = st();
     const max = s.level === 0 ? 1 : 2;
     if (J.done === 0 && !J.active && !J.board.length) { J.board.push(makeOrder("mowerNoStart", "A")); return; }
+    // the story can ask for a job (the town's fleet work at Level 3)
+    const want = FRG.Story && FRG.Story.wantJob();
+    if (want && J.board.length < max && !J.board.some((o) => o.tpl === want) && !(J.active && J.active.tpl === want)) J.board.push(makeOrder(want));
     while (J.board.length < max) {
       const t = chooseTemplate(J.board.map((o) => o.tpl).concat(J.active ? [J.active.tpl] : []));
       J.board.push(makeOrder(t.id));
@@ -343,6 +346,7 @@ FRG.Jobs = (function () {
     J.done += 1; J.active = null;
     if (FRG.Cast) FRG.Cast.jobDone(a.customer);
     if (FRG.Shop) FRG.Shop.jobDone(o);
+    if (FRG.Story) FRG.Story.jobDone(o);
     s.levelJobs = (s.levelJobs || 0) + 1;
     s.log = s.log || [];
     const L = FRG.Library, libBefore = L ? L.ENTRIES.filter(L.unlocked).map((e) => e.id) : [];
