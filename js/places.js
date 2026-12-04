@@ -84,10 +84,11 @@ FRG.Places = (function () {
   function parts() {
     const s = st(), inv = s.inv || (s.inv = {});
     const need = FRG.Jobs.current();
-    const needPart = need && need.v.part;
+    const jobPart = need && need.v.part, storyPart = FRG.Story && FRG.Story.neededPart();
+    const needPart = jobPart || storyPart;
     const off = FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
     // the part for the job in bay 1 first, then what's on the shelf; the rest of the catalogue folds away
-    const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? " &middot; needed for the job in bay 1" : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
+    const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? (id === jobPart ? " &middot; needed for the job in bay 1" : " &middot; needed for your project") : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
     const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a]) => (a === needPart ? -1 : 1));
     const rest = all.filter((e) => !top.includes(e));
     const rows = top.map(row).join("") + `<details class="catalog"${top.length ? "" : " open"}><summary>All parts (${rest.length})</summary>${rest.map(row).join("")}</details>`;
@@ -278,6 +279,7 @@ FRG.Places = (function () {
   /* ------------------------------------------------------------------ the bus */
   const BUS = { fundy: [8 * 60, 12 * 60, 16 * 60], city: [10 * 60 + 30, 14 * 60 + 30, 18 * 60 + 30], ride: 45, fare: 3 };
   function bus(from) {
+    if (FRG.Storm && FRG.Storm.active()) return msg("No buses today", "<p>The highway is closed for the storm. No buses until it's plowed.</p>");
     const s = st(), to = from === "fundy" ? "city" : "fundy";
     const toName = FRG.Maps[to].name;
     const now = s.timeMin % (24 * 60);
@@ -426,21 +428,23 @@ FRG.Places = (function () {
       case "college": return college();
       case "library": return FRG.Library.open();
       case "terminal": return bus("city");
+      case "firehall": case "townhall": if (FRG.Storm && FRG.Storm.place(b.id)) return; break;
     }
     if (b.info) return msg(b.name, `<p>${esc(b.desc)}</p>`);
     msg(b.name, `<p>${esc(b.desc || "Nobody answers the door.")}</p><p class="item-meta">You can go inside in a later update.</p>`);
   }
   function spot(s) {
     const f = flags();
+    if (s.use) return s.use();
     switch (s.id) {
       case "busStop": return bus("fundy");
       case "trailhead": return trailhead();
       case "engineStand": return engineStand();
-      case "panel": return FRG.Shop.panel();
+      case "panel": if (FRG.Storm && FRG.Storm.place("panel")) return; return FRG.Shop.panel();
       case "compressor": return FRG.Shop.compressor();
       case "waste": return FRG.Shop.wasteCorner();
       case "orchard": return orchard();
-      case "barnLook": return msg("Coldwell Dairy", "<p>Sixty cows, a milking parlour and a hayloft. The barn smells like hay and diesel.</p>");
+      case "barnLook": if (FRG.Storm && FRG.Storm.place("barn")) return; return msg("Coldwell Dairy", "<p>Sixty cows, a milking parlour and a hayloft. The barn smells like hay and diesel.</p>");
       case "shoreBench": return msg("Shore trail", `<p>${G().state.timeMin / 60 % 24 < 12 ? "The tide is out. Red mud flats stretch for a kilometre." : "The tide is coming in fast. Twice a day, the bay fills and empties."} Gulls everywhere.</p>`);
       case "lookout": case "mine": case "cove": case "campfire": return FRG.Trail.place(s.id);
       case "swings": return msg("Playground", "<p>You swing for a minute. Nobody's watching. It's great.</p>");

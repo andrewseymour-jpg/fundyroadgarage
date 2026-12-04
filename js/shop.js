@@ -14,6 +14,7 @@ window.FRG = window.FRG || {};
  *   endDay()        called by the game before a new day: adds the day's power use, and makes a bill on day 7
  *   jobDone(o)      a finished job: its waste, and extra compressor or charger time
  *   addWaste(w)     { oil, gas, batteries, tires, scrap }
+ *   addUse(id, kWh) power used outside open hours (the electric car charging), added to this week's bill
  *   panel(), compressor(), wasteCorner(), recycle(back), billDue(), showBill()
  * Saved in state.power and state.waste (both get defaults here, so old saves load).
  */
@@ -54,7 +55,9 @@ FRG.Shop = (function () {
       { id: "coffee", name: "Coffee maker", w: 900, h: 0.3 }
     ];
   }
-  const NAMES = { lights: "Shop lights", compressor: "Air compressor", heater: "Space heater", coffee: "Coffee maker", charger: "Battery charger" };
+  const NAMES = { lights: "Shop lights", compressor: "Air compressor", heater: "Space heater", coffee: "Coffee maker", charger: "Battery charger", ev: "Electric car charging" };
+  // power used outside the open hours (charging the electric car), in kWh, on this week's bill
+  function addUse(id, kwh) { const P = power(); P.week[id] = (P.week[id] || 0) + kwh; }
   function endDay() {
     const P = power();
     for (const d of devices()) P.week[d.id] = (P.week[d.id] || 0) + d.w * d.h / 1000;
@@ -272,5 +275,5 @@ FRG.Shop = (function () {
   }
   const wasteCount = () => wasteList().length;
 
-  return { endDay, jobDone, addWaste, billDue, showBill, panel, compressor, wasteCorner, recycle, waste, power, wasteCount, devices, PRICE };
+  return { addUse, endDay, jobDone, addWaste, billDue, showBill, panel, compressor, wasteCorner, recycle, waste, power, wasteCount, devices, PRICE };
 })();

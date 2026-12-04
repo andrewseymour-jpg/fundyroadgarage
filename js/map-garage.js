@@ -20,6 +20,9 @@ FRG.Maps.garage = (function () {
   const S = () => (FRG.Game && FRG.Game.state) || {};
   const job = () => (FRG.Jobs ? FRG.Jobs.current() : null);
   const I = FRG.Iso, A = FRG.Art;
+  const uncovered = () => !!(FRG.Story && FRG.Story.uncovered());
+  const restored = () => !!(FRG.Story && FRG.Story.uncovered() && FRG.Story.restored());
+  const truckOut = () => !!(FRG.Story && FRG.Story.story().truckAt);
 
   // low cut-away wall pieces, so the front walls hide nothing but still show where the doors are
   const WALL = "#d9cfb8", WALL_TOP = "#a99f88", WALL_R = "#c9bfa8";
@@ -91,7 +94,8 @@ FRG.Maps.garage = (function () {
   // the customer's machine on the lift: small engines sit on a stand, vehicles on the lift (turned to run along y)
   const BAY = {
     mower: ["mowerStand", 1.6, 4.2, 2, 2], generator: ["gensetStand", 1.6, 4.2, 2, 2], chainsaw: ["sawStand", 1.6, 4.2, 2, 2],
-    outboard: ["outboardStand", 1.6, 4.2, 2, 2], atv: ["atv@y", 2, 3.8, 1, 2], tractor: ["tractor@y", 2, 3.8, 1, 2], splitter: ["splitter@y", 2, 3.8, 1, 2]
+    outboard: ["outboardStand", 1.6, 4.2, 2, 2], atv: ["atv@y", 2, 3.8, 1, 2], tractor: ["tractor@y", 2, 3.8, 1, 2], splitter: ["splitter@y", 2, 3.8, 1, 2],
+    plow: ["plowTruck@y", 2, 3.1, 1, 3], bus: ["bus@y", 2, 3.1, 1, 3], fire: ["fireTruck@y", 2, 3.1, 1, 3]
   };
   function bayMachine(j, carSprite) {
     if (!j) return [];
@@ -128,7 +132,9 @@ FRG.Maps.garage = (function () {
       { sprite: "oilDrum", x: 0, y: 7.6, w: 1, d: 1 },
       { sprite: "charger", x: 0, y: 3.2, w: 1, d: 1 },
       // bay 2: the old pickup and the dirt bike under tarps, nose out toward the door
-      { sprite: "tarpTruck@y", x: 5.7, y: 1.6, w: 2, d: 3 },
+      { sprite: "tarpTruck@y", x: 5.7, y: 1.6, w: 2, d: 3, when: () => !uncovered() },
+      { sprite: "truckOldF@y", x: 6.2, y: 2.4, w: 1, d: 2, when: () => uncovered() && !restored() },
+      { sprite: "truckOliveF@y", x: 6.2, y: 2.4, w: 1, d: 2, when: () => restored() && !truckOut() },
       { sprite: "tarpBike@y", x: 7.9, y: 2, w: 1, d: 1, when: () => !f.dirtFound },
       { sprite: "dirtBike@y", x: 7.85, y: 1.6, w: 1, d: 2, block: false, when: () => f.dirtFound && !(st.riding && st.ride === "dirt") },
       { sprite: "tires", x: 11, y: 0.2, w: 1, d: 1 },
@@ -151,7 +157,9 @@ FRG.Maps.garage = (function () {
       { id: "desk", x: 10.1, y: 5.8, r: 1.1, label: "Work orders", verb: "check the work orders" },
       { id: "bench", x: 1.8, y: 1.6, r: 1.2, label: "Workbench", verb: () => (S().flags && S().flags.bikeFrame && !S().flags.bikeBuilt ? "rebuild the bike" : "look") },
       { id: "shelf", x: 1.4, y: 5.9, r: 1.1, label: "Parts shelf", verb: "look" },
-      { id: "tarps", x: 6.8, y: 5.4, r: 1.4, label: () => (S().flags && S().flags.dirtFound ? "The dirt bike" : "Under the tarps"), verb: () => { const f = S().flags || {}; return f.dirtReady ? "ride it out" : f.dirtFound ? "work on it" : "look"; } },
+      { id: "pickup", x: 6.6, y: 5.5, r: 1.2, label: () => (restored() ? "The shop truck" : uncovered() ? "The old pickup" : "Under the big tarp"), verb: () => (restored() ? "drive somewhere" : uncovered() ? "work on it" : "look"),
+        when: () => !truckOut(), use: () => FRG.Story.pickup() },
+      { id: "tarps", x: 8.5, y: 4.3, r: 1.0, label: () => (S().flags && S().flags.dirtFound ? "The dirt bike" : "Under the small tarp"), verb: () => { const f = S().flags || {}; return f.dirtReady ? "ride it out" : f.dirtFound ? "work on it" : "look"; } },
       { id: "engineStand", x: 10.1, y: 2.75, r: 1.1, label: "Small-engine stand", verb: "work on the engine" },
       { id: "panel", x: 8.3, y: 0.85, r: 0.8, label: "Electrical panel", verb: () => (FRG.Shop.billDue() ? "pay the power bill" : "check the power use") },
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },

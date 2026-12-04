@@ -44,7 +44,7 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The shop's power bill:** the lights, the air compressor, the heater and the coffee maker use power every open day (watts x hours = kWh). A bill comes every 7 days. The panel on the garage wall shows what uses the most, and sells LED lights and weatherstrip. Find the compressor's air leak with soapy water, and drain its tank each morning.
 - **The shore trail and Coldwell Dairy:** Shore Road now runs west to a new map with a trail along the bay, a barn and silo, a pasture of cows, an orchard and a hay field
 
-**Phase 5 (this version, content):**
+**Phase 5 (content):**
 
 - **22 jobs with 44 faults** (19 new jobs), opening up by level. Small engines: a mower that runs rough (air filter, stuck choke), a pull cord (rope, recoil spring), a generator that stops (low-oil shutoff, clogged jet), a chainsaw (no oil in the mix, flooded), valve clearance (tight, loose) and an outboard that overheats (weed in the inlet, broken impeller). Drive and hydraulics: a riding mower belt, an ATV chain and sprocket, a tractor clutch and PTO shear pin, spongy brakes (air, leaking caliper), a log splitter and the garage's own hoist. Cars and trucks: a headlight (bulb, fuse), no crank (relay, ground strap), the battery light (alternator, belt), overheating (coolant, thermostat), a misfire (plug wire, fouled plug), a service check (oil, timing belt) and a diesel that won't start cold (glow plug, summer oil).
 - **New tests to read yourself:** air filters, dipsticks and sight glasses, fuses, bulbs, belts, coolant tanks, chain slack on a ruler, valve clearance with feeler gauges, an impeller, a shear pin, hose temperatures, charging voltage, plug wire resistance and saw fuel in a jar
@@ -53,9 +53,16 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The tech library** at the Fundy Shore Library: 15 short, picture-first topics (gas engines, two-strokes, diesels, carburetors, ignition, cooling, oil, belts and chains, transmissions, differentials, hydraulics, circuits, starting and charging, hybrids and EVs). Topics open as you do related jobs. Each ends with questions to look up and a list of your own jobs on that system.
 - **Bayside Parts** shows the part you need first; the rest of the catalogue folds away
 
-Still to come: the pickup and the tapes, the electric car, the storm, a racing sponsorship and the teacher dashboard (see the design document).
+**Phase 6 (this version, story):**
 
-**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), the townsfolk's names, lines and friendship scenes, and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
+- **The pickup and the tapes:** under the big tarp in bay 2 is your great-uncle Walt's old pickup. Fix it one system at a time as you level up: the battery, the drum brakes, the fuel (stale gas, the filter), the cooling (a cracked hose), the ignition (points) and, at Level 3, the head gasket with no hints. Each system has its own read-it-yourself picture. A shoebox in the cab holds six cassette tapes of Walt talking about the town's machines (with an optional voice); each opens as a system gets fixed. Once it runs, the shop truck drives you to the farm or the city (it burns about 0.13 L of gas a km).
+- **The town arc:** a quick-lube chain at the highway exit wants the town's fleet work (Chief Tobin warns you at Level 2). At Level 3 the town's own trucks start coming to you: the plow's lift, the school bus heater and the fire truck's pump drain.
+- **The electric car:** Ines Boudreau's car is towed in dead with a half-full battery. Find the flat 12 V battery, then buy the car. Drive it with the arrow keys (down brakes and gets energy back by regen). The battery meter shows kWh, the range, and what speed and the heater cost. Plan trips at 80 or 100 km/h with the heater on or off; run out and you pay for a tow. Charge from a wall plug overnight, install a Level 2 charger, or fast charge in the city. The cold weakens the 12 V battery, and roadside calls pay $45.
+- **The winter storm:** a snowstorm cuts the town's power. Thaw the plow's gelled diesel and pick the right gear, get the ambulance ready, power the garage from the car's battery (pick what to run under 3,600 W, then work out the hours), and keep the dairy's milking machines going. Then the town council decides about the garage.
+
+Still to come: a racing sponsorship and the teacher dashboard (see the design document).
+
+**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), Walt and the tapes, Ines Boudreau, Pat Gaudet the electrician, the quick-lube chain, the storm and the council, the townsfolk's names, lines and friendship scenes, and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
 
 ## Playing
 
@@ -105,6 +112,10 @@ Until then the game saves on the computer it's played on.
 | `js/trail.js` | Back-country breakdowns and the places to find |
 | `js/cast.js` | The townsfolk: routines, everyday lines, friendship scenes and perks |
 | `js/shop.js` | Running the garage: the power bill, the compressor chores, waste and recycling |
+| `js/story.js` | The story: the pickup, the tapes, the shop truck, the town's fleet jobs and the quick-lube scene |
+| `js/ev.js` | The electric car: driving energy, regen, the heater, trips, charging, the tow and roadside calls |
+| `js/storm.js` | The winter storm: the four tasks, the council and the ending |
+| `js/jobs-fleet.js`, `js/bp-story.js` | The town's fleet jobs; drawings for the story |
 | `js/blueprint.js` | Blueprint teaching drawings |
 | `js/grades.js` | Outcomes and recent-weighted percents |
 | `js/places.js` | Shops, food, home, the bus, the college, the bike rebuild, the mentor and the logbook |

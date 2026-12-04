@@ -29,7 +29,7 @@ FRG.Game = (function () {
       dayCount: 1, season: "Autumn", timeMin: 7 * 60, weather: "Sunny",
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
-      inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [],
+      inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
       savedAt: 0
     };
   }
@@ -39,11 +39,11 @@ FRG.Game = (function () {
   /* ------------------------------------------------------------ weather */
   function rollWeather(day, season) {
     const s = (day * 9301 + 49297) % 233280, r = s / 233280;
-    const table = { Autumn: [["Sunny", .35], ["Cloudy", .3], ["Rain", .25], ["Breezy", .1]], Winter: [["Sunny", .3], ["Cloudy", .45], ["Breezy", .25]], Spring: [["Sunny", .35], ["Cloudy", .25], ["Rain", .3], ["Breezy", .1]], Summer: [["Sunny", .6], ["Cloudy", .2], ["Rain", .12], ["Breezy", .08]] }[season];
+    const table = { Autumn: [["Sunny", .35], ["Cloudy", .3], ["Rain", .25], ["Breezy", .1]], Winter: [["Sunny", .25], ["Cloudy", .35], ["Snow", .2], ["Breezy", .2]], Spring: [["Sunny", .35], ["Cloudy", .25], ["Rain", .3], ["Breezy", .1]], Summer: [["Sunny", .6], ["Cloudy", .2], ["Rain", .12], ["Breezy", .08]] }[season];
     let acc = 0; for (const [w, p] of table) { acc += p; if (r < acc) return w; }
     return "Sunny";
   }
-  const WEATHER_ICON = { Sunny: "☀", Cloudy: "☁", Rain: "☂", Breezy: "≋" };
+  const WEATHER_ICON = { Sunny: "☀", Cloudy: "☁", Rain: "☂", Breezy: "≋", Snow: "❅" };
 
   /* ------------------------------------------------------------ maps and the player */
   // vx, vy: walking velocity (tiles/s); h, v: the bike's heading (radians) and speed; phase: walk cycle; pedal: crank turn
@@ -62,9 +62,10 @@ FRG.Game = (function () {
     player.x = p.x; player.y = p.y;
   }
   const onMoto = () => state.riding && state.ride === "dirt";
+  const onCar = () => state.riding && state.ride === "ev";
   function refreshLook() {
-    player.look = !state.riding ? FRG.People.walker(state.appearance) : onMoto() ? FRG.People.moto(state.appearance) : FRG.People.cyclist(state.appearance);
-    player.r = state.riding ? 0.3 : 0.2; player.footY = !state.riding ? FRG.People.FOOT_Y : onMoto() ? FRG.People.MOTO_FOOT_Y : FRG.People.BIKE_FOOT_Y;
+    player.look = !state.riding ? FRG.People.walker(state.appearance) : onCar() ? FRG.People.car(FRG.EV.COLOR) : onMoto() ? FRG.People.moto(state.appearance) : FRG.People.cyclist(state.appearance);
+    player.r = onCar() ? 0.42 : state.riding ? 0.3 : 0.2; player.footY = !state.riding ? FRG.People.FOOT_Y : onCar() ? FRG.People.CAR_FOOT_Y : onMoto() ? FRG.People.MOTO_FOOT_Y : FRG.People.BIKE_FOOT_Y;
     if (onMoto()) player.gear = Math.min(player.gear, MGEARS.length - 1); else if (state.riding) player.gear = Math.min(player.gear, GEARS.length - 1);
     if (state.riding) { player.h = Math.atan2(player.vy, player.vx) || [0, 1, 2, 3, 4, 5, 6, 7][player.dir] * Math.PI / 4; player.v = Math.hypot(player.vx, player.vy); }
     else { player.vx = Math.cos(player.h) * player.v * 0.3; player.vy = Math.sin(player.h) * player.v * 0.3; player.dir = FRG.People.dirOf(Math.cos(player.h), Math.sin(player.h), 8); player.v = 0; }
@@ -74,9 +75,33 @@ FRG.Game = (function () {
   function setPlayerImg() {
     player.img = state.riding ? player.look.frame(FRG.People.dirOf(Math.cos(player.h), Math.sin(player.h), 16), onMoto() ? player.spin : player.pedal) : player.look.frame(player.dir, player.phase, player.run);
   }
+  /* the electric car: get in where it's parked; get out and it stays where you leave it */
+  function enterCar(x, y, h) {
+    state.riding = true; state.ride = "ev";
+    player.x = x; player.y = y; player.vx = player.vy = 0;
+    refreshLook();
+    player.h = h || 0; player.v = 0;
+    setPlayerImg(); updateBikeHud(true);
+  }
+  function exitCar(silent) {
+    if (!onCar()) return;
+    const cx = player.x, cy = player.y, h = player.h;
+    FRG.EV.park(state.map, cx, cy, h);
+    state.riding = false; player.v = 0;
+    refreshLook();
+    // step out beside the car: one side, the other side, then behind or in front
+    const c = Math.cos(h), n = Math.sin(h), free = (x, y) => [[0, 0], [-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]].every(([a, b]) => !FRG.World.blocked(x + a, y + b));
+    out: for (const [dx, dy] of [[n, -c], [-n, c], [-c, -n], [c, n]]) for (const d of [0.75, 1.1, 1.5]) {
+      const x = cx + dx * d, y = cy + dy * d;
+      if (free(x, y)) { player.x = x; player.y = y; break out; }
+    }
+    player.dir = FRG.People.dirOf(Math.cos(h), Math.sin(h), 8);
+    setPlayerImg(); updateBikeHud(true);
+    if (!silent) toast("Parked.");
+  }
   function goMap(id, at) {
     const fade = $("fade"); fade.classList.add("on");
-    if (!FRG.Maps[id].outdoor && state.riding) state.riding = false;
+    if (!FRG.Maps[id].outdoor && state.riding) { if (onCar()) exitCar(true); state.riding = false; }
     state.map = id;
     FRG.World.load(id);
     placePlayer(at ? { x: at[0], y: at[1] } : null);
@@ -85,6 +110,7 @@ FRG.Game = (function () {
     if (FRG.Audio) FRG.Audio.sfx("door");
     setTimeout(() => fade.classList.remove("on"), 60);
     objectiveChanged();
+    if (FRG.Story) FRG.Story.onEnter(id);
   }
   function takeBikeOut(kind) {
     closeModal();
@@ -96,6 +122,7 @@ FRG.Game = (function () {
   // B: the bicycle. V: the dirt bike. The same key gets you off again.
   function toggleRide(kind) {
     kind = kind || "bike";
+    if (onCar()) { toast(`Press ${FRG.Settings.keyLabel("interact")} to get out of the car.`); return; }
     if (state.riding) {
       const was = state.ride;
       // hop off any time: you stop, and the bike stands beside you
@@ -140,7 +167,7 @@ FRG.Game = (function () {
     const s = dt / 1000;
     const tired = state.energy <= 0;
     if (tired && state.riding && !onMoto()) { state.riding = false; refreshLook(); toast("You're out of energy. Eat something at the diner.", "bad"); }
-    const moved = !state.riding ? walk(s, tired) : onMoto() ? rideMoto(s) : rideBike(s);
+    const moved = !state.riding ? walk(s, tired) : onCar() ? rideCar(s) : onMoto() ? rideMoto(s) : rideBike(s);
     setPlayerImg();
     return moved;
   }
@@ -293,6 +320,42 @@ FRG.Game = (function () {
     updateBikeHud();
     return dist > 0;
   }
+  /* the electric car: one gear, quick off the line. Letting off slows you gently (regen, like engine braking);
+     braking slows you hard and puts more back in the battery (FRG.EV.drive does the energy). It can't turn standing still. */
+  const CROLL = { road: [0.3, 1], concrete: [0.3, 1], sidewalk: [0.4, 0.8], tile: [0.3, 1], floor: [0.3, 1], brick: [0.5, 0.85], plank: [0.6, 0.6],
+    gravel: [0.8, 0.7], dirt: [0.9, 0.6], grass: [1.6, 0.45], lawn: [1.6, 0.45], rock: [2.4, 0.35], mud: [3, 0.3], sand: [3, 0.3] };
+  function rideCar(s) {
+    const I = vehicleInput();
+    const surf = FRG.World.groundAt(player) || "road";
+    const [roll, topF] = CROLL[surf] || [1.5, 0.5];
+    const top = 12.5 * topF * (state.weather === "Snow" ? 0.75 : 1);
+    const v0 = player.v;
+    const turn = Math.min(1, Math.abs(player.v) / 2) * (2.4 - 0.9 * Math.min(1, Math.abs(player.v) / 12));
+    steer(s, I.steer * (player.v < 0 ? -1 : 1), turn);
+    let go = false;
+    if (I.brake) { if (player.v > 0.05) player.v = Math.max(0, player.v - 14 * s); else player.v = Math.max(-2.5, player.v - 4 * s); }
+    else if (I.go) {
+      if (player.v < 0) player.v = Math.min(0, player.v + 10 * s);
+      else { go = true; if (player.v < top) player.v = Math.min(top, player.v + 7 * (1 - player.v / (top + 1)) * s); }
+    }
+    if (player.v > 0) player.v = Math.max(0, player.v - (roll + 0.012 * player.v * player.v + (go ? 0 : 1.6)) * s * (go ? 0.4 : 1));
+    else if (player.v < 0 && !I.brake) player.v = Math.min(0, player.v + 4 * s);
+    if (player.v > top && go) player.v = Math.max(top, player.v - 3 * s);
+    const vx = Math.cos(player.h) * player.v, vy = Math.sin(player.h) * player.v;
+    const x0 = player.x, y0 = player.y;
+    FRG.World.move(player, vx * s, vy * s, player.r);
+    const dist = Math.hypot(player.x - x0, player.y - y0);
+    let bumped = false;
+    if (Math.abs(player.v) > 0.5 && dist < Math.abs(player.v) * s * 0.6) {
+      if (Math.abs(player.v) > 3 && bumpT <= 0) { if (FRG.Audio) FRG.Audio.sfx("bad"); bumpT = 0.8; }
+      player.v = Math.sign(player.v) * Math.min(Math.abs(player.v), dist / (s || 1) + 0.3) * 0.4; bumped = true;
+    }
+    bumpT -= s;
+    if (!FRG.EV.drive({ dist, v0: Math.abs(v0), v1: bumped ? Math.abs(v0) : Math.abs(player.v), s, go })) player.v = 0;
+    useEnergy(0.0005 * s);
+    updateBikeHud();
+    return dist > 0;
+  }
   function outOfGas() {
     const inv = state.inv || (state.inv = {});
     if (inv.gasCan > 0) {
@@ -316,11 +379,16 @@ FRG.Game = (function () {
   // the readout changes every frame; the "get off" button stays put so it can be clicked
   function hudBox(el) {
     let info = el.querySelector(".hb-info");
-    const label = `Get off (${FRG.Settings.keyLabel(onMoto() ? "moto" : "ride")})`;
-    if (!info) {
-      el.innerHTML = `<div class="hb-info"></div><button class="btn btn-sm" data-off="1"></button>`;
+    const kind = state.ride, label = onCar() ? `Get out (${FRG.Settings.keyLabel("interact")})` : `Get off (${FRG.Settings.keyLabel(onMoto() ? "moto" : "ride")})`;
+    if (!info || el.dataset.kind !== kind) {
+      el.dataset.kind = kind;
+      el.innerHTML = `<div class="hb-info"></div>${kind === "ev" ? `<button class="btn btn-sm" data-heat="1">Heater</button><button class="btn btn-sm" data-trip="1">Trip</button>` : ""}<button class="btn btn-sm" data-off="1"></button>`;
       info = el.querySelector(".hb-info");
-      el.querySelector("[data-off]").onclick = (e) => { e.currentTarget.blur(); if (state.riding) toggleRide(state.ride); };
+      el.querySelector("[data-off]").onclick = (e) => { e.currentTarget.blur(); if (onCar()) exitCar(); else if (state.riding) toggleRide(state.ride); };
+      if (kind === "ev") {
+        el.querySelector("[data-heat]").onclick = (e) => { e.currentTarget.blur(); FRG.EV.toggleHeat(); updateBikeHud(true); };
+        el.querySelector("[data-trip]").onclick = (e) => { e.currentTarget.blur(); if (Math.abs(player.v) > 0.5) { toast("Stop the car first."); return; } FRG.EV.trips(); };
+      }
     }
     const btn = el.querySelector("[data-off]"); if (btn.textContent !== label) btn.textContent = label;
     return info;
@@ -330,6 +398,13 @@ FRG.Game = (function () {
     document.body.classList.toggle("riding", !!state.riding);
     if (!state.riding) { if (bikeKey !== "off") { el.classList.add("hidden"); bikeKey = "off"; } return; }
     if (onMoto()) return motoHud(el, force);
+    if (onCar()) {
+      const k = FRG.EV.hudKey(player);
+      if (k === bikeKey && !force) return; bikeKey = k;
+      el.classList.remove("hidden");
+      hudBox(el).innerHTML = FRG.EV.hud(player);
+      return;
+    }
     const kmh = Math.round(Math.abs(player.v) * 2.2);
     const surf = FRG.World.groundAt(player) || "road";
     const feel = !player.cadence ? "coasting" : player.cadence > 2.2 ? "legs spinning fast" : player.cadence < 1.1 && player.v < GEARS[player.gear].top * 0.6 ? "pushing hard" : "pedalling";
@@ -363,6 +438,8 @@ FRG.Game = (function () {
   function objective() {
     const J = FRG.Jobs.state(), a = FRG.Jobs.current(), f = state.flags || {}, inv = state.inv || {}, map = state.map;
     if (state.blockDue) return map === "city" ? "Go to the trades college for your training block." : `Take the bus to ${FRG.Maps.city.name} for your training block at the trades college.`;
+    const urgent = FRG.Story ? FRG.Story.urgent() : "";
+    if (urgent) return urgent;
     if (a && a.v.part && a.step === "repair" && !inv[a.v.part]) return `Buy a part at Bayside Parts: ${FRG.JobData.PARTS[a.v.part].name}.`;
     if (a) return `Finish the job in bay 1: ${a.title}.`;
     if (map === "city") return "Take the bus back to Fundy Road from the terminal.";
@@ -379,6 +456,8 @@ FRG.Game = (function () {
       if (!f.backVisited) return map === "back" ? "Explore: find the lookout, the cove and the old mine." : "Ride the dirt bike up the old logging road, past the gate at the top of the trunk road.";
       if (map === "back" && !(f.backSeen && f.backSeen.length >= 3)) return "Explore: find the lookout, the cove and the old mine.";
     }
+    const story = FRG.Story ? FRG.Story.objective() : "";
+    if (story) return story;
     if (J.board.length || J.done === 0) return J.done === 0 && map !== "garage" ? "Go into your garage and check the work orders on the desk." : "Take a job from the work orders on the garage desk.";
     if (J.done >= 1 && !f.bikeFrame) return "Buy the old bike frame at the salvage yard, or wait for new work tomorrow.";
     if (J.done >= 2 && !f.recycled && FRG.Shop.wasteCount()) return "Take the garage's old oil, batteries and tires to the salvage yard to be recycled.";
@@ -443,8 +522,15 @@ FRG.Game = (function () {
     el.classList.remove("hidden");
   }
   function interact() {
-    if (!near) return;
     const n = near;
+    if (n && n.kind === "exit" && FRG.Storm && !FRG.Storm.canGo(n.ref.to)) { toast("The road is snowed in. The plow has to go through first.", "bad"); return; }
+    // in the car: drive through to the next map, or park and get out (then use whatever is here)
+    if (onCar()) {
+      if (n && n.kind === "exit") { goMap(n.ref.to, n.ref.at); return; }
+      exitCar(!!n);
+      if (!n || n.kind === "spot" && n.ref.id === "evCar") return;
+    }
+    if (!n) return;
     if (n.kind === "exit") { goMap(n.ref.to, n.ref.at); return; }
     if (n.kind === "door" && n.ref.enter) { goMap(n.ref.enter); return; }
     if (FRG.Audio) FRG.Audio.sfx(n.kind === "npc" ? "talk" : "click");
@@ -496,19 +582,22 @@ FRG.Game = (function () {
     if (state.timeMin >= 26 * 60) newDay(true);
   }
   function newDay(passedOut) {
+    const night = Math.max(0, (31 * 60 - state.timeMin) / 60);
+    if (onCar()) exitCar(true);
     FRG.Shop.endDay();
     state.dayCount += 1;
     state.season = SEASONS[Math.floor((state.dayCount - 1) / DAYS_PER_SEASON) % 4];
     state.weather = rollWeather(state.dayCount, state.season);
     state.timeMin = 7 * 60;
     FRG.Jobs.refill();
+    if (FRG.Story) FRG.Story.newDay(night);
     const h = FRG.Maps.fundy.buildings.find((b) => b.id === "home");
     if (passedOut) {
       state.energy = Math.max(state.energy, 50);
       goMap("fundy", [h.door[0], h.door[1] + 0.3]);
       toast("You were up too late and woke up at home, still tired.", "");
     }
-    if (FRG.Shop.billDue()) setTimeout(() => { if (!modalOpen()) FRG.Shop.showBill(); }, 900);
+    setTimeout(() => { if (modalOpen()) return; if (FRG.Storm && FRG.Storm.active() && !FRG.Story.story().storm.told) FRG.Storm.morning(); else if (FRG.Shop.billDue()) FRG.Shop.showBill(); }, 900);
     save(true);
   }
   function sleep() {
@@ -519,7 +608,9 @@ FRG.Game = (function () {
     if (FRG.Audio) FRG.Audio.sfx("sleep");
     newDay(false);
     goMap("fundy", [h.door[0], h.door[1] + 0.3]);
-    toast(`Good morning! ${state.season}, day ${(state.dayCount - 1) % DAYS_PER_SEASON + 1}. ${state.weather}.`, "good");
+    const ev = FRG.EV && FRG.EV.ev(), night = ev && ev.night;
+    if (ev) ev.night = 0;
+    toast(`Good morning! ${state.season}, day ${(state.dayCount - 1) % DAYS_PER_SEASON + 1}. ${state.weather}.${night ? ` The car charged ${night.toFixed(1)} kWh overnight.` : ""}`, "good");
   }
   const hour = () => (state.timeMin / 60) % 24;
 
@@ -531,16 +622,18 @@ FRG.Game = (function () {
       tick(dt);
       FRG.Life.update(dt, { player, hour: hour(), season: state.season, gfx: FRG.Settings.gfx() });
       FRG.Trail.update(dt, player);
+      if (FRG.EV) FRG.EV.update(dt);
       movePlayer(dt);
       updateBanner();
     }
-    const people = player.img ? [player].concat(playing ? npcs().concat(FRG.Life.list()) : []) : [];
+    const mapId = FRG.World.map().id;
+    const people = player.img ? [player].concat(playing ? npcs().concat(FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : []) : []) : [];
     // the camera follows smoothly, looking a little ahead when you move fast
     const vx = state.riding ? Math.cos(player.h) * player.v : player.vx, vy = state.riding ? Math.sin(player.h) * player.v : player.vy;
     const tx = player.x + vx * 0.28, ty = player.y + vy * 0.28;
     if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; }
     else { const k = 1 - Math.exp(-dt / 140); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
-    FRG.World.render({ people, cam, hour: hour(), weather: state.weather, gfx: FRG.Settings.gfx(), dt });
+    FRG.World.render({ people, cam, hour: hour(), weather: state.weather, season: state.season, dark: playing && FRG.Storm ? FRG.Storm.dark(mapId) : 0, gfx: FRG.Settings.gfx(), dt });
     if (playing) { updateHUD(); updateObjective(); }
     if (FRG.Audio && playing) FRG.Audio.engine(onMoto() && !modalOpen() ? player.rpm || 0 : 0);
     if (FRG.Audio && playing) FRG.Audio.update({ hour: hour(), season: state.season, weather: state.weather, waterDist: FRG.World.waterDist(player), inside: !FRG.World.map().outdoor });
@@ -664,6 +757,7 @@ FRG.Game = (function () {
       if (!state.flags) state.flags = {};
       if (!state.inv) state.inv = {};
       if (!FRG.Maps[state.map].outdoor) state.riding = false;
+      if (state.riding && state.ride === "ev" && !(FRG.EV && FRG.EV.owned())) state.riding = false;
       FRG.World.load(state.map);
       refreshLook();
       placePlayer(state.pos);
@@ -712,6 +806,7 @@ FRG.Game = (function () {
     const missing = ["Iso", "Maps", "Art", "World", "Settings", "CloudSync", "LoginMemory", "Audio", "Jobs", "Places", "Grades", "Blueprint"].filter((m) => !FRG[m]);
     if (missing.length) { $("login-status").textContent = "Missing game file(s): " + missing.join(", "); return; }
     FRG.World.init($("game-canvas"));
+    FRG.World.setParked((x, y) => playing && !!FRG.EV && FRG.EV.blocks(x, y));
     FRG.World.load("fundy");
     placePlayer(null);
     setupInput();
@@ -724,7 +819,7 @@ FRG.Game = (function () {
     get state() { return state; },
     get player() { return player; },
     fps: () => fps,
-    start, toast, openModal, closeModal, save, newDay, sleep, goMap, takeBikeOut, addMinutes, useEnergy, GAS_PRICE, TANK, KM_PER_TILE,
+    start, toast, openModal, closeModal, save, newDay, sleep, goMap, takeBikeOut, enterCar, exitCar, addMinutes, useEnergy, GAS_PRICE, TANK, KM_PER_TILE,
     objective, objectiveChanged, checkLevel, jobsToNext, LEVELS
   };
 })();

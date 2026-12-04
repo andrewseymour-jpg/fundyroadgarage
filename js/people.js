@@ -10,6 +10,7 @@ window.FRG = window.FRG || {};
  *                           0 = +x, down-right on screen); phase 0..1 through one walk cycle (two steps); phase < 0 = standing
  *   cyclist(look)           { frame(dir16, pedal) -> canvas }      dir 0..15; pedal 0..1 through one crank turn
  *   moto(look)              { frame(dir16, spin) -> canvas }       the dirt bike; spin 0..1 through a wheel turn
+ *   car(colour)             { frame(dir16) -> canvas }             the electric car you can drive
  *   FOOT_Y, BIKE_FOOT_Y     how far below the canvas bottom-centre the ground point is (for FRG.World.render footY)
  *   dirOf(dx, dy, n)        a world direction -> the nearest of n headings
  *   STRIDE, RUN_STRIDE      tiles travelled in one walk cycle, so animation matches speed
@@ -309,5 +310,52 @@ FRG.People = (function () {
     return (mcache[k] = { frame });
   }
 
-  return { walker, cyclist, moto, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+  /* ------------------------------------------------------------------ the electric car */
+  // a small hatchback seen from any of 16 headings: oriented boxes (body, cabin) with the faces toward the camera drawn
+  function drawCar(col, dir) {
+    const W = 140, H = 96, AX = 70, AY = 66;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    const T = projector(dir * Math.PI / 8, AX, AY), P = T.P, h = dir * Math.PI / 8;
+    const fx = Math.cos(h), fy = Math.sin(h), lx = -fy, ly = fx;
+    const poly = (pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); };
+    // a box from u0..u1 (forward), v0..v1 (sideways), z0..z1 (up); top inset makes the cabin taper
+    function box(u0, u1, v0, v1, z0, z1, colr, inset, glass) {
+      const t = inset || 0;
+      const B = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], Tp = [[u0 + t, v0 + t * 0.5], [u1 - t * 1.4, v0 + t * 0.5], [u1 - t * 1.4, v1 - t * 0.5], [u0 + t, v1 - t * 0.5]];
+      // faces: front (+u), back (-u), right (+v), left (-v), with their outward normals in tile space
+      const faces = [[1, 2, fx, fy, "front"], [3, 0, -fx, -fy, "back"], [2, 3, lx, ly, "side"], [0, 1, -lx, -ly, "side"]];
+      for (const [a, b, nx, ny, kind] of faces) {
+        if (nx + ny <= 0.001) continue;
+        const f = 0.8 + 0.16 * ((ny - nx + 2) / 4);
+        const q = [P(B[a][0], B[a][1], z0), P(B[b][0], B[b][1], z0), P(Tp[b][0], Tp[b][1], z1), P(Tp[a][0], Tp[a][1], z1)];
+        poly(q, shade(colr, f));
+        if (glass) {
+          const m = (p0, p1, k) => [p0[0] + (p1[0] - p0[0]) * k, p0[1] + (p1[1] - p0[1]) * k];
+          const lo0 = m(q[0], q[3], 0.18), lo1 = m(q[1], q[2], 0.18), hi0 = m(q[0], q[3], 0.85), hi1 = m(q[1], q[2], 0.85);
+          poly([m(lo0, lo1, 0.08), m(lo0, lo1, 0.92), m(hi0, hi1, 0.92), m(hi0, hi1, 0.08)], kind === "side" ? "#7fa3b8" : "#9cc0d2");
+        }
+        if (kind === "front" && !glass) { poly([P(u1, v0 + 3, z0 + 6), P(u1, v0 + 9, z0 + 6), P(u1, v0 + 9, z0 + 10), P(u1, v0 + 3, z0 + 10)], "#f6e7b0"); poly([P(u1, v1 - 9, z0 + 6), P(u1, v1 - 3, z0 + 6), P(u1, v1 - 3, z0 + 10), P(u1, v1 - 9, z0 + 10)], "#f6e7b0"); }
+        if (kind === "back" && !glass) { poly([P(u0, v0 + 3, z0 + 7), P(u0, v0 + 9, z0 + 7), P(u0, v0 + 9, z0 + 10), P(u0, v0 + 3, z0 + 10)], "#c8553d"); poly([P(u0, v1 - 9, z0 + 7), P(u0, v1 - 3, z0 + 7), P(u0, v1 - 3, z0 + 10), P(u0, v1 - 9, z0 + 10)], "#c8553d"); }
+      }
+      poly(Tp.map(([u, v]) => P(u, v, z1)), shade(colr, 1.06));
+    }
+    const L = 40, Wd = 17;
+    // shadow
+    c.fillStyle = "rgba(0,0,0,.22)"; { const pts = [[-L - 2, -Wd - 2], [L + 2, -Wd - 2], [L + 2, Wd + 2], [-L - 2, Wd + 2]].map(([u, v]) => P(u, v, 0)); c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); }
+    // wheels: dark blocks at the corners, mostly hidden by the body
+    for (const u of [-L + 11, L - 11]) for (const v of [-Wd + 1, Wd - 5]) box(u - 7, u + 7, v, v + 4, 0, 13, "#1e2226");
+    box(-L, L, -Wd, Wd, 5, 18, col);                                   // body
+    box(-L + 10, L - 14, -Wd + 1, Wd - 1, 18, 31, col, 4, true);      // cabin with windows
+    return cv;
+  }
+  const kcache = {};
+  function car(col) {
+    col = col || "#e9edf0";
+    if (kcache[col]) return kcache[col];
+    const frames = {};
+    return (kcache[col] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir)) });
+  }
+
+  return { walker, cyclist, moto, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
 })();
