@@ -60,7 +60,7 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The electric car:** Ines Boudreau's car is towed in dead with a half-full battery. Find the flat 12 V battery, then buy the car. Drive it with the arrow keys (down brakes and gets energy back by regen). The battery meter shows kWh, the range, and what speed and the heater cost. Plan trips at 80 or 100 km/h with the heater on or off; run out and you pay for a tow. Charge from a wall plug overnight, install a Level 2 charger, or fast charge in the city. The cold weakens the 12 V battery, and roadside calls pay $45.
 - **The winter storm:** a snowstorm cuts the town's power. Thaw the plow's gelled diesel and pick the right gear, get the ambulance ready, power the garage from the car's battery (pick what to run under 3,600 W, then work out the hours), and keep the dairy's milking machines going. Then the town council decides about the garage.
 
-**Phase 7 (this version, teacher dashboard):**
+**Phase 7 (teacher dashboard):**
 
 - **The dashboard** is `teacher.html` (a "Teacher dashboard" link is on the game's sign-in screen). Sign in with the class code and a teacher PIN; a new class code needs the school setup code once.
 - **Class:** each outcome's class average, weakest first, and each unit's; how many students have enough evidence; enrichment work above the target level shown separately
@@ -71,9 +71,20 @@ It runs in any modern browser with no install and no build step, and is designed
 - **Exports:** a gradebook CSV (percent per outcome and unit), a raw events CSV and a write-ups CSV
 - **In the game:** every graded answer is now kept with its date and level, play time is counted per day (only while the student is active), the job log keeps the write-up score and tests used, and the write-up has an optional note box. Saves from before this version still show their in-game percents.
 
-Still to come: the class pilot, and a racing sponsorship (see the design document).
+**Phase 8 (this version, racing sponsorship):**
 
-**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), Walt and the tapes, Ines Boudreau, Pat Gaudet the electrician, the quick-lube chain, the storm and the council, the townsfolk's names, lines and friendship scenes, and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
+- **The speedway:** a new map at the north end of the city (an exit by the trades college): a 700 m road course with a front straight, a hairpin and a fast sweeper, pit garages, the race office, a dyno shed, grandstands and a timing tower.
+- **The sponsorship:** at Level 2, once the class engine is rebuilt, Dot at Bayside Parts offers a $600 race fund. Wade at the salvage yard sells a tired hatchback for $250 of it, and it lives in your pit garage. Stu Hiltz, the retired racer, watches from the stands on weekends.
+- **Building the car:** twelve parts paid from the race fund, each with a one-line reason and a drawing: plugs and filter, intake and exhaust, new rings, thin oil (power); stripping the interior, light wheels (weight); sport tires and slicks (grip); stiff springs, bigger brakes, high-temperature brake fluid and a rear wing. The first time each goes in, the student answers a question about why it works (graded, outcomes 3.10, 3.11, 3.12, 3.14, 3.4, 4.4, 4.5, 5.4, 5.5, 5.6 and 6.4).
+- **Tuning:** the final drive ratio (a higher number pulls harder, a lower one goes faster before the rev limiter), tire choice (slicks are fast in the dry and poor in the rain) and the wing on or off. The dyno draws the power and torque curves; the first run asks the student to read where the power peaks.
+- **Racing:** arrow keys to drive (go, brake and reverse, steer); the car shifts itself. Practice laps alone, or race the Novice Cup (3 rounds), then the Club Series (4 rounds, faster cars) and the Fundy 100. Points 10/7/5/3/2/1, prize money goes into the race fund, and more sponsor money comes with a podium (Dot) and the Novice Cup (Valley Motors). One race a day, the track is open 9 to 7, snow closes it and rain makes it wet. Esc stops a race.
+- **The debrief:** after each run the game reads the car's numbers and says what to change: time on the rev limiter (lower the final drive), never reaching the top of 3rd (raise it), sliding (brake earlier, more grip), time off the track, brake fade, slicks in the rain.
+- **Lap board:** each student's best lap, and a shared board of the fastest laps from every class (`sql/supabase-race.sql`, run once). A teacher can take their class off the shared board on the dashboard (Settings, Racing).
+- The physics (`js/race-sim.js`) are simple but real: power and gearing through a 3-speed automatic, air drag, rolling resistance, tire grip (friction x weight, plus downforce), brake heat and fade.
+
+Still to come: the class pilot.
+
+**Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), Walt and the tapes, Ines Boudreau, Pat Gaudet the electrician, the quick-lube chain, the storm and the council, the townsfolk's names, lines and friendship scenes, the customer names, and at the speedway Bev Langille (race office), Valley Motors and the drivers (Jo Comeau, Ray Melanson, Kim Doucette, Sam Pothier, Lee Hatt, Max Boutilier, Ali Whynot). The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
 
 ## Playing
 
@@ -87,10 +98,25 @@ Open `index.html`, or host the folder on GitHub Pages.
 | Get on or off the bike | B (any time, or the Get off button) |
 | Get on or off the dirt bike | V (any time, or the Get off button) |
 | On a bike: go / brake (back up when stopped) / steer | Up / Down / Left and Right |
+| Racing: go / brake (back up when stopped) / steer | Up / Down / Left and Right (Esc stops the race) |
 | Gears, bike or dirt bike (down / up) | Q / R |
 | Logbook | L |
 | Menu | Esc |
 | Mute | M |
+
+## Testing the game (teacher tester)
+
+Open `index.html?test` (for example `https://<your-site>/index.html?test`). A red **Tester** button appears (or press F2). By default nothing you do while testing is graded or saved, so you can sign in with any name, or press **Quick start as "Tester"**. Two switches at the top turn grading and saving back on.
+
+- **Go to:** every map with its doors, spots, people and exits. **Go** stands you there; **Open** uses it right away. Going to a person also sets the time and day they're there.
+- **World:** time of day, next morning, weather, season, level, +$100, full energy, make a training block due.
+- **Progress:** presets (new game, Level 1, Level 2 with the engines done, Level 3, racing ready, Red Seal), every story flag as a checkbox, and townsfolk friendship (talk, or add a heart to reach the next scene).
+- **Jobs:** every job and every fault in it. **Start** puts it in bay 1, puts its part on the shelf and opens it.
+- **Questions:** every question from the jobs, the training blocks, the townsfolk and racing. **Show the answers** lists each with its answer and the reason, for reviewing the content; **Try** opens it the way a student sees it, with its picture.
+- **Racing:** sponsor, car and race fund, another race today, open the pit, office and dyno, and let the computer drive your car.
+- **State:** the whole save as text, to copy or edit (for example to jump to a story stage).
+
+The answers you give while testing are listed at the bottom of the panel. Without `?test` the game has no tester.
 
 ## Cloud saves
 
@@ -99,6 +125,7 @@ Saves use the `frg_*` tables and functions in Supabase, kept separate from Blomi
 1. Open `sql/supabase-secure.sql`, change the school setup code from `CHANGE-ME`, and run it in the Supabase SQL editor.
 2. Optionally run `sql/supabase-daily.sql`.
 3. For the teacher dashboard's settings (target level, weighting, unit focus, practice blocks, days off), run `sql/supabase-dashboard.sql`. Until then the dashboard still shows the class, but settings stay on the computer they were saved on.
+4. For the shared race board (fastest laps across classes), run `sql/supabase-race.sql`. Until then the game shows lap times saved on that computer.
 
 Until then the game saves on the computer it's played on.
 
@@ -111,7 +138,10 @@ Until then the game saves on the computer it's played on.
 | `js/world.js` | Loads one map at a time and draws it (cached ground and sprites, depth sorting, night, rain); collisions and "what's nearby" |
 | `js/life.js` | The town's life: people walking, cars, a boat, gulls, chimney smoke |
 | `js/people.js` | Characters and the bike as jointed 3D figures, drawn once per pose and cached |
-| `js/map-fundy.js`, `js/map-garage.js`, `js/map-city.js`, `js/map-back.js`, `js/map-farm.js` | The maps: Fundy Road, inside the garage, Mercer Falls, the back country, and the shore trail and farm |
+| `js/map-fundy.js`, `js/map-garage.js`, `js/map-city.js`, `js/map-back.js`, `js/map-farm.js`, `js/map-speedway.js` | The maps: Fundy Road, inside the garage, Mercer Falls, the back country, the shore trail and farm, and the speedway (its track centre line is used by the race physics) |
+| `js/race-sim.js` | Race physics and computer drivers: engine power and gearing, drag, tire grip, brakes and heat, laps |
+| `js/race.js` | Racing in the game: the sponsorship, the pit garage (parts, tuning), the dyno, the race office and series, the race HUD and the debrief |
+| `js/bp-race.js` | Blueprint drawings for racing: final drive, power for each kilogram, tires, brake heat, the wing, the air pump, springs, the dyno chart |
 | `js/art.js`, `js/art-more.js` | Every building, tree, vehicle and prop, drawn in code |
 | `js/jobs-data.js` | Customers, parts, the write-up words, the first three jobs, and `add()`, the shorthand the other job files use |
 | `js/jobs-small.js`, `js/jobs-drive.js`, `js/jobs-car.js` | The other jobs: small engines, drive and hydraulics, cars and trucks |

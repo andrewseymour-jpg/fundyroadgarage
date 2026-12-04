@@ -611,4 +611,57 @@ window.FRG = window.FRG || {};
     })
   });
 
+
+  /* ---------------------------------------------------- Mercer Falls Speedway */
+  Object.assign(M, {
+    // a row of pit garages: roll-up doors facing the paddock (+y)
+    pitGarage: () => I.sprite(8, 2.5, 66, (c, P) => {
+      box(c, P, 0, 0, 0, 8, 2.5, 40, "#d9dde2");
+      for (let k = 0; k < 4; k++) { const x0 = 0.25 + k * 1.95; wall(c, P, 2.506, x0, x0 + 1.55, 0, 30, "#5d6b78"); for (let z = 4; z < 30; z += 5) wall(c, P, 2.508, x0, x0 + 1.55, z, z + 1, "#4c5865"); }
+      flatRoof(c, P, 8, 2.5, 40, "#b9bec4");
+      box(c, P, 0, 2.35, 40, 8, 0.15, 8, "#c8443a");
+      wallText(c, P, 4, 2.502, 35, "PIT", FONT(7), "#f4efe4");
+    }),
+    raceOffice: () => I.sprite(4, 2.5, 74, (c, P) => {
+      box(c, P, 0, 0, 0, 4, 2.5, 34, "#f2f0ea");
+      windowsL(c, P, 2.506, [[0.3, 1.4], [2.6, 3.7]], 9, 26, "#3d4852");
+      door(c, P, 2.506, 1.75, 2.25, 26, "#c8443a");
+      flatRoof(c, P, 4, 2.5, 34, "#c9cdd2");
+      // a chequered band and the sign
+      for (let k = 0; k < 16; k++) wall(c, P, 2.508, k * 0.25, k * 0.25 + 0.25, 34, 37, k % 2 ? "#1d2226" : "#f2f0ea");
+      wall(c, P, 2.51, 0.4, 3.6, 40, 52, "#1d2226"); wallText(c, P, 2, 2.512, 46, "RACE OFFICE", FONT(8), "#f6d58e");
+      box(c, P, 1.85, 1.1, 34, 0.08, 0.08, 18, "#3d4852");
+      lightAt("raceOffice", P, 2, 2.7, 24, 30);
+    }),
+    dynoShed: () => I.sprite(3, 2.5, 60, (c, P) => {
+      box(c, P, 0, 0, 0, 3, 2.5, 36, "#5d6b78");
+      wall(c, P, 2.506, 0.3, 2.2, 0, 28, "#2b323b");
+      box(c, P, 0.5, 1.6, 0, 1.4, 0.9, 3, "#8a929c");
+      flatRoof(c, P, 3, 2.5, 36, "#3d4852");
+      wall(c, P, 2.51, 0.3, 2.7, 29, 35, "#e0b23b"); wallText(c, P, 1.5, 2.512, 32, "DYNO", FONT(6), "#1f2328");
+    }),
+    // the grandstand: six rows stepping up away from the track (the track is at +y), with a roof
+    grandstand: () => I.sprite(8, 3, 92, (c, P) => {
+      box(c, P, 0, 0, 0, 8, 0.2, 70, "#8a929c");
+      for (let i = 5; i >= 0; i--) {            // back (high) rows first, so the front rows draw over them
+        const y = 0.2 + (5 - i) * 0.45, z = 4 + i * 9;
+        box(c, P, 0, y, 0, 8, 0.45, z + 3, i % 2 ? "#c9cdd2" : "#b9bec4");
+        for (let k = 0; k < 16; k++) if (((k * 7 + i * 3) % 5) < 3) {
+          const col = ["#c8443a", "#2f5d8c", "#e0b23b", "#3f7a4a", "#f2f0ea"][(k + i) % 5];
+          box(c, P, 0.18 + k * 0.48, y + 0.1, z + 3, 0.24, 0.2, 9, col);
+          box(c, P, 0.22 + k * 0.48, y + 0.14, z + 12, 0.16, 0.12, 5, "#e8b48a");
+        }
+      }
+      for (const x of [0.1, 3.9, 7.8]) box(c, P, x, 0.05, 0, 0.1, 0.1, 74, "#5d6b78");
+      poly(c, [P(-0.1, -0.1, 76), P(8.1, -0.1, 76), P(8.1, 1.6, 72), P(-0.1, 1.6, 72)], "#3d4852");
+    }),
+    raceTower: () => I.sprite(2, 2, 110, (c, P) => {
+      box(c, P, 0.4, 0.4, 0, 1.2, 1.2, 64, "#d9dde2");
+      box(c, P, 0, 0, 64, 2, 2, 26, "#3d4852");
+      wall(c, P, 2.006, 0.15, 1.85, 68, 86, GLASS); wallR(c, P, 2.006, 0.15, 1.85, 68, 86, GLASS);
+      flatRoof(c, P, 2, 2, 90, "#c8443a");
+      box(c, P, 0.95, 0.95, 90, 0.1, 0.1, 16, "#3d4852");
+    })
+  });
+
 })();

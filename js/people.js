@@ -10,7 +10,7 @@ window.FRG = window.FRG || {};
  *                           0 = +x, down-right on screen); phase 0..1 through one walk cycle (two steps); phase < 0 = standing
  *   cyclist(look)           { frame(dir16, pedal) -> canvas }      dir 0..15; pedal 0..1 through one crank turn
  *   moto(look)              { frame(dir16, spin) -> canvas }       the dirt bike; spin 0..1 through a wheel turn
- *   car(colour)             { frame(dir16) -> canvas }             the electric car you can drive
+ *   car(colour, opt)        { frame(dir16) -> canvas }             the electric car; opt { stripe, spoiler } for race cars
  *   FOOT_Y, BIKE_FOOT_Y     how far below the canvas bottom-centre the ground point is (for FRG.World.render footY)
  *   dirOf(dx, dy, n)        a world direction -> the nearest of n headings
  *   STRIDE, RUN_STRIDE      tiles travelled in one walk cycle, so animation matches speed
@@ -312,7 +312,8 @@ FRG.People = (function () {
 
   /* ------------------------------------------------------------------ the electric car */
   // a small hatchback seen from any of 16 headings: oriented boxes (body, cabin) with the faces toward the camera drawn
-  function drawCar(col, dir) {
+  function drawCar(col, dir, opt) {
+    opt = opt || {};
     const W = 140, H = 96, AX = 70, AY = 66;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
@@ -347,14 +348,26 @@ FRG.People = (function () {
     for (const u of [-L + 11, L - 11]) for (const v of [-Wd + 1, Wd - 5]) box(u - 7, u + 7, v, v + 4, 0, 13, "#1e2226");
     box(-L, L, -Wd, Wd, 5, 18, col);                                   // body
     box(-L + 10, L - 14, -Wd + 1, Wd - 1, 18, 31, col, 4, true);      // cabin with windows
+    // a race car: a stripe over the hood, roof and trunk, and a spoiler on the back
+    if (opt.stripe) {
+      const sv = 4;
+      poly([P(L - 14, -sv, 18.2), P(L, -sv, 18.2), P(L, sv, 18.2), P(L - 14, sv, 18.2)], opt.stripe);
+      poly([P(-L, -sv, 18.2), P(-L + 10, -sv, 18.2), P(-L + 10, sv, 18.2), P(-L, sv, 18.2)], opt.stripe);
+      poly([P(-L + 14, -sv, 31.2), P(L - 19.6, -sv, 31.2), P(L - 19.6, sv, 31.2), P(-L + 14, sv, 31.2)], opt.stripe);
+    }
+    if (opt.spoiler) {
+      for (const v of [-Wd + 4, Wd - 6]) box(-L + 1, -L + 3, v, v + 2, 18, 25, "#1e2226");
+      box(-L - 1, -L + 5, -Wd, Wd, 25, 27, opt.stripe || "#1e2226");
+    }
     return cv;
   }
   const kcache = {};
-  function car(col) {
+  function car(col, opt) {
     col = col || "#e9edf0";
-    if (kcache[col]) return kcache[col];
+    const k = col + "|" + (opt ? [opt.stripe || "", opt.spoiler ? 1 : 0].join("|") : "");
+    if (kcache[k]) return kcache[k];
     const frames = {};
-    return (kcache[col] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir)) });
+    return (kcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir, opt)) });
   }
 
   return { walker, cyclist, moto, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };

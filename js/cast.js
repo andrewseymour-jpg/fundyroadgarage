@@ -162,13 +162,14 @@ FRG.Cast = (function () {
     hiltz: {
       name: "Stu Hiltz", role: "Retired stock-car racer",
       look: { skin: "#f2c9a5", hair: "#8a8a8a", shirt: "#3a3a42", pants: "#5a4a36", hat: "#e0b23b" },
-      where: [["fundy", 18.5, 18.5, 1, 9, 12], ["fundy", 11.2, 25.6, 3, 14, 17]],
+      where: [["speedway", 30.2, 39.4, 1, 10, 17, [5, 6]], ["fundy", 18.5, 18.5, 1, 9, 12, [0, 1, 2, 3, 4]], ["fundy", 11.2, 25.6, 3, 14, 17, [0, 1, 2, 3, 4]]],
       lines: [
         "In my day we raced on dirt, and we liked it.",
         "Low gear to pull, high gear to fly. That's all you need to know about gears.",
         "Torque gets you moving. Horsepower keeps you going.",
         "Never trust a car that's too clean.",
-        "I won the Fundy 100 in 1987. Ask me about it. Actually, don't. I'll tell you anyway."
+        "I won the Fundy 100 in 1987. Ask me about it. Actually, don't. I'll tell you anyway.",
+        "Weekends, you'll find me at the speedway. Somebody has to tell those kids they're braking too late."
       ],
       scenes: [
         { say: "Raced stock cars for twenty years. Crashed eleven of them. Your great-uncle rebuilt every one." },

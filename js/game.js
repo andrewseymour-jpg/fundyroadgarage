@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {},
+      events: [], play: {}, classSet: {}, race: {},
       savedAt: 0
     };
   }
@@ -459,6 +459,9 @@ FRG.Game = (function () {
     }
     const story = FRG.Story ? FRG.Story.objective() : "";
     if (story) return story;
+    // racing (Phase 8): at the speedway, or while the car is still being set up
+    const race = FRG.Race ? FRG.Race.objective(map) : "";
+    if (race && (map === "speedway" || !FRG.Race.started())) return race;
     if (J.board.length || J.done === 0) return J.done === 0 && map !== "garage" ? "Go into your garage and check the work orders on the desk." : "Take a job from the work orders on the garage desk.";
     if (J.done >= 1 && !f.bikeFrame) return "Buy the old bike frame at the salvage yard, or wait for new work tomorrow.";
     if (J.done >= 2 && !f.recycled && FRG.Shop.wasteCount()) return "Take the garage's old oil, batteries and tires to the salvage yard to be recycled.";
@@ -637,7 +640,9 @@ FRG.Game = (function () {
   function frame(t) {
     const dt = Math.min(50, last ? t - last : 16); last = t;
     countPlay(dt);
-    if (playing && !modalOpen()) {
+    const racing = playing && FRG.Race && FRG.Race.active();
+    if (racing && !modalOpen()) FRG.Race.update(dt, vehicleInput());
+    else if (playing && !modalOpen()) {
       tick(dt);
       FRG.Life.update(dt, { player, hour: hour(), season: state.season, gfx: FRG.Settings.gfx() });
       FRG.Trail.update(dt, player);
@@ -646,15 +651,18 @@ FRG.Game = (function () {
       updateBanner();
     }
     const mapId = FRG.World.map().id;
-    const people = player.img ? [player].concat(playing ? npcs().concat(FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : []) : []) : [];
-    // the camera follows smoothly, looking a little ahead when you move fast
-    const vx = state.riding ? Math.cos(player.h) * player.v : player.vx, vy = state.riding ? Math.sin(player.h) * player.v : player.vy;
-    const tx = player.x + vx * 0.28, ty = player.y + vy * 0.28;
+    const raceCars = playing && FRG.Race ? FRG.Race.sprites(mapId) : [];
+    const people = racing ? raceCars.concat(FRG.Life.list())
+      : player.img ? [player].concat(playing ? npcs().concat(FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : [], raceCars) : []) : [];
+    // the camera follows smoothly, looking a little ahead when you move fast (in a race: your race car)
+    const fo = racing ? FRG.Race.focus() : null;
+    const vx = fo ? fo.vx : state.riding ? Math.cos(player.h) * player.v : player.vx, vy = fo ? fo.vy : state.riding ? Math.sin(player.h) * player.v : player.vy;
+    const tx = (fo ? fo.x : player.x) + vx * 0.28, ty = (fo ? fo.y : player.y) + vy * 0.28;
     if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; }
     else { const k = 1 - Math.exp(-dt / 140); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
     FRG.World.render({ people, cam, hour: hour(), weather: state.weather, season: state.season, dark: playing && FRG.Storm ? FRG.Storm.dark(mapId) : 0, gfx: FRG.Settings.gfx(), dt });
     if (playing) { updateHUD(); updateObjective(); }
-    if (FRG.Audio && playing) FRG.Audio.engine(onMoto() && !modalOpen() ? player.rpm || 0 : 0);
+    if (FRG.Audio && playing) FRG.Audio.engine(modalOpen() ? 0 : racing ? FRG.Race.rpm() * 2 : onMoto() ? player.rpm || 0 : 0);
     if (FRG.Audio && playing) FRG.Audio.update({ hour: hour(), season: state.season, weather: state.weather, waterDist: FRG.World.waterDist(player), inside: !FRG.World.map().outdoor });
     fpsN++; if (t - fpsT > 1000) { fps = fpsN; fpsN = 0; fpsT = t; }
     requestAnimationFrame(frame);
@@ -668,10 +676,11 @@ FRG.Game = (function () {
     if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
     if (k === "escape") {
       if (!$("modal").classList.contains("hidden")) { closeModal(); e.preventDefault(); return; }
-      if (playing && !modalOpen()) { openPause(); e.preventDefault(); }
+      if (playing && !modalOpen()) { if (FRG.Race && FRG.Race.active()) FRG.Race.retire(); else openPause(); e.preventDefault(); }
       return;
     }
     if (!playing || modalOpen()) return;
+    if (FRG.Race && FRG.Race.active()) { held.add(k); if (ARROWS[k] || FRG.Settings.actionFor(k)) e.preventDefault(); return; }
     if (FRG.Settings.is("interact", e) || k === "enter") { interact(); e.preventDefault(); return; }
     if (FRG.Settings.is("ride", e)) { toggleRide("bike"); return; }
     if (FRG.Settings.is("moto", e)) { toggleRide("dirt"); return; }
@@ -689,11 +698,11 @@ FRG.Game = (function () {
     window.addEventListener("blur", () => { held.clear(); Object.keys(pad).forEach((k) => (pad[k] = false)); });
     document.querySelectorAll("[data-pad]").forEach((b) => {
       const id = b.dataset.pad;
-      const on = (e) => { e.preventDefault(); if (id === "use") interact(); else if (id === "ride") toggleRide("bike"); else if (id === "moto") toggleRide("dirt"); else if (id === "gdown") shiftGear(-1); else if (id === "gup") shiftGear(1); else pad[id] = true; };
+      const on = (e) => { e.preventDefault(); if (FRG.Race && FRG.Race.active() && pad[id] == null) return; if (id === "use") interact(); else if (id === "ride") toggleRide("bike"); else if (id === "moto") toggleRide("dirt"); else if (id === "gdown") shiftGear(-1); else if (id === "gup") shiftGear(1); else pad[id] = true; };
       const off = (e) => { e.preventDefault(); if (pad[id] != null) pad[id] = false; };
       b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
     });
-    $("btn-menu").onclick = () => { if (playing && !modalOpen()) openPause(); };
+    $("btn-menu").onclick = () => { if (playing && !modalOpen()) { if (FRG.Race && FRG.Race.active()) FRG.Race.retire(); else openPause(); } };
     $("btn-log").onclick = () => { if (playing && !modalOpen()) FRG.Places.logbook(); };
     $("modal-close").onclick = closeModal;
   }
