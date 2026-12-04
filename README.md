@@ -53,14 +53,25 @@ It runs in any modern browser with no install and no build step, and is designed
 - **The tech library** at the Fundy Shore Library: 15 short, picture-first topics (gas engines, two-strokes, diesels, carburetors, ignition, cooling, oil, belts and chains, transmissions, differentials, hydraulics, circuits, starting and charging, hybrids and EVs). Topics open as you do related jobs. Each ends with questions to look up and a list of your own jobs on that system.
 - **Bayside Parts** shows the part you need first; the rest of the catalogue folds away
 
-**Phase 6 (this version, story):**
+**Phase 6 (story):**
 
 - **The pickup and the tapes:** under the big tarp in bay 2 is your great-uncle Walt's old pickup. Fix it one system at a time as you level up: the battery, the drum brakes, the fuel (stale gas, the filter), the cooling (a cracked hose), the ignition (points) and, at Level 3, the head gasket with no hints. Each system has its own read-it-yourself picture. A shoebox in the cab holds six cassette tapes of Walt talking about the town's machines (with an optional voice); each opens as a system gets fixed. Once it runs, the shop truck drives you to the farm or the city (it burns about 0.13 L of gas a km).
 - **The town arc:** a quick-lube chain at the highway exit wants the town's fleet work (Chief Tobin warns you at Level 2). At Level 3 the town's own trucks start coming to you: the plow's lift, the school bus heater and the fire truck's pump drain.
 - **The electric car:** Ines Boudreau's car is towed in dead with a half-full battery. Find the flat 12 V battery, then buy the car. Drive it with the arrow keys (down brakes and gets energy back by regen). The battery meter shows kWh, the range, and what speed and the heater cost. Plan trips at 80 or 100 km/h with the heater on or off; run out and you pay for a tow. Charge from a wall plug overnight, install a Level 2 charger, or fast charge in the city. The cold weakens the 12 V battery, and roadside calls pay $45.
 - **The winter storm:** a snowstorm cuts the town's power. Thaw the plow's gelled diesel and pick the right gear, get the ambulance ready, power the garage from the car's battery (pick what to run under 3,600 W, then work out the hours), and keep the dairy's milking machines going. Then the town council decides about the garage.
 
-Still to come: a racing sponsorship and the teacher dashboard (see the design document).
+**Phase 7 (this version, teacher dashboard):**
+
+- **The dashboard** is `teacher.html` (a "Teacher dashboard" link is on the game's sign-in screen). Sign in with the class code and a teacher PIN; a new class code needs the school setup code once.
+- **Class:** each outcome's class average, weakest first, and each unit's; how many students have enough evidence; enrichment work above the target level shown separately
+- **Students:** level, time played, last played, jobs, tested vs guessed, hint use and an overall percent. Click a student for their outcomes and units, time played over the last 14 days and recent jobs with their write-ups.
+- **Write-ups:** every 3C write-up and the optional note, filtered by outcome, by student, or only the ones with a note
+- **Flags:** low accuracy on an outcome (under 50%), heavy guessing, not playing for 5 or more class days, and the Level 1 rebuild not done, plus a rebuild pre-lab list of who's ready
+- **Settings:** the target level (default Level 2), the recent-attempt weight (default 60%), a unit focus that brings up more work orders from chosen areas, practice training blocks, and class days off. Grades on the dashboard are recomputed from every attempt, so new settings apply to past work too; the game picks them up when a student next signs in.
+- **Exports:** a gradebook CSV (percent per outcome and unit), a raw events CSV and a write-ups CSV
+- **In the game:** every graded answer is now kept with its date and level, play time is counted per day (only while the student is active), the job log keeps the write-up score and tests used, and the write-up has an optional note box. Saves from before this version still show their in-game percents.
+
+Still to come: the class pilot, and a racing sponsorship (see the design document).
 
 **Placeholders to review:** the mentor's name (Mr. Ainsley), the city's name (Mercer Falls), Walt and the tapes, Ines Boudreau, Pat Gaudet the electrician, the quick-lube chain, the storm and the council, the townsfolk's names, lines and friendship scenes, and the customer names. The job content (tests, repair steps, questions) is a first draft and needs a teacher's accuracy check before students use it.
 
@@ -87,6 +98,7 @@ Saves use the `frg_*` tables and functions in Supabase, kept separate from Blomi
 
 1. Open `sql/supabase-secure.sql`, change the school setup code from `CHANGE-ME`, and run it in the Supabase SQL editor.
 2. Optionally run `sql/supabase-daily.sql`.
+3. For the teacher dashboard's settings (target level, weighting, unit focus, practice blocks, days off), run `sql/supabase-dashboard.sql`. Until then the dashboard still shows the class, but settings stay on the computer they were saved on.
 
 Until then the game saves on the computer it's played on.
 
@@ -117,9 +129,10 @@ Until then the game saves on the computer it's played on.
 | `js/storm.js` | The winter storm: the four tasks, the council and the ending |
 | `js/jobs-fleet.js`, `js/bp-story.js` | The town's fleet jobs; drawings for the story |
 | `js/blueprint.js` | Blueprint teaching drawings |
-| `js/grades.js` | Outcomes and recent-weighted percents |
+| `js/grades.js` | Outcomes, areas and units; recent-weighted percents; every attempt kept for the dashboard |
 | `js/places.js` | Shops, food, home, the bus, the college, the bike rebuild, the mentor and the logbook |
 | `js/iso.js` | Isometric projection and drawing helpers |
 | `js/settings.js`, `js/audio.js`, `js/music.js` | Settings, sound effects, music |
-| `js/cloud-sync.js`, `js/login-memory.js` | Saving and recent logins |
+| `js/cloud-sync.js`, `js/login-memory.js` | Saving and recent logins; teacher sign-in, class saves and class settings |
+| `teacher.html`, `dashboard.css`, `js/dashboard.js` | The teacher dashboard |
 | `tools/perf-test.html` | Chromebook performance test |

@@ -430,21 +430,46 @@ function headers(extra = {}) {
     if (!res.ok) return { httpError: res.status };
     return { data: await res.json() };
   }
+  /* the teacher's class settings (supabase-dashboard.sql): { weight, target, focus: [areas], practice: [levels] } */
+  const setKey = (code) => "frg_classset_" + String(code || "").toUpperCase().trim();
+  const parseSet = (txt) => { try { const o = typeof txt === "string" ? JSON.parse(txt || "{}") : txt; return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  function localSet(code) { try { return parseSet(localStorage.getItem(setKey(code))); } catch (e) { return {}; } }
+
+  // -> { now, off, settings } (settings is null when the class has none saved anywhere we can see)
   async function classInfo(classCode) {
     const code = String(classCode || "").toUpperCase().trim();
     let local = []; try { local = splitOff(localStorage.getItem(offKey(code))); } catch (e) {}
-    if (!isConfigured() || !useRpc) return { now: null, off: local };
+    let ls = null; try { ls = localStorage.getItem(setKey(code)) ? localSet(code) : null; } catch (e) {}
+    if (!isConfigured() || !useRpc) return { now: null, off: local, settings: ls };
     try {
       const sent = Date.now();
       const r = await rpcOptional("frg_class_info", { p_class: code }, 5000);
-      if (r.missing || r.httpError || !r.data) return { now: null, off: local };
+      if (r.missing || r.httpError || !r.data) return { now: null, off: local, settings: ls };
       // allow for the time the request took: the server's "now" was about halfway through it
       const now = Number(r.data.now) ? Number(r.data.now) + (Date.now() - sent) / 2 : null;
       const off = splitOff(r.data.off);
       try { localStorage.setItem(offKey(code), off.join(",")); } catch (e) {}
-      return { now, off };
+      let settings = ls;
+      if (r.data.settings != null) { settings = parseSet(r.data.settings); try { localStorage.setItem(setKey(code), JSON.stringify(settings)); } catch (e) {} }
+      return { now, off, settings };
     } catch (e) {
-      return { now: null, off: local };
+      return { now: null, off: local, settings: ls };
+    }
+  }
+  /* the teacher saves the class settings (needs teacherLogin first when the cloud is set up) */
+  async function setClassSettings(classCode, settings) {
+    const code = String(classCode || "").toUpperCase().trim(), txt = JSON.stringify(settings || {});
+    try { localStorage.setItem(setKey(code), txt); } catch (e) {}
+    if (!isConfigured()) return { ok: true, mode: "local" };
+    if (!useRpc || !teacherSession || teacherSession.code !== code) return { ok: false, error: "Sign in again to save the settings." };
+    try {
+      const r = await rpcOptional("frg_class_set_settings", { p_class: code, p_teacher_hash: teacherSession.hash, p_settings: txt });
+      if (r.missing) return { ok: false, error: "Run sql/supabase-dashboard.sql in Supabase first (it adds class settings)." };
+      if (r.httpError) return { ok: false, error: `Couldn't save (HTTP ${r.httpError}).` };
+      if (!r.data || r.data.status !== "ok") return { ok: false, error: r.data && r.data.status === "locked" ? lockedMsg(r.data) : r.data && r.data.status === "too_large" ? "Settings too large." : "Teacher sign-in no longer valid." };
+      return { ok: true, mode: "cloud" };
+    } catch (e) {
+      return { ok: false, error: "Network problem: " + e.message };
     }
   }
   /* the teacher saves the class's days off (needs teacherLogin first when the cloud is set up) */
@@ -467,6 +492,8 @@ function headers(extra = {}) {
   return {
     classInfo,
     setClassOff,
+    setClassSettings,
+    isConfigured,
     saveLocal,
     hashPin,
     pinHashOf,

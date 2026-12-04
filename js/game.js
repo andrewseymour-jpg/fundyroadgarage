@@ -30,6 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
+      events: [], play: {}, classSet: {},
       savedAt: 0
     };
   }
@@ -581,6 +582,15 @@ FRG.Game = (function () {
     state.timeMin += dtMs / 1000;
     if (state.timeMin >= 26 * 60) newDay(true);
   }
+  /* the teacher's class settings (weighting, target level, unit focus, practice blocks), fetched at sign-in.
+     Kept in the save, so the game still follows them offline. */
+  function loadClassSettings() {
+    const code = state.classCode;
+    FRG.CloudSync.classInfo(code).then((info) => {
+      if (!playing || state.classCode !== code || !info || !info.settings) return;
+      state.classSet = info.settings;
+    }).catch(() => {});
+  }
   function newDay(passedOut) {
     const night = Math.max(0, (31 * 60 - state.timeMin) / 60);
     if (onCar()) exitCar(true);
@@ -616,8 +626,17 @@ FRG.Game = (function () {
 
   /* ------------------------------------------------------------ main loop */
   let last = 0, fpsT = 0, fpsN = 0, fps = 0;
+  /* play time for the teacher: seconds per real date, counted while the game is open, visible and in use
+     (a key, click or touch in the last 2 minutes), including time in job screens */
+  let lastInput = 0;
+  function countPlay(dt) {
+    if (!playing || document.hidden || performance.now() - lastInput > 120000) return;
+    const p = state.play || (state.play = {}), d = FRG.Grades.today();
+    p[d] = (p[d] || 0) + dt / 1000;
+  }
   function frame(t) {
     const dt = Math.min(50, last ? t - last : 16); last = t;
+    countPlay(dt);
     if (playing && !modalOpen()) {
       tick(dt);
       FRG.Life.update(dt, { player, hour: hour(), season: state.season, gfx: FRG.Settings.gfx() });
@@ -665,6 +684,7 @@ FRG.Game = (function () {
   }
   function setupInput() {
     window.addEventListener("keydown", onKey);
+    ["keydown", "pointerdown", "touchstart"].forEach((ev) => window.addEventListener(ev, () => { lastInput = performance.now(); }, { capture: true, passive: true }));
     window.addEventListener("keyup", (e) => { held.delete((e.key || "").toLowerCase()); if (e.key === "Shift") held.delete("shift"); });
     window.addEventListener("blur", () => { held.clear(); Object.keys(pad).forEach((k) => (pad[k] = false)); });
     document.querySelectorAll("[data-pad]").forEach((b) => {
@@ -761,7 +781,9 @@ FRG.Game = (function () {
       FRG.World.load(state.map);
       refreshLook();
       placePlayer(state.pos);
+      loadClassSettings();
       FRG.Jobs.refill();
+      lastInput = performance.now();
       playing = true;
       startAutosave();
       $("creator-modal").classList.add("hidden");

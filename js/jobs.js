@@ -46,14 +46,16 @@ FRG.Jobs = (function () {
   // the job balancer: templates whose outcomes have the least evidence come up most
   function chooseTemplate(exclude) {
     const s = st();
-    const ev = s.evidence || {};
+    const ev = s.evidence || {}, focus = FRG.Grades.settings().focus;
     let best = null, bestScore = -1e9;
     D.TEMPLATES.forEach((t, i) => {
       if (exclude.includes(t.id) || (t.level || 0) > (s.level || 0)) return;
       const tags = Object.values(t.tags).concat(t.variants.map((v) => v.question.outcome));
       const n = tags.reduce((a, o) => a + (ev[o] ? ev[o].n : 0), 0) / tags.length;
       const avg = tags.reduce((a, o) => a + (ev[o] ? ev[o].avg : 0), 0) / tags.length;
-      const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5;
+      // the teacher's unit focus adds weight on top
+      const inFocus = focus.length ? tags.filter((o) => focus.includes(FRG.Grades.area(o))).length / tags.length : 0;
+      const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5 + inFocus * 3;
       if (score > bestScore) { bestScore = score; best = t; }
     });
     return best || D.TEMPLATES[0];
@@ -309,6 +311,7 @@ FRG.Jobs = (function () {
         <div><span class="c">Cause</span> The ${sel("w-part", W.part, ans.part)} was ${sel("w-cond", W.cond, ans.cond)}.</div>
         <div><span class="c">Correction</span> I ${sel("w-act", W.action, ans.action)}.</div>
       </div>
+      <label class="wo-note">Anything else to add? (you can skip this)<textarea id="w-note" maxlength="200" rows="2"></textarea></label>
       <p class="wo-feedback" id="s-fb"></p>
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Sign the work order</button></div>`, "writeup",
       { tip: "Write what was wrong (the cause) and what you did about it (the correction). Keep it short." });
@@ -319,7 +322,10 @@ FRG.Jobs = (function () {
       const corr = a === ans.action ? 1 : 0;
       rec(o.t.tags.writeup, cause, 1, "writeup");
       rec(o.t.tags.writeup, corr, 1, "writeup");
-      jobsState().active.writeup = `The ${p} was ${c}. I ${a}.`;
+      const A = jobsState().active;
+      A.writeup = `The ${p} was ${c}. I ${a}.`;
+      A.wscore = Math.round((cause + corr) * 50);
+      A.extra = ($("w-note").value || "").replace(/\s+/g, " ").trim().slice(0, 200);
       if (cause + corr < 2) G().toast(`The work order should say: the ${ans.part} was ${ans.cond}, and I ${ans.action}.`);
       go("question");
     };
@@ -350,8 +356,11 @@ FRG.Jobs = (function () {
     s.levelJobs = (s.levelJobs || 0) + 1;
     s.log = s.log || [];
     const L = FRG.Library, libBefore = L ? L.ENTRIES.filter(L.unlocked).map((e) => e.id) : [];
-    s.log.push({ d: s.dayCount, wo: o.id, tpl: o.tpl, job: o.title, who: o.cust.name, note: a.writeup || "", guessed: !!a.guessed, hints: Object.keys(o.hints).length });
-    if (s.log.length > 200) s.log.shift();
+    // the teacher's record of the job: real date, level, the write-up and how it scored, tests used, tested or guessed
+    s.log.push({ d: s.dayCount, rd: FRG.Grades.today(), lv: s.level || 0, wo: o.id, tpl: o.tpl, job: o.title, who: o.cust.name,
+      note: a.writeup || "", ws: a.wscore, out: o.t.tags.writeup, extra: a.extra || "", tests: (a.tests || []).length,
+      guessed: !!a.guessed, hints: Object.keys(o.hints).length });
+    if (s.log.length > 400) s.log.shift();
     s.rep = Math.max(0, Math.min(100, (s.rep || 50) + (a.guessed ? -2 : 2)));
     refill();
     if (FRG.World.map().id === "garage") FRG.World.refresh();
