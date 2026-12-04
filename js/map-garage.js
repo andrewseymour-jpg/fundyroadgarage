@@ -88,6 +88,16 @@ FRG.Maps.garage = (function () {
     fill([[W, 0, 0], [W, H, 0], [W, H, -10], [W, 0, -10]], "#4c525a");
   }
 
+  // the customer's machine on the lift: small engines sit on a stand, vehicles on the lift (turned to run along y)
+  const BAY = {
+    mower: ["mowerStand", 1.6, 4.2, 2, 2], generator: ["gensetStand", 1.6, 4.2, 2, 2], chainsaw: ["sawStand", 1.6, 4.2, 2, 2],
+    outboard: ["outboardStand", 1.6, 4.2, 2, 2], atv: ["atv@y", 2, 3.8, 1, 2], tractor: ["tractor@y", 2, 3.8, 1, 2], splitter: ["splitter@y", 2, 3.8, 1, 2]
+  };
+  function bayMachine(j, carSprite) {
+    if (!j) return [];
+    const b = j.machine === "car" ? [carSprite, 2, 3.8, 1, 2] : BAY[j.machine];
+    return b ? [{ sprite: b[0], x: b[1], y: b[2], w: b[3], d: b[4] }] : [];
+  }
   function decor() {
     const st = S(), f = st.flags || {};
     const j = job();
@@ -107,8 +117,7 @@ FRG.Maps.garage = (function () {
       // bay 1: the lift, and the customer's machine on it
       { sprite: "liftPost", x: 1.1, y: 4.6, w: 0.4, d: 0.4 },
       { sprite: "liftPost", x: 3.5, y: 4.6, w: 0.4, d: 0.4 },
-      { sprite: "mowerStand", x: 1.6, y: 4.2, w: 2, d: 2, when: () => !!j && j.machine === "mower" },
-      { sprite: carSprite, x: 2, y: 3.8, w: 1, d: 2, when: () => !!j && j.machine === "car" },
+      ...bayMachine(j, carSprite),
       // back wall: workbench and tool chest behind bay 1, compressor
       { sprite: "workbench", x: 0.8, y: 0, w: 2, d: 1 },
       { sprite: "toolChest", x: 3.2, y: 0, w: 1, d: 1 },
