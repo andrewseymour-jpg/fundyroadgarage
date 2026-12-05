@@ -409,7 +409,7 @@ window.FRG = window.FRG || {};
     }),
     // the restored trail bike, parked on its stand (front toward -x)
     dirtBike: () => I.sprite(2, 1, 44, (c, P) => {
-      const tire = (x) => { const [a, b] = P(x, 0.55, 10); c.fillStyle = "#1e2226"; c.beginPath(); c.ellipse(a, b, 10, 10.5, 0, 0, 7); c.fill(); c.fillStyle = "#9aa1a8"; c.beginPath(); c.ellipse(a, b, 3, 3.2, 0, 0, 7); c.fill(); };
+      const tire = (x) => { I.disc(c, P, x, 0.55, 10, 10, "#1e2226"); I.disc(c, P, x, 0.56, 10, 6.5, "#2c3137"); I.disc(c, P, x, 0.57, 10, 3, "#9aa1a8"); };
       tire(0.35); tire(1.65);
       box(c, P, 0.75, 0.42, 9, 0.5, 0.26, 12, "#6b7480");                       // engine
       box(c, P, 0.5, 0.45, 24, 0.55, 0.2, 5, "#c8553d");                         // tank
@@ -464,15 +464,18 @@ window.FRG = window.FRG || {};
 
   // the school gets a bigger, more real building: two storeys, a flag, a covered entrance and a gym
   M.school = () => I.sprite(6, 4, 104, (c, P) => {
-    box(c, P, 3.6, 0, 0, 2.4, 4, 52, "#c9bfa8");
-    for (let k = 0.4; k < 4; k += 0.5) wallR(c, P, 6.003, k, k + 0.03, 0, 52, "#b9af98");
-    wall(c, P, 4.003, 3.8, 5.8, 36, 48, "#b9af98"); wallText(c, P, 4.8, 4.005, 42, "GYM", FONT(8), "#2f3b45");
-    flatRoof(c, P, 6, 4, 52, "#8a929c");
+    // the two-storey classroom block first (it's further back on the right), then the lower gym beside it
     box(c, P, 0, 0.6, 0, 3.7, 3.4, 64, "#c8553d");
     for (let z = 4; z < 64; z += 5) wall(c, P, 4.003, 0, 3.7, z, z + 0.8, "rgba(0,0,0,.07)");
     windowsL(c, P, 4.006, [[0.25, 0.8], [1.05, 1.6], [2.4, 2.95], [3.15, 3.55]], 10, 24, "#f4efe4");
     windowsL(c, P, 4.006, [[0.25, 0.8], [1.05, 1.6], [1.85, 2.4], [2.6, 3.15]], 36, 52, "#f4efe4");
-    flatRoof(c, P, 3.7, 4, 64, "#6b737c");
+    // its flat roof, just over the block (not past its back wall)
+    poly(c, [P(0, 0.6, 64), P(3.7, 0.6, 64), P(3.7, 4, 64), P(0, 4, 64)], I.isSnow() ? "#eef2f6" : shade("#6b737c", 1.05));
+    poly(c, [P(0.12, 0.72, 64), P(3.58, 0.72, 64), P(3.58, 3.88, 64), P(0.12, 3.88, 64)], I.isSnow() ? "#e1e7ee" : shade("#6b737c", 0.88));
+    box(c, P, 3.7, 0, 0, 2.3, 4, 52, "#c9bfa8");
+    for (let k = 0.4; k < 4; k += 0.5) wallR(c, P, 6.003, k, k + 0.03, 0, 52, "#b9af98");
+    wall(c, P, 4.003, 3.9, 5.8, 36, 48, "#b9af98"); wallText(c, P, 4.85, 4.005, 42, "GYM", FONT(8), "#2f3b45");
+    poly(c, [P(3.82, 0.12, 52), P(5.88, 0.12, 52), P(5.88, 3.88, 52), P(3.82, 3.88, 52)], I.isSnow() ? "#e1e7ee" : shade("#8a929c", 0.88));
     box(c, P, 1.65, 4, 22, 1.0, 0.55, 3, "#2f3b45"); [1.7, 2.58].forEach((x) => box(c, P, x, 4.45, 0, 0.06, 0.06, 22, "#2f3b45"));
     door(c, P, 4.006, 1.85, 2.45, 20, "#2f5d8c");
     wall(c, P, 4.01, 0.5, 3.2, 54, 62, "#f4efe4"); wallText(c, P, 1.85, 4.012, 58, "FUNDY SHORE SCHOOL", FONT(6.5), "#1f4e79");
@@ -557,6 +560,20 @@ window.FRG = window.FRG || {};
       c.fillStyle = "#5f9c48"; c.beginPath(); c.ellipse(x - 5, y - 5, 14, 10, 0, 0, 7); c.fill();
       c.fillStyle = "#c8553d"; for (const [a, b] of [[-10, 2], [6, -6], [12, 5], [-3, 9], [0, -10], [-14, -6]]) { c.beginPath(); c.arc(x + a, y + b, 2.2, 0, 7); c.fill(); }
     }),
+    // the orchard in spring (white blossom) and summer (green apples)
+    appleBlossom: () => I.sprite(1, 1, 64, (c, P) => {
+      box(c, P, 0.42, 0.42, 0, 0.16, 0.16, 22, "#6b4a32");
+      const [x, y] = P(0.5, 0.5, 36);
+      c.fillStyle = "#6fa850"; c.beginPath(); c.ellipse(x, y, 22, 17, 0, 0, 7); c.fill();
+      c.fillStyle = "#f6eef0"; for (let k = 0; k < 16; k++) { const a = k * 2.4, d = 17 * Math.sqrt((k + 0.5) / 16); c.fillRect(Math.round(x + Math.cos(a) * d), Math.round(y + Math.sin(a) * d * 0.75), 2, 2); }
+    }),
+    appleGreen: () => I.sprite(1, 1, 64, (c, P) => {
+      box(c, P, 0.42, 0.42, 0, 0.16, 0.16, 22, "#6b4a32");
+      const [x, y] = P(0.5, 0.5, 36);
+      c.fillStyle = "#3f7e34"; c.beginPath(); c.ellipse(x, y, 22, 17, 0, 0, 7); c.fill();
+      c.fillStyle = "#4f8f40"; c.beginPath(); c.ellipse(x - 5, y - 5, 14, 10, 0, 0, 7); c.fill();
+      c.fillStyle = "#9cc45a"; for (const [a, b] of [[-10, 2], [6, -6], [12, 5], [-3, 9]]) { c.beginPath(); c.arc(x + a, y + b, 1.8, 0, 7); c.fill(); }
+    }),
     milkTruck: () => I.sprite(3, 1, 54, (c, P) => {
       box(c, P, 0.05, 0.3, 6, 2.9, 0.5, 4, "#3d4852");                                   // the frame
       box(c, P, 0.1, 0.16, 10, 2.0, 0.7, 26, "#c9cdd2");                                 // the steel milk tank
@@ -569,7 +586,7 @@ window.FRG = window.FRG || {};
 
   /* ---------------------------------------------------- customer machines on the bay 1 lift (Phase 5 jobs) */
   function stand(c, P) { box(c, P, 0.2, 0.2, 0, 1.6, 1.6, 10, "#5d636b"); }
-  function tire(c, P, x, y, r) { const [a, b] = P(x, y, r); c.fillStyle = "#22262b"; c.beginPath(); c.ellipse(a, b, r * 0.8, r, 0, 0, 7); c.fill(); c.fillStyle = "#9aa1a8"; c.beginPath(); c.ellipse(a, b, r * 0.3, r * 0.36, 0, 0, 7); c.fill(); }
+  function tire(c, P, x, y, r) { I.disc(c, P, x, y, r, r, "#22262b"); I.disc(c, P, x, y + 0.01, r, r * 0.38, "#9aa1a8"); }
   Object.assign(M, {
     gensetStand: () => I.sprite(2, 2, 44, (c, P) => {
       stand(c, P);

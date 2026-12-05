@@ -125,6 +125,12 @@ FRG.Art = (function () {
     mapleRed: () => I.sprite(1, 1, 64, (c, P) => { box(c, P, 0.43, 0.43, 0, 0.14, 0.14, 22, "#6b4a2e"); blob(c, P, 0.5, 0.5, 40, 19, "#c8553d"); }),
     mapleOrange: () => I.sprite(1, 1, 64, (c, P) => { box(c, P, 0.43, 0.43, 0, 0.14, 0.14, 22, "#6b4a2e"); blob(c, P, 0.5, 0.5, 40, 19, "#e0912f"); }),
     birch: () => I.sprite(1, 1, 70, (c, P) => { box(c, P, 0.45, 0.45, 0, 0.1, 0.1, 30, "#efeae0"); blob(c, P, 0.5, 0.5, 46, 15, "#e9c84a"); }),
+    // the same leafy trees in spring and summer (FRG.World picks them by season; the names above are the fall colours)
+    mapleSpring: () => I.sprite(1, 1, 64, (c, P) => { box(c, P, 0.43, 0.43, 0, 0.14, 0.14, 22, "#6b4a2e"); blob(c, P, 0.5, 0.5, 40, 19, "#8cc45a"); }),
+    blossom: () => I.sprite(1, 1, 64, (c, P) => { box(c, P, 0.43, 0.43, 0, 0.14, 0.14, 22, "#6b4a2e"); blob(c, P, 0.5, 0.5, 40, 19, "#e9a9c1"); speckle(c, P, 0.5, 0.5, 40, 15, ["#f8eef2", "#fbd3e2"], 14); }),
+    mapleGreen: () => I.sprite(1, 1, 64, (c, P) => { box(c, P, 0.43, 0.43, 0, 0.14, 0.14, 22, "#6b4a2e"); blob(c, P, 0.5, 0.5, 40, 19, "#3f8a3a"); }),
+    mapleGreen2: () => I.sprite(1, 1, 64, (c, P) => { box(c, P, 0.43, 0.43, 0, 0.14, 0.14, 22, "#6b4a2e"); blob(c, P, 0.5, 0.5, 40, 19, "#5a9a44"); }),
+    birchGreen: () => I.sprite(1, 1, 70, (c, P) => { box(c, P, 0.45, 0.45, 0, 0.1, 0.1, 30, "#efeae0"); blob(c, P, 0.5, 0.5, 46, 15, "#7fb24f"); }),
     bush: () => I.sprite(1, 1, 24, (c, P) => blob(c, P, 0.5, 0.5, 8, 13, "#3e8a3a")),
     rock: () => I.sprite(1, 1, 16, (c, P) => { box(c, P, 0.25, 0.3, 0, 0.5, 0.4, 11, "#9a958b"); }),
     lamp: () => I.sprite(1, 1, 70, (c, P) => {
@@ -139,7 +145,7 @@ FRG.Art = (function () {
       wall(c, P, 0.705, 0.35, 0.65, 24, 34, "#efe8d6");
       box(c, P, 0.28, 0.28, 42, 0.44, 0.44, 4, "#f6d58e");
     }),
-    tires: () => I.sprite(1, 1, 26, (c, P) => { for (let k = 0; k < 3; k++) { const [x, y] = P(0.5, 0.5, k * 7); c.fillStyle = "#24282d"; c.beginPath(); c.ellipse(x, y - 4, 13, 6.5, 0, 0, 7); c.fill(); c.fillStyle = "#454b52"; c.beginPath(); c.ellipse(x, y - 4, 5, 2.5, 0, 0, 7); c.fill(); } }),
+    tires: () => I.sprite(1, 1, 26, (c, P) => tireStack(c, P, 3)),
     crates: () => I.sprite(1, 1, 32, (c, P) => { box(c, P, 0.1, 0.1, 0, 0.8, 0.8, 15, "#b98a4e"); box(c, P, 0.25, 0.25, 15, 0.5, 0.5, 13, "#c99a5e"); }),
     traps: () => I.sprite(1, 1, 22, (c, P) => { box(c, P, 0.15, 0.15, 0, 0.7, 0.55, 10, "#a8b56a"); box(c, P, 0.2, 0.25, 10, 0.6, 0.45, 9, "#c8553d"); }),
     fenceX: () => I.sprite(1, 1, 24, (c, P) => { box(c, P, 0.45, 0.45, 0, 0.1, 0.1, 22, "#6b5a48"); box(c, P, 0, 0.48, 8, 1, 0.04, 3, "#8a7a68"); box(c, P, 0, 0.48, 17, 1, 0.04, 3, "#8a7a68"); }, { noShadow: true }),
@@ -164,7 +170,9 @@ FRG.Art = (function () {
       poly(c, [P(1.9, 0, 6), P(1.9, 2.4, 6), P(1, 3, 6), P(1, 3, 20), P(1.9, 2.4, 20), P(1.9, 0, 20)], "#d6d0c2");
       poly(c, [P(0.1, 0, 20), P(1.9, 0, 20), P(1.9, 2.4, 20), P(1, 3, 20), P(0.1, 2.4, 20)], "#c8553d");
       box(c, P, 0.4, 0.8, 20, 1.2, 1, 24, "#f4efe4"); wall(c, P, 1.805, 0.5, 1.5, 32, 40, GLASS);
-      wallText(c, P, 1, 1.82, 13, "MISS FUNDY", FONT(7, 700), "#2f3b45");
+      // the name along the hull's long side (the side facing +x), so it reads along the boat (and turns with "@y")
+      { const p0 = P(1.905, 1.2, 13), p1 = P(1.905, 2.2, 13); let dx = p1[0] - p0[0], dy = p1[1] - p0[1]; if (dx < 0) { dx = -dx; dy = -dy; }
+        c.save(); c.setTransform(1, dy / dx, 0, 1, p0[0], p0[1]); c.font = FONT(7, 700); c.fillStyle = "#2f3b45"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MISS FUNDY", 0, 0); c.restore(); }
     }, { noShadow: true })
   };
 
@@ -188,6 +196,11 @@ FRG.Art = (function () {
     }
   }
   const green = (col) => { const n = parseInt(col.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return g > r && g > b; };
+  // little dots over a tree's leaves (blossoms)
+  function speckle(c, P, x, y, z, r, cols, n) {
+    const [bx, by] = P(x, y, z);
+    for (let k = 0; k < n; k++) { const a = k * 2.4, d = r * Math.sqrt((k + 0.5) / n); c.fillStyle = cols[k % cols.length]; c.fillRect(Math.round(bx - 1 + Math.cos(a) * d), Math.round(by - 4 + Math.sin(a) * d * 0.9), 2, 2); }
+  }
   function blob(c, P, x, y, z, r, col) {
     const [bx, by] = P(x, y, z);
     // in winter the leaves are gone: bare grey-brown branches (green bushes and evergreens keep theirs)
@@ -201,8 +214,20 @@ FRG.Art = (function () {
     c.fillStyle = col; c.beginPath(); c.arc(bx - 1, by - 4, r - 2, 0, 7); c.fill();
     c.fillStyle = shade(col, 1.18); c.beginPath(); c.arc(bx - 6, by - 10, r * 0.45, 0, 7); c.fill();
   }
+  // tires lying flat in a stack: each a short dark cylinder (tread on the side) with the hole in the middle
+  function tireStack(c, P, n) {
+    for (let k = 0; k < n; k++) {
+      const [x, y] = P(0.5, 0.5, k * 7), rx = 12.5, ry = 6.25, h = 6.5;
+      c.fillStyle = "#16181b"; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI); c.lineTo(x - rx, y - h); c.ellipse(x, y - h, rx, ry, 0, Math.PI, 0, true); c.closePath(); c.fill();
+      c.strokeStyle = "rgba(255,255,255,.08)"; c.lineWidth = 1;
+      for (let a = 0.35; a < Math.PI; a += 0.42) { const px = x - Math.cos(a) * rx, py = y + Math.sin(a) * ry; c.beginPath(); c.moveTo(px, py - 1); c.lineTo(px, py - h + 1); c.stroke(); }
+      c.fillStyle = "#2b2f35"; c.beginPath(); c.ellipse(x, y - h, rx, ry, 0, 0, 7); c.fill();
+      c.fillStyle = "#3b4148"; c.beginPath(); c.ellipse(x, y - h, rx - 3, ry - 1.5, 0, 0, 7); c.fill();
+      c.fillStyle = "#0f1113"; c.beginPath(); c.ellipse(x, y - h + 0.5, 5.5, 2.75, 0, 0, 7); c.fill();
+    }
+  }
   function wheels(c, P, xs) {
-    xs.forEach((x) => { const [a, b] = P(x, 0.97, 7); c.fillStyle = "#22262b"; c.beginPath(); c.ellipse(a, b, 6.5, 7.5, 0, 0, 7); c.fill(); c.fillStyle = "#9aa1a8"; c.beginPath(); c.ellipse(a, b, 2.5, 3, 0, 0, 7); c.fill(); });
+    xs.forEach((x) => { I.disc(c, P, x, 0.93, 7, 7.5, "#1b1e22"); I.disc(c, P, x, 0.94, 7, 7, "#22262b"); I.disc(c, P, x, 0.95, 7, 3.6, "#9aa1a8"); I.disc(c, P, x, 0.955, 7, 1.4, "#5d646c"); });
   }
   function vehicle(c, P, col, truck) {
     box(c, P, 0, 0.08, 7, 2, 0.84, 13, col);
@@ -272,5 +297,5 @@ FRG.Art = (function () {
     return (cache[key] = s);
   }
 
-  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
+  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, tireStack, blob, cone, FONT, GLASS, DARK } };
 })();

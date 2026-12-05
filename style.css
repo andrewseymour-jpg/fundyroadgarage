@@ -226,6 +226,19 @@ details.catalog summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .lib-card { text-align: left; padding: 10px 12px; border-radius: 10px; border: 2px solid #1d4f86; background: #eef4fb; color: #1d2a38; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
 .lib-card:hover { background: #dce9f7; }
 .lib-card.locked { border-color: #cfc8b8; background: #f3efe6; color: #8a8478; cursor: default; }
+.lib-shelf { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 10px; margin: 10px 0; padding: 12px 14px 0; border-radius: 8px;
+  background: repeating-linear-gradient(to bottom, #5a3b22 0, #5a3b22 160px, #8a5a34 160px, #8a5a34 176px, #6b4428 176px, #6b4428 180px, #4a3020 180px, #4a3020 186px) 0 12px; }
+.lib-book { position: relative; width: 132px; height: 160px; margin-bottom: 26px; padding: 8px 8px 10px; border: 0; border-radius: 3px 6px 6px 3px; cursor: pointer;
+  background: var(--cover); color: #f4f1ea; font: inherit; display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+  box-shadow: inset 6px 0 0 rgba(0,0,0,.25), 2px 3px 0 rgba(0,0,0,.35); transition: transform .12s; }
+.lib-book:hover, .lib-book:focus-visible { transform: translateY(-6px); }
+.lib-book b { font-size: 14px; line-height: 1.15; }
+.lib-thumb { width: 100%; height: auto; border-radius: 2px; background: #e9eef3; }
+.lib-band { position: absolute; left: 6px; right: 0; bottom: 18px; height: 4px; background: rgba(255,255,255,.35); }
+.lib-book.spine { width: 46px; padding: 8px 4px; background: #9a9285; color: #3a362f; cursor: default; box-shadow: inset 3px 0 0 rgba(0,0,0,.15), 1px 2px 0 rgba(0,0,0,.3); }
+.lib-book.spine b { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12px; }
+.lib-book.spine span { display: none; }
+.lib-book.spine:hover { transform: none; }
 .lib-lines { margin: 0 0 10px; padding-left: 18px; font-size: 15px; line-height: 1.45; }
 .lib-research { margin: 0 0 10px; padding-left: 20px; font-size: 14px; }
 .hud-bike .hb-info { display: flex; gap: 10px; align-items: center; }

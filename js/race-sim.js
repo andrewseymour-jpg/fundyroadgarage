@@ -22,7 +22,7 @@ FRG.RaceSim = (function () {
   /* ------------------------------------------------------------------ a car's numbers */
   // setup: { power: +fraction, mass: -kg, tyres: "street"|"sport"|"slick", susp: +fraction, brake: { cap, force },
   //          spoiler: bool, fd: final drive ratio, oil: +fraction }
-  const TYRES = { street: { mu: 0.95, wet: 0.78 }, sport: { mu: 1.08, wet: 0.76 }, slick: { mu: 1.24, wet: 0.48 } };
+  const TYRES = { street: { mu: 1.08, wet: 0.78 }, sport: { mu: 1.22, wet: 0.76 }, slick: { mu: 1.38, wet: 0.5 } };
   function spec(set) {
     set = set || {};
     const t = TYRES[set.tyres] || TYRES.street;
@@ -71,8 +71,10 @@ FRG.RaceSim = (function () {
     return race;
   }
 
-  // how fast the steering can turn the car (rad/s) at a speed, before grip
-  const steerMax = (sp) => Math.min(2.6, 26 / (sp + 6));
+  // how fast the steering can turn the nose (rad/s) at a speed: quick when slow, and at speed a little more than the
+  // tyres can follow (gw, the turn rate grip allows), so a held key turns hard and the tail can step out a bit
+  const steerMax = (sp, gw) => Math.min(3.2, 44 / (sp + 9), gw == null ? 9 : gw * 1.4 + 0.25);
+  const FRONT = 0.38;   // tiles from the middle of the car to the front wheels
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   function lateral(race, c) {
     const s = c.spec, mu = s.mu * (race.wet ? s.wetK : 1) * (c.off ? 0.55 : 1);
@@ -101,7 +103,7 @@ FRG.RaceSim = (function () {
     let d = Math.atan2(ty - c.y, tx - c.x) - c.h;
     while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
     // turn as fast as the heading error asks, but no harder than the tyres can take
-    const Lc = lateral(race, c), sp = Math.max(1, Math.abs(c.v)), maxW = steerMax(sp);
+    const Lc = lateral(race, c), sp = Math.max(1, Math.abs(c.v)), maxW = steerMax(sp, Lc.alat / sp);
     const cap = Math.min(maxW, (1.1 * Lc.alat) / sp);
     const steer = Math.max(-cap, Math.min(cap, d * 3.2)) / maxW;
     // the fastest safe speed now, given every corner in the next 40 tiles and how hard the car can brake
@@ -119,7 +121,7 @@ FRG.RaceSim = (function () {
 
   function stepCar(race, c, inp, dt) {
     const T = race.T, s = c.spec, M = T.M;
-    if (race.countdown > 0 || c.finished) { inp = { go: c.finished, brake: !c.finished, steer: 0 }; }
+    if (race.countdown > 0) { c.v = 0; c.rpm = inp.go && !c.ai ? 4200 : 1100; return; }   // on the grid: held on the brakes, no rolling
     if (c.finished) inp = { go: false, brake: c.v > 12, steer: 0 };
     // where is the car: on the track, on the kerb, or off in the sand
     const nr = T.near(c.x, c.y, c.idx);
@@ -146,26 +148,36 @@ FRG.RaceSim = (function () {
     c.heat -= c.heat * dt / 25;
     c.fade = c.heat > 1 ? Math.max(0.55, 1 - (c.heat - 1) * 0.5) : 1;
     let a = (F - drag - roll - B) / s.mass;
-    if (inp.brake && c.v <= 0.3) a = -2.5;               // stopped and holding brake: back up slowly
+    if (inp.brake && c.v <= 0.3 && !c.finished) a = -2.5;               // stopped and holding brake: back up slowly
     c.v += a * dt;
     if (!inp.brake && Math.abs(c.v) < 0.2 && !inp.go) c.v = 0;
     c.v = Math.max(-3, c.v);
-    // steering (Phase 10): the wheel turns the nose right away; the car's path follows the nose as fast as the tyres
-    // allow. Ask for more than the grip and the car slides (a slip angle between nose and path), which scrubs speed.
-    c.steer += (inp.steer - c.steer) * Math.min(1, dt * 14);
+    // steering: the wheel turns the nose right away, pivoting on the front wheels (the tail swings, the nose leads).
+    // Within grip the path snaps to the nose quickly, like a race car on sticky tyres. Ask for more than the grip and
+    // the car slides (a slip angle between nose and path), which scrubs speed: a drift you can hold and steer out of.
+    c.steer += ((inp.steer || 0) - c.steer) * Math.min(1, dt * 18);
     const sp = Math.abs(c.v), back = c.v < 0;
     if (c.vh == null || sp < 0.5 || back) c.vh = c.h;
-    c.h += c.steer * steerMax(sp) * (back ? -1 : 1) * dt;
-    let slip = wrap(c.h - c.vh);
-    // tyres grip harder the more they slip, up to their limit (about 0.1 rad of slip)
     const gripW = sp > 0.5 ? L.alat / sp : 99;
-    const turn = Math.sign(slip) * Math.min(Math.abs(slip), gripW * Math.min(1, Math.abs(slip) / 0.1 + 0.15) * dt);
+    // the front tyres give up too as the slide grows (a steady drift, not a spin); brake while turning to throw the
+    // tail out on purpose (the weight moves onto the front tyres)
+    const into = Math.max(0, Math.min(1, (wrap(c.h - c.vh) * Math.sign(c.steer)) / 0.55));
+    const dh = c.steer * steerMax(sp, gripW) * (1 - 0.6 * into) * (inp.brake && sp > 8 ? 1.35 : 1) * (back ? -1 : 1) * dt;
+    if (sp > 0.5 && !back) {                       // pivot on the front axle: the rear swings out, not the nose
+      c.x += (Math.cos(c.h) - Math.cos(c.h + dh)) * FRONT; c.y += (Math.sin(c.h) - Math.sin(c.h + dh)) * FRONT;
+    }
+    c.h += dh;
+    let slip = wrap(c.h - c.vh);
+    // the tyres pull the path round toward the nose: hard while gripping, a little less once sliding
+    const sliding = Math.abs(slip) > 0.16;
+    const pull = Math.min(Math.abs(slip) * 14, gripW * (sliding ? 0.9 : 1.05));
+    const turn = Math.sign(slip) * Math.min(Math.abs(slip), pull * dt);
     c.vh += turn; slip -= turn;
-    // no spinning out: the nose never gets more than 0.5 rad from the path
-    if (Math.abs(slip) > 0.5) { c.h = c.vh + Math.sign(slip) * 0.5; slip = Math.sign(slip) * 0.5; }
+    // no spinning out: the nose never gets more than 0.6 rad from the path
+    if (Math.abs(slip) > 0.6) { c.h = c.vh + Math.sign(slip) * 0.6; slip = Math.sign(slip) * 0.6; }
     c.slip = slip;
     c.slide = sp > 3 && Math.abs(slip) > 0.3;   // a real slide (the warning and the debrief); small slips just scrub a little
-    if (sp > 3 && Math.abs(slip) > 0.12) c.v -= Math.min(4, (Math.abs(slip) - 0.12) * 8) * dt;
+    if (sp > 3 && Math.abs(slip) > 0.16) c.v -= Math.min(5, (Math.abs(slip) - 0.16) * 10) * dt;
     c.x += (Math.cos(c.vh) * c.v * dt) / M;
     c.y += (Math.sin(c.vh) * c.v * dt) / M;
     // the tyre wall: well off the track, you hit it

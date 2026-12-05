@@ -192,15 +192,19 @@ FRG.Library = (function () {
     return `Opens after a job like: ${jobName(e.jobs[0])}.`;
   }
 
+  // the shelf: books face-out on wooden shelves, each cover with its title and a small copy of its drawing.
+  // Locked books stand spine-out, greyed, with what opens them.
+  const COVERS = ["#2f5d8c", "#8c2f2f", "#2f7d6d", "#7a4d3a", "#5a4a8c", "#c27a1e", "#3d4852", "#6b8e3a"];
   function open() {
     const n = ENTRIES.filter(unlocked).length;
     G().openModal("Tech library", `
-      <p>Old repair manuals, how-it-works books and a computer. <b>${n} of ${ENTRIES.length}</b> topics open. Jobs open more.</p>
-      <div class="lib-grid">${ENTRIES.map((e) => unlocked(e)
-        ? `<button class="lib-card" data-e="${e.id}"><b>${esc(e.name)}</b></button>`
-        : `<button class="lib-card locked" disabled><b>${esc(e.name)}</b><span class="item-meta">${esc(hint(e))}</span></button>`).join("")}</div>
+      <p>Old repair manuals and how-it-works books. <b>${n} of ${ENTRIES.length}</b> books open. Jobs open more. Pick a book.</p>
+      <div class="lib-shelf">${ENTRIES.map((e, i) => unlocked(e)
+        ? `<button class="lib-book" data-e="${e.id}" style="--cover:${COVERS[i % COVERS.length]}"><canvas class="lib-thumb" data-pic="${e.id}" width="216" height="132"></canvas><b>${esc(e.name)}</b><i class="lib-band"></i></button>`
+        : `<button class="lib-book spine" disabled title="${esc(hint(e))}"><b>${esc(e.name)}</b><span>${esc(hint(e))}</span></button>`).join("")}</div>
       <div class="dialog-actions"><button class="btn" id="lib-ok">Done</button></div>`, { wide: true });
     document.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => show(b.dataset.e)));
+    document.querySelectorAll("canvas[data-pic]").forEach((cv) => { const e = ENTRIES.find((x) => x.id === cv.dataset.pic); try { B.draw(cv, e.pic, e.picOpts || {}); } catch (err) { /* a drawing that needs options: leave the cover plain */ } });
     $("lib-ok").onclick = G().closeModal;
   }
 

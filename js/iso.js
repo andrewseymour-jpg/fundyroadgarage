@@ -96,6 +96,18 @@ FRG.Iso = (function () {
   function wallR(c, P, x, y0, y1, z0, z1, col) {
     poly(c, [P(x, y0, z0), P(x, y1, z0), P(x, y1, z1), P(x, y0, z1)], col);
   }
+  /** a wheel: a circle r px across standing in the x-z plane (axis "x", a wall at y) or the y-z plane (axis "y"),
+   *  projected point by point so it leans with the wall (and turns with "@y" sprites) */
+  function disc(c, P, x, y, z, r, col, axis) {
+    const t = r / 35.8;
+    c.fillStyle = col; c.beginPath();
+    for (let k = 0; k <= 20; k++) {
+      const a = (k / 20) * Math.PI * 2, u = Math.cos(a) * t, h = Math.sin(a) * r;
+      const q = axis === "y" ? P(x, y + u, z + h) : P(x + u, y, z + h);
+      k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]);
+    }
+    c.closePath(); c.fill();
+  }
   /** text lying flat on the front-left wall, centred at (x, y, z) */
   function wallText(c, P, x, y, z, text, font, col) {
     const [sx, sy] = P(x, y, z);
@@ -106,5 +118,5 @@ FRG.Iso = (function () {
     c.restore();
   }
 
-  return { TW, TH, N, setZScale, setSnow, isSnow: () => snow, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText };
+  return { TW, TH, N, setZScale, setSnow, isSnow: () => snow, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText, disc };
 })();

@@ -69,30 +69,45 @@ FRG.Maps.fundy = (function () {
     { id: "arena", name: "Fundy Arena", sprite: "arena", x: 32, y: 23, w: 4, d: 4, info: true, desc: "Public skating on Saturdays and minor hockey all winter. The ice plant hums all day." },
     { id: "salvage", name: "Salvage Yard Office", sprite: "shed", x: 37, y: 24, w: 2, d: 2, desc: "Used parts from wrecks, and the town's tow truck." },
     { id: "lighthouse", name: "Fundy Point Light", sprite: "lighthouse", x: 42, y: 38, w: 2, d: 2, info: true, desc: "Built in 1898. The light still turns every night for the boats coming home." },
-    { id: "houseA1", name: "A neighbour's house", sprite: "houseA", x: 16, y: 5, w: 3, d: 3 },
-    { id: "houseA2", name: "A neighbour's house", sprite: "houseC", x: 21, y: 5, w: 3, d: 3 },
-    { id: "houseA3", name: "A neighbour's house", sprite: "houseB", x: 26, y: 5, w: 3, d: 3 },
-    { id: "houseA4", name: "A neighbour's house", sprite: "houseA", x: 31, y: 5, w: 3, d: 3 },
-    { id: "houseA5", name: "A neighbour's house", sprite: "houseC", x: 36, y: 5, w: 3, d: 3 },
-    { id: "houseS2", name: "A neighbour's house", sprite: "houseA", x: 32, y: 30, w: 3, d: 3 }
+    { id: "houseA1", name: "Mrs. Doucet's house", sprite: "houseA", x: 16, y: 5, w: 3, d: 3 },
+    { id: "houseA2", name: "Mr. LeBlanc's house", sprite: "houseC", x: 21, y: 5, w: 3, d: 3 },
+    { id: "houseA3", name: "Jean-Luc's house", sprite: "houseB", x: 26, y: 5, w: 3, d: 3 },
+    { id: "houseA4", name: "The Arsenault house", sprite: "houseA", x: 31, y: 5, w: 3, d: 3 },
+    { id: "houseA5", name: "Abby's house", sprite: "houseC", x: 36, y: 5, w: 3, d: 3 },
+    { id: "houseS2", name: "Mr. Nkemelu's house", sprite: "houseA", x: 32, y: 30, w: 3, d: 3 }
   ];
   BUILDINGS.forEach((b) => { if (!b.door) b.door = [b.x + b.w / 2, b.y + b.d + 0.55]; });
-  const BUS_STOP = [17, 22], TRAILHEAD = [12.5, 0.9];
+  const BUS_STOP = [17, 18], TRAILHEAD = [12.5, 0.9];
 
   // a small seeded random, so the town is the same for everyone
   function rng(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }
 
-  // power lines between poles: one long sprite along y through every pole (at offsets ks); "@y" turns it to run along x
-  function wires(ks) {
-    const name = "wiresY_" + ks.join("_"), len = ks[ks.length - 1] + 1;
-    if (!FRG.Art.MAKERS[name]) FRG.Art.MAKERS[name] = () => FRG.Iso.sprite(1, len, 90, (c, P) => {
-      c.strokeStyle = "rgba(30,34,40,.75)"; c.lineWidth = 1;
-      for (const x of [0.22, 0.82]) for (let i = 1; i < ks.length; i++) {
-        const y0 = ks[i - 1] + 0.5, y1 = ks[i] + 0.5, a = P(x, y0, 86), b = P(x, y1, 86), m = P(x, (y0 + y1) / 2, 86 - (y1 - y0) * 2.4);
-        c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.stroke();
+  // power lines between poles, cut into one-tile pieces so each piece sorts in depth with what's around it (one long
+  // sprite was drawn over or under whole buildings). Pieces run along y; "@y" turns them to run along x.
+  // poles: tile offsets of the poles along the line; returns [{ sprite, at }] with at = the tile offset of each piece
+  function wires(poles) {
+    const out = [];
+    for (let i = 1; i < poles.length; i++) {
+      const a = poles[i - 1], L = poles[i] - a;
+      for (let k = 0; k <= L; k++) {
+        const name = "wire_" + L + "_" + k;
+        if (!FRG.Art.MAKERS[name]) FRG.Art.MAKERS[name] = () => FRG.Iso.sprite(1, 1, 90, (c, P) => {
+          c.strokeStyle = "rgba(30,34,40,.75)"; c.lineWidth = 1;
+          for (const x of [0.22, 0.82]) {
+            c.beginPath(); let on = false;
+            for (let q = 0; q <= 10; q++) {
+              const ly = q / 10, sp = (k + ly - 0.5) / L;
+              if (sp < 0 || sp > 1) continue;
+              const z = 86 - L * 1.2 * 4 * sp * (1 - sp), pt = P(x, ly, z);
+              on ? c.lineTo(pt[0], pt[1]) : c.moveTo(pt[0], pt[1]); on = true;
+            }
+            c.stroke();
+          }
+        }, { noShadow: true });
+        out.push({ sprite: name, at: a + k });
       }
-    }, { noShadow: true });
-    return name;
+    }
+    return out;
   }
 
   function decor() {
@@ -121,9 +136,9 @@ FRG.Maps.fundy = (function () {
     // power poles and wires along the trunk road and Shore Road
     const TRUNK = [2, 8, 14, 26, 32], SHORE = [8, 14, 21, 32, 38, 44];
     TRUNK.forEach((y) => put("pole", 11, y, 1, 1));
-    out.push({ sprite: wires(TRUNK.map((y) => y - 2)), x: 11, y: 2, w: 1, d: 31, block: false });
+    for (const w of wires(TRUNK)) out.push({ sprite: w.sprite, x: 11, y: w.at, w: 1, d: 1, block: false });
     SHORE.forEach((x) => put("pole@y", x, 34, 1, 1));
-    out.push({ sprite: wires(SHORE.map((x) => x - 8)) + "@y", x: 8, y: 34, w: 37, d: 1, block: false });
+    for (const w of wires(SHORE)) out.push({ sprite: w.sprite + "@y", x: w.at, y: 34, w: 1, d: 1, block: false });
 
     // the ball field: backstop, bleachers, a bench for the dugout
     put("backstop", 3, 3, 2, 2, false); put("bleachers", 6, 2, 2, 1); put("bench", 3, 6, 1, 1, false);
@@ -221,9 +236,11 @@ FRG.Maps.fundy = (function () {
       { look: 4, path: [[6.5, 17.6], [6.5, 13.5], [11.5, 13.5]], speed: 1.0 },
       { look: 5, path: [[14.5, 8.55], [40, 8.55]], speed: 1.1, start: 0.6 },
       { look: 2, path: [[22.5, 22.5], [29.4, 22.5]], speed: 0.9, start: 0.2 },
-      { look: 1, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [8, 19] },
-      { look: 4, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [8, 19] },
-      { look: 3, wander: [4.4, 4.4, 9.8, 8.4], hours: [9, 19] },
+      // a pick-up soccer game: two on each side, chasing the ball (see games)
+      { look: 1, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [8, 19], chase: 1 },
+      { look: 4, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [8, 19], chase: -1 },
+      { look: 6, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [15, 19], chase: 1, speed: 0.85 },
+      { look: 2, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [15, 19], chase: -1, speed: 0.9 },
       { look: 0, wander: [3.4, 13.4, 5.6, 16.6], hours: [8, 20] }
     ],
     // cars drive in their lane (lane centres), turning at each corner; "wrap" cars drive off one edge and come back on the other
@@ -234,6 +251,9 @@ FRG.Maps.fundy = (function () {
       { route: [[-2, 21.5], [49, 21.5]], look: 3, start: 0.65 },
       { route: [[49, 20.5], [-2, 20.5]], look: 1, start: 0.7, day: true }
     ],
+    // the soccer ball on the school field, and a game of catch on the ball diamond
+    games: [{ kind: "soccer", box: [15.8, 30.8, 22.8, 34.2], hours: [8, 19] },
+      { kind: "catch", at: [[5.2, 6.6], [8.2, 4.4]], looks: [3, 7], hours: [9, 19] }],
     boats: [{ sprite: "boat@y", y: 44.2, x0: -4, x1: 52, speed: 0.55 }],
     gulls: [[22, 41, 3], [36, 39, 2.4], [8, 42, 3.5], [44, 43, 2.6], [28, 45, 2]],
     // chimneys: [house id, x, y, height in px] for winter smoke
@@ -245,7 +265,7 @@ FRG.Maps.fundy = (function () {
     ground, edge: (x, y) => (y >= 41 ? "water" : "woods"), paint, isRoad,
     buildings: BUILDINGS, decor, life: LIFE, looks: LOOKS,
     spots: [
-      { id: "busStop", x: BUS_STOP[0] + 0.5, y: BUS_STOP[1] - 0.45, r: 1.4, label: "Bus stop", verb: "check the bus times" },
+      { id: "busStop", x: BUS_STOP[0] + 0.5, y: BUS_STOP[1] + 1.2, r: 1.4, label: "Bus stop", verb: "check the bus times" },
       { id: "trailhead", x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, label: "Old logging road", verb: () => (FRG.Game.state.riding && FRG.Game.state.ride === "dirt" ? "ride up the logging road" : "look") },
       { id: "swings", x: 4.5, y: 17.4, r: 1.2, label: "Playground", verb: "swing" },
       { id: "pool", x: 25.5, y: 29.85, r: 1.1, label: "Outdoor pool", verb: "look" },

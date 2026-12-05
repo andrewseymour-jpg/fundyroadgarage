@@ -24,7 +24,7 @@ FRG.Settings = (function () {
     { id: "logbook", label: "Logbook", def: "l" },
     { id: "mute", label: "Mute sound", def: "m" }
   ];
-  const RESERVED = new Set(["escape", "tab", "enter", " ", "arrowup", "arrowdown", "arrowleft", "arrowright", "control", "alt", "meta", "capslock", "os"]);
+  const RESERVED = new Set(["escape", "tab", "enter", " ", "+", "=", "-", "_", "arrowup", "arrowdown", "arrowleft", "arrowright", "control", "alt", "meta", "capslock", "os"]);
   const GFX = [
     { id: "full", label: "Full", desc: "Everything on: rain, night lighting with glowing windows and street lamps." },
     { id: "lite", label: "Lite", desc: "Lighter on Chromebooks: lighter rain and simpler night lighting." },
@@ -92,6 +92,7 @@ FRG.Settings = (function () {
     return `<h3 class="set-h">Graphics</h3>
       <div class="gfx-opts">${g}</div>
       <p class="item-meta">Saved on this computer. If the game feels slow or choppy, try Lite, then No Effects.</p>
+      ${FRG.World && FRG.World.zoomStep ? `<div class="bind-row"><span>Camera zoom (or the mouse wheel, or + and -)</span><span><button type="button" class="btn btn-sm" id="set-zout">Out</button> <b id="set-zoom">${Math.round(FRG.World.zoomStep(0) * 100)}%</b> <button type="button" class="btn btn-sm" id="set-zin">In</button></span></div>` : ""}
       <h3 class="set-h">Keys</h3>
       <p class="item-meta">Click a key, then press the new key for it (Esc cancels). Esc, Tab, Enter, Space and the arrow keys can't be changed.</p>
       <p class="item-meta set-note" id="set-note" aria-live="polite"></p>
@@ -110,6 +111,7 @@ FRG.Settings = (function () {
   function wire() {
     const body = document.getElementById("modal-body");
     body.querySelectorAll("[data-gfx]").forEach((b) => { b.onclick = () => { setGfx(b.dataset.gfx); render(); }; });
+    for (const [id, d] of [["set-zout", -1], ["set-zin", 1]]) { const b = document.getElementById(id); if (b) b.onclick = () => { document.getElementById("set-zoom").textContent = Math.round(FRG.World.zoomStep(d) * 100) + "%"; }; }
     body.querySelectorAll("[data-bind]").forEach((b) => {
       b.onclick = () => {
         stopCapture();

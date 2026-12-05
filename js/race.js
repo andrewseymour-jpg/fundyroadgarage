@@ -162,16 +162,24 @@ FRG.Race = (function () {
   }
 
   /* ------------------------------------------------------------------ asking a question the first time a part goes in */
-  function ask(title, Q, pic, key, onDone) {
+  // A wrong answer: no part this time, and a short wait before trying again (the first try is the one that's graded)
+  const WAIT_S = 30;
+  const waitLeft = (key) => { const w = (race().qWait || {})[key]; return w ? Math.max(0, Math.ceil((w - Date.now()) / 1000)) : 0; };
+  function ask(title, Q, pic, key, onDone, back) {
     const r = race();
     if (r.qs[key]) { onDone(); return; }
+    const left = waitLeft(key);
+    if (left) { G().toast(`Not yet. Read up and try again in ${left} s.`, "bad"); return; }
     G().openModal(title, `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div><div class="wo-side"><div id="mini"></div></div></div></div>`, { wide: true });
     FRG.Blueprint.draw($("bp"), pic || Q.pic || "finalDrive", Q.picOpts || {});
-    FRG.Jobs.questionGame($("mini"), Q, (right) => {
-      r.qs[key] = 1;
-      FRG.Grades.record(Q.outcome, right ? 1 : 0, 0.5, { job: "race", step: key });
-      onDone();
-    }, false, Object.keys(r.qs).length + 2);
+    const tries = r.qTry || (r.qTry = {});
+    FRG.Jobs.questionGame($("mini"), Object.assign({ retry: `No part this time. Study the drawing and try again in ${WAIT_S} seconds.` }, Q), (right) => {
+      if (!tries[key]) FRG.Grades.record(Q.outcome, right ? 1 : 0, 0.5, { job: "race", step: key });
+      tries[key] = (tries[key] || 0) + 1;
+      if (right) { r.qs[key] = 1; onDone(); return; }
+      (r.qWait || (r.qWait = {}))[key] = Date.now() + WAIT_S * 1000;
+      (back || pit)();
+    }, false, Object.keys(r.qs).length + 2 + (tries[key] || 0));
   }
 
   /* ------------------------------------------------------------------ the pit garage */
@@ -204,7 +212,7 @@ FRG.Race = (function () {
     const owned = ["street"].concat(r.parts.sport ? ["sport"] : [], r.parts.slick ? ["slick"] : []);
     const partRow = (p) => {
       const have = r.parts[p.id];
-      return `<div class="shop-row ${have ? "" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">${esc(p.why)}</div></div>${have ? `<span class="tag good">Fitted</span>` : `<button class="btn btn-sm" data-buy="${p.id}" ${r.fund < p.cost ? "disabled" : ""}>${p.cost ? "$" + p.cost : "Free"}</button>`}</div>`;
+      return `<div class="shop-row ${have ? "" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">${esc(p.why)}</div></div>${have ? `<span class="tag good">Fitted</span>` : waitLeft(p.id) ? `<span class="tag">Try again soon</span>` : `<button class="btn btn-sm" data-buy="${p.id}" ${r.fund < p.cost ? "disabled" : ""}>${p.cost ? "$" + p.cost : "Free"}</button>`}</div>`;
     };
     G().openModal(`Car ${NUMBER}: pit garage`, `
       <p>Race fund: <b>$${Math.floor(r.fund)}</b> <span class="item-meta">(${esc(r.sponsors.join(", ") || "no sponsors")})</span></p>
@@ -276,7 +284,7 @@ FRG.Race = (function () {
     // the first run: read the chart yourself
     const near = Math.round(peak[0] / 500) * 500;
     ask("Dyno shed", { outcome: "3.4", q: "Read the power line. At about what rpm is the power highest?", options: [`About ${near} rpm`, `About ${Sim().REDLINE} rpm (the redline)`, "About 2000 rpm"], answer: 0,
-      why: "The power line peaks before the redline and drops after. Shift and gear the car to stay near the peak.", picOpts: { power: sp.power, redline: Sim().REDLINE, pts, noPeak: true } }, "dyno", "dyno", () => { G().addMinutes(15); show(); });
+      why: "The power line peaks before the redline and drops after. Shift and gear the car to stay near the peak.", picOpts: { power: sp.power, redline: Sim().REDLINE, pts, noPeak: true } }, "dyno", "dyno", () => { G().addMinutes(15); show(); }, G().closeModal);
   }
 
   /* ------------------------------------------------------------------ the office: series, sponsors, lap times */
@@ -326,7 +334,7 @@ FRG.Race = (function () {
   function go(mode, S) {
     const r = race(), s = st();
     if (closed()) return;
-    const me = { id: "me", name: s.shopName || "You", col: MY_COL, opt: { stripe: MY_STRIPE, spoiler: !!(r.parts.wing && r.wing) }, spec: mySpec(), ai: null };
+    const me = { id: "me", name: s.shopName || "You", col: MY_COL, opt: { stripe: MY_STRIPE, spoiler: !!(r.parts.wing && r.wing), num: NUMBER }, spec: mySpec(), ai: null };
     let cars = [me], laps = 3;
     if (mode === "race") {
       if (r.lastDay === s.dayCount || r.fund < S.fee) return;
@@ -338,7 +346,7 @@ FRG.Race = (function () {
       for (let i = 0; i < S.field; i++) {
         const [name, col] = DRIVERS[i];
         const k = S.skill[0] + (S.skill[1] - S.skill[0]) * (S.field > 1 ? i / (S.field - 1) : 0.5);
-        ai.push({ id: name, name, col, opt: { stripe: "#f4f1ea" }, spec: Sim().spec(Object.assign({ fd: 4.2 }, S.car)), ai: { skill: k } });
+        ai.push({ id: name, name, col, opt: { stripe: col === "#e2e2e2" ? "#c43d3d" : "#f4f1ea", num: [4, 11, 8, 15, 3, 62, 19][i] }, spec: Sim().spec(Object.assign({ fd: 4.2 }, S.car)), ai: { skill: k } });
       }
       for (let i = 0; i < ss.round; i++) ai.push(ai.shift());
       // you start at the back: pass them on the track
@@ -506,14 +514,14 @@ FRG.Race = (function () {
   }
 
   /* ------------------------------------------------------------------ drawing and the camera */
-  const PARK = { x: 7.2, y: 56.4, h: Math.PI * 0.5 };
+  const PARK = { x: 7.4, y: 57.6, h: Math.PI * 0.5 };   // in the stall, clear of the garage wall
   function carImg(col, opt, h) { return FRG.People.car(col, opt).frame(FRG.People.dirOf(Math.cos(h), Math.sin(h), 16)); }
   function sprites(map) {
     if (map !== "speedway") return [];
     if (live) return live.sim.cars.map((c) => ({ x: c.x, y: c.y, img: carImg(c.col, c.opt, c.h), footY: FRG.People.CAR_FOOT_Y, r: 0.6 }));
     const r = race();
     if (!r.car) return [];
-    return [{ x: PARK.x, y: PARK.y, img: carImg(MY_COL, { stripe: MY_STRIPE, spoiler: !!(r.parts.wing && r.wing) }, PARK.h), footY: FRG.People.CAR_FOOT_Y, r: 0.6 }];
+    return [{ x: PARK.x, y: PARK.y, img: carImg(MY_COL, { stripe: MY_STRIPE, spoiler: !!(r.parts.wing && r.wing), num: NUMBER }, PARK.h), footY: FRG.People.CAR_FOOT_Y, r: 0.6 }];
   }
   function focus() {
     if (!live) return null;

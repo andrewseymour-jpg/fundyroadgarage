@@ -11,7 +11,7 @@ window.FRG = window.FRG || {};
  * so a frame only copies pictures. Cars stop for the player and for the car ahead, and block the player like a wall.
  */
 FRG.Life = (function () {
-  let M = null, walkers = [], cars = [], boats = [], gulls = [], puffs = [], chimneys = [], out = [], smokeT = 0;
+  let M = null, walkers = [], cars = [], boats = [], gulls = [], puffs = [], chimneys = [], games = [], birds = [], out = [], smokeT = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   // cars: [facing -x, facing +x]; "@y" gives the same car along y
@@ -23,9 +23,33 @@ FRG.Life = (function () {
   }
 
   // two gull frames and a puff of smoke, drawn once
-  let GULL = null, PUFF = null;
+  let GULL = null, PUFF = null, BALL = null, BASEBALL = null, BSHADOW = null, BIRD = null;
   function pictures() {
     if (GULL) return;
+    // a songbird (a robin: brown back, orange breast): sitting, hopping and flying, facing right; flipped for left
+    BIRD = [0, 1, 2, 3].map((f) => {
+      const cv = document.createElement("canvas"); cv.width = 12; cv.height = 10; const c = cv.getContext("2d");
+      const flip = f % 2 === 1, fr = f >> 1;
+      if (flip) { c.translate(12, 0); c.scale(-1, 1); }
+      if (fr === 0) {
+        c.fillStyle = "#5a4636"; c.beginPath(); c.ellipse(5, 6, 3.6, 2.4, -0.2, 0, 7); c.fill();
+        c.fillStyle = "#d9773a"; c.beginPath(); c.ellipse(6.4, 6.8, 2, 1.6, 0, 0, 7); c.fill();
+        c.fillStyle = "#3a2e26"; c.beginPath(); c.arc(8.4, 4.4, 1.7, 0, 7); c.fill(); c.fillRect(1, 5, 2, 1.2);
+        c.fillStyle = "#e0a23b"; c.fillRect(10, 4.2, 1.4, 0.8); c.fillStyle = "#3a2e26"; c.fillRect(5, 8.4, 0.8, 1.6); c.fillRect(6.4, 8.4, 0.8, 1.6);
+      } else {
+        c.fillStyle = "#5a4636"; c.beginPath(); c.ellipse(6, 6, 3.4, 2, 0, 0, 7); c.fill();
+        c.fillStyle = "#d9773a"; c.beginPath(); c.ellipse(6.6, 6.8, 1.8, 1.2, 0, 0, 7); c.fill();
+        c.strokeStyle = "#4a3a2e"; c.lineWidth = 1.6; c.lineCap = "round"; c.beginPath(); c.moveTo(1, 2); c.lineTo(5, 5.5); c.lineTo(9, 1.5); c.stroke();
+        c.fillStyle = "#e0a23b"; c.fillRect(9.4, 5.4, 1.4, 0.8);
+      }
+      return cv;
+    });
+    // a soccer ball, a baseball and a small shadow for a ball in the air
+    const dot = (r, fill, marks) => { const cv = document.createElement("canvas"); cv.width = cv.height = r * 2 + 2; const c = cv.getContext("2d"); c.fillStyle = fill; c.beginPath(); c.arc(r + 1, r + 1, r, 0, 7); c.fill(); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 0.8; c.stroke(); if (marks) marks(c, r + 1); return cv; };
+    BALL = dot(3.2, "#f6f4ee", (c, m) => { c.fillStyle = "#22262b"; c.beginPath(); c.arc(m, m, 1.2, 0, 7); c.fill(); c.fillRect(m - 2.6, m - 2, 1.2, 1.2); c.fillRect(m + 1.4, m + 0.8, 1.2, 1.2); });
+    BASEBALL = dot(2, "#f6f4ee", (c, m) => { c.strokeStyle = "#c8553d"; c.lineWidth = 0.6; c.beginPath(); c.arc(m - 2, m, 1.6, -0.9, 0.9); c.stroke(); });
+    BSHADOW = document.createElement("canvas"); BSHADOW.width = 8; BSHADOW.height = 4;
+    { const c = BSHADOW.getContext("2d"); c.fillStyle = "rgba(0,0,0,.22)"; c.beginPath(); c.ellipse(4, 2, 3.5, 1.6, 0, 0, 7); c.fill(); }
     GULL = [0, 1].map((f) => {
       const cv = document.createElement("canvas"); cv.width = 18; cv.height = 10;
       const c = cv.getContext("2d");
@@ -42,7 +66,7 @@ FRG.Life = (function () {
 
   /* ------------------------------------------------------------------ setting up a map */
   function load(map) {
-    M = map; walkers = []; cars = []; boats = []; gulls = []; puffs = []; chimneys = [];
+    M = map; walkers = []; cars = []; boats = []; gulls = []; puffs = []; chimneys = []; games = []; birds = [];
     const L = map && map.life;
     FRG.World.setDynamic(null);
     if (!L) return;
@@ -75,7 +99,62 @@ FRG.Life = (function () {
       if (b.sprite === "houseSmall") chimneys.push([b.x + 2.375, b.y + 0.475, 74]);
       else chimneys.push([b.x + 2.4, b.y + 0.7, 80]);
     });
+    // games: a soccer ball the field walkers chase (soccer), or two people playing catch (catch)
+    (L.games || []).forEach((g) => {
+      if (g.kind === "soccer") games.push({ def: g, x: (g.box[0] + g.box[2]) / 2, y: (g.box[1] + g.box[3]) / 2, vx: 0, vy: 0 });
+      else if (g.kind === "catch") games.push({ def: g, t: 0, from: 0, hold: 1, people: g.at.map((q, i) => ({ look: FRG.People.walker(looks[g.looks[i] % looks.length]), x: q[0], y: q[1], dir: FRG.People.dirOf(g.at[1 - i][0] - q[0], g.at[1 - i][1] - q[1], 8) })) });
+    });
+    // songbirds on the grass in spring and summer (they fly off if you come close)
+    if (map.outdoor) for (let i = 0; i < 7; i++) { const b = { x: 0, y: 0, t: rnd(0, 3), fly: 0, face: Math.random() < 0.5 ? 1 : -1, lift: 0 }; perch(b); birds.push(b); }
     FRG.World.setDynamic(carBlocks);
+  }
+  // a random spot on the grass for a bird
+  function perch(b) {
+    for (let k = 0; k < 40; k++) {
+      const x = rnd(1, M.W - 1), y = rnd(1, M.H - 1), g = M.ground(Math.floor(x), Math.floor(y));
+      if ((g === "grass" || g === "lawn") && !FRG.World.blocked(x, y)) { b.x = x; b.y = y; b.fly = 0; b.lift = 0; b.hide = false; return; }
+    }
+    b.hide = true;
+  }
+  function updateBirds(s, ctx) {
+    const on = (ctx.season === "Spring" || ctx.season === "Summer") && ctx.hour >= 6 && ctx.hour < 20;
+    for (const b of birds) {
+      b.on = on && !b.hide;
+      if (!b.on) continue;
+      if (b.fly > 0) {
+        // up and away, then land somewhere else
+        b.fly += s; b.x += b.face * 2.4 * s; b.y -= 1.2 * s; b.lift += 40 * s;
+        if (b.fly > 3) perch(b);
+        continue;
+      }
+      if (Math.hypot(ctx.player.x - b.x, ctx.player.y - b.y) < 1.8) { b.fly = 0.01; b.face = ctx.player.x - ctx.player.y < b.x - b.y ? 1 : -1; continue; }
+      // peck and hop about
+      b.t -= s;
+      if (b.t <= 0) { b.t = rnd(0.6, 2.4); if (Math.random() < 0.5) { const d = rnd(-0.35, 0.35); b.x += d; b.y += rnd(-0.2, 0.2); b.face = d > 0 ? 1 : -1; b.hop = 0.25; } }
+      if (b.hop > 0) b.hop -= s;
+    }
+  }
+  const soccer = () => games.find((g) => g.def.kind === "soccer");
+  function updateGames(s, hour) {
+    for (const g of games) {
+      const hrs = g.def.hours || [8, 19];
+      g.on = hour >= hrs[0] && hour < hrs[1];
+      if (!g.on) continue;
+      if (g.def.kind === "soccer") {
+        // the ball rolls and slows; it bounces back in off the edges of the field
+        const [x0, y0, x1, y1] = g.def.box;
+        g.x += g.vx * s; g.y += g.vy * s;
+        const f = Math.exp(-1.1 * s); g.vx *= f; g.vy *= f;
+        if (g.x < x0 || g.x > x1) { g.vx = -g.vx * 0.6; g.x = Math.max(x0, Math.min(x1, g.x)); }
+        if (g.y < y0 || g.y > y1) { g.vy = -g.vy * 0.6; g.y = Math.max(y0, Math.min(y1, g.y)); }
+        g.spin = (g.spin || 0) + Math.hypot(g.vx, g.vy) * s;
+      } else {
+        // catch: the ball flies in an arc from one to the other, is held a moment, and goes back
+        if (g.hold > 0) { g.hold -= s; if (g.hold <= 0) g.t = 0; continue; }
+        g.t += s / 1.1;
+        if (g.t >= 1) { g.from = 1 - g.from; g.hold = 0.6 + Math.random() * 1.2; }
+      }
+    }
   }
 
   /* ------------------------------------------------------------------ cars */
@@ -117,13 +196,24 @@ FRG.Life = (function () {
       if (!p.on) continue;
       if (p.wait > 0) { p.wait -= s; p.phase = -1; continue; }
       let tx, ty;
-      if (w.path) { tx = w.path[p.seg][0]; ty = w.path[p.seg][1]; }
+      const ball = w.chase && soccer();
+      if (ball && ball.on) {
+        // run at the ball (from your own side of it); close enough and it's a kick toward the other goal
+        const goal = w.chase > 0 ? ball.def.box[2] + 0.6 : ball.def.box[0] - 0.6;
+        tx = ball.x - Math.sign(goal - ball.x) * 0.3; ty = ball.y + (w.chase > 0 ? 0.15 : -0.15);
+        if (Math.hypot(ball.x - p.x, ball.y - p.y) < 0.45 && Math.hypot(ball.vx, ball.vy) < 2.2) {
+          const gy = (ball.def.box[1] + ball.def.box[3]) / 2 + rnd(-1.2, 1.2), dx = goal - ball.x, dy = gy - ball.y, l = Math.hypot(dx, dy) || 1, k = rnd(2.4, 4.2);
+          ball.vx = dx / l * k + rnd(-0.6, 0.6); ball.vy = dy / l * k + rnd(-0.6, 0.6);
+          p.wait = rnd(0.2, 0.7); p.phase = -1; continue;
+        }
+      } else if (w.path) { tx = w.path[p.seg][0]; ty = w.path[p.seg][1]; }
       else { tx = p.tx; ty = p.ty; }
       const dx = tx - p.x, dy = ty - p.y, dist = Math.hypot(dx, dy);
       const speed = (w.speed || 1) * (w.run ? 2.6 : 1);
       // step aside: stop if the player is right in front
       if (Math.hypot(pl.x - p.x, pl.y - p.y) < 0.7 && (pl.x - p.x) * dx + (pl.y - p.y) * dy > 0) { p.phase = -1; continue; }
       if (dist < 0.05) {
+        if (ball && ball.on) { p.phase = -1; continue; }
         if (w.path) {
           const last = w.path.length - 1;
           if (p.fwd && p.seg === last) { p.fwd = false; p.seg--; p.wait = w.pause != null ? w.pause : rnd(1, 4); }
@@ -161,6 +251,8 @@ FRG.Life = (function () {
       if (!c.def.loop && c.d >= c.total) c.d -= c.total;
       Object.assign(c, carPos(c));
     }
+    updateGames(s, hour);
+    updateBirds(s, ctx);
     for (const b of boats) { b.x += b.def.speed * s; if (b.x > b.def.x1) b.x = b.def.x0; }
     for (const g of gulls) { g.a += g.w * s; g.f += s * 3.2; }
     // chimney smoke when it's cold
@@ -185,6 +277,22 @@ FRG.Life = (function () {
       const fade = Math.min(1, Math.max(0, Math.min(c.x + 1, M.W + 1 - c.x)) / 2);
       if (fade <= 0) continue;
       out.push({ s: sp, x: c.x - sp.w / 2, y: c.y - sp.d / 2, alpha: fade < 1 ? fade : null });
+    }
+    for (const b of birds) {
+      if (!b.on) continue;
+      const f = (b.fly > 0 ? 2 : 0) + (b.face < 0 ? 1 : 0);
+      out.push({ x: b.x, y: b.y, img: BIRD[f], footY: 0, r: 0.05, lift: b.lift + (b.hop > 0 ? 3 : 0), top: b.fly > 0.4 });
+    }
+    for (const g of games) {
+      if (!g.on) continue;
+      if (g.def.kind === "soccer") out.push({ x: g.x, y: g.y, img: BALL, footY: 1, r: 0.1 });
+      else {
+        for (const q of g.people) out.push({ x: q.x, y: q.y, img: q.look.frame(q.dir, -1, false), footY: FY, r: 0.2 });
+        const a = g.def.at[g.from], b = g.def.at[1 - g.from], t = g.hold > 0 ? 0 : g.t;
+        const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+        out.push({ x, y, img: BSHADOW, footY: 2, r: 0.05 });
+        out.push({ x, y, img: BASEBALL, footY: 0, r: 0.05, lift: 24 + Math.sin(Math.PI * t) * 30 });
+      }
     }
     for (const b of boats) out.push({ s: b.s, x: b.x, y: b.def.y - b.s.d / 2, alpha: Math.min(1, Math.max(0, Math.min(b.x + 3, M.W - b.x) / 3)) });
     for (const g of gulls) {

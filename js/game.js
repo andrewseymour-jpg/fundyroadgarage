@@ -223,7 +223,9 @@ FRG.Game = (function () {
     const top = tired ? 1.8 : sprint ? 4.4 : 2.8;
     // speed up and slow down quickly, but not instantly: feet need a moment to start and stop
     const tx = d ? d[0] * top : 0, ty = d ? d[1] * top : 0;
-    const rate = (d ? 16 : 22) * s;
+    // on ice you glide: slow to get going, slower to stop
+    const M = FRG.World.map(), ice = !state.riding && M.ice && M.ice(player.x, player.y);
+    const rate = (ice ? (d ? 2.4 : 0.9) : d ? 16 : 22) * s;
     player.vx = approach(player.vx, tx, rate); player.vy = approach(player.vy, ty, rate);
     const x0 = player.x, y0 = player.y;
     FRG.World.move(player, player.vx * s, player.vy * s, player.r);
@@ -233,7 +235,8 @@ FRG.Game = (function () {
     if (Math.abs(my) < Math.abs(player.vy * s) * 0.5) player.vy = 0;
     if (d) player.dir = FRG.People.dirOf(d[0], d[1], 8);
     const speed = dist / (s || 1);
-    if (speed > 0.25) {
+    if (ice && speed > 0.25 && !d) player.phase = -1;   // gliding: feet still
+    else if (speed > 0.25) {
       player.run = speed > 3.4;
       const before = player.phase < 0 ? 0 : player.phase;
       player.phase = (before + dist / (player.run ? FRG.People.RUN_STRIDE : FRG.People.STRIDE)) % 1;
@@ -726,6 +729,8 @@ FRG.Game = (function () {
       return;
     }
     if (!playing || modalOpen()) return;
+    // zoom the camera in and out (the mouse wheel does the same)
+    if (k === "+" || k === "=" || k === "-" || k === "_") { FRG.World.zoomStep(k === "-" || k === "_" ? -1 : 1); e.preventDefault(); return; }
     if (FRG.Race && FRG.Race.active()) { held.add(k); if (ARROWS[k] || FRG.Settings.actionFor(k)) e.preventDefault(); return; }
     if (FRG.Settings.is("interact", e) || k === "enter") { interact(); e.preventDefault(); return; }
     if (FRG.Settings.is("ride", e)) { toggleRide("bike"); return; }

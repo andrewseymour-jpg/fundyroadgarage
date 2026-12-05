@@ -181,7 +181,7 @@ FRG.Maps.speedway = (function () {
     decor,
     track: TRACK,
     spots: [
-      { id: "raceCar", x: 8, y: 57, r: 1.6, label: () => (FRG.Race ? FRG.Race.carLabel() : "Your race car"), verb: "work on it", use: () => FRG.Race.pit() },
+      { id: "raceCar", x: 8.4, y: 58, r: 1.6, label: () => (FRG.Race ? FRG.Race.carLabel() : "Your race car"), verb: "work on it", use: () => FRG.Race.pit() },
       { id: "raceOffice", x: 27, y: 56.2, r: 1.3, label: "Race office", verb: "sign up and see results", use: () => FRG.Race.office() },
       { id: "dyno", x: 33.5, y: 56.2, r: 1.3, label: "Dyno", verb: "test your engine's power", use: () => FRG.Race.dyno() },
       { id: "grandstand", x: 28.5, y: 38.8, r: 2, label: "Grandstand", verb: "look", use: () => FRG.Race.look() }

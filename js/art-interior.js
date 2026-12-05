@@ -14,6 +14,52 @@ FRG.ArtIn = (function () {
   const make = (key, fn) => { if (!M[key]) M[key] = fn; return key; };
 
   Object.assign(M, {
+    // ---- things that make one house different from the next (Phase 11)
+    fireplace: () => I.sprite(2, 1, 70, (c, P) => {
+      box(c, P, 0.1, 0.05, 0, 1.8, 0.45, 40, "#a8604a");                                    // the brick front
+      for (let z = 6; z < 40; z += 6) wall(c, P, 0.505, 0.1, 1.9, z, z + 0.7, "rgba(0,0,0,.12)");
+      wall(c, P, 0.506, 0.55, 1.45, 2, 22, "#2a2522"); wall(c, P, 0.507, 0.7, 1.3, 3, 10, "#e0822f"); wall(c, P, 0.508, 0.85, 1.15, 3, 15, "#f3c24a");
+      box(c, P, 0.0, 0.0, 40, 2, 0.55, 4, WOOD_D);                                         // the mantel
+      box(c, P, 0.3, 0.15, 44, 0.12, 0.12, 9, "#c9a24a"); box(c, P, 1.5, 0.15, 44, 0.25, 0.1, 12, "#5a7d8c");
+    }),
+    piano: () => I.sprite(2, 1, 56, (c, P) => {
+      box(c, P, 0.1, 0.05, 0, 1.8, 0.5, 46, "#2a2522");
+      box(c, P, 0.1, 0.55, 22, 1.8, 0.22, 4, "#2a2522"); wall(c, P, 0.771, 0.15, 1.85, 24, 26, "#f4f1ea");
+      for (let k = 0; k < 14; k++) wall(c, P, 0.772, 0.2 + k * 0.12, 0.25 + k * 0.12, 24.8, 26, "#1a1a1a");
+    }),
+    fishTank: () => I.sprite(1, 1, 50, (c, P) => {
+      box(c, P, 0.1, 0.25, 0, 0.8, 0.5, 20, WOOD_D);
+      box(c, P, 0.12, 0.27, 20, 0.76, 0.46, 18, "rgba(120,190,220,.75)");
+      wall(c, P, 0.731, 0.3, 0.4, 26, 28, "#e0822f"); wall(c, P, 0.731, 0.6, 0.68, 30, 32, "#e9c84a"); wall(c, P, 0.731, 0.2, 0.8, 20, 22, "#c9b48a");
+    }),
+    heatPumpIn: () => I.sprite(2, 1, 70, (c, P) => { box(c, P, 0.2, 0.02, 48, 1.6, 0.25, 12, "#f4f2ee"); wall(c, P, 0.271, 0.3, 1.7, 49, 51, "#c9ced3"); }, { noShadow: true }),
+    washer: () => I.sprite(1, 1, 40, (c, P) => {
+      box(c, P, 0.1, 0.1, 0, 0.8, 0.75, 30, "#eeeae0");
+      const [x, y] = P(0.5, 0.853, 15); c.fillStyle = "#9aa1a8"; c.beginPath(); c.ellipse(x - 1, y, 8, 8.5, 0, 0, 7); c.fill(); c.fillStyle = "#c9dbe4"; c.beginPath(); c.ellipse(x - 1, y, 5.5, 6, 0, 0, 7); c.fill();
+    }),
+    toyBox: () => I.sprite(1, 1, 26, (c, P) => { box(c, P, 0.15, 0.2, 0, 0.7, 0.55, 12, "#e0a23b"); box(c, P, 0.3, 0.3, 12, 0.22, 0.22, 6, "#c8553d"); box(c, P, 0.55, 0.4, 12, 0.18, 0.18, 9, "#2f7d6d"); }),
+    bikeIn: () => I.sprite(2, 1, 34, (c, P) => {
+      const wheel = (x) => { c.strokeStyle = "#22262b"; c.lineWidth = 2.2; c.beginPath(); for (let k = 0; k <= 20; k++) { const a = k / 20 * Math.PI * 2, q = P(x + Math.cos(a) * 0.28, 0.5, 9 + Math.sin(a) * 9); k ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } c.stroke(); };
+      wheel(0.45); wheel(1.55);
+      c.strokeStyle = "#c8553d"; c.lineWidth = 2.4; c.beginPath(); for (const [x, z] of [[0.45, 9], [0.95, 9], [1.35, 22], [0.8, 22], [0.45, 9]]) { const q = P(x, 0.5, z); c.lineTo(q[0], q[1]); } c.stroke();
+      c.beginPath(); { const a = P(1.35, 0.5, 22), b = P(1.55, 0.5, 9), d = P(1.3, 0.5, 27); c.moveTo(b[0], b[1]); c.lineTo(a[0], a[1]); c.lineTo(d[0], d[1]); } c.stroke();
+      box(c, P, 0.72, 0.42, 24, 0.22, 0.16, 2, "#22262b");
+    }),
+    rods: () => I.sprite(1, 1, 70, (c, P) => {
+      c.strokeStyle = "#3d4852"; c.lineWidth = 1.4; for (const [x, t] of [[0.2, 0.05], [0.4, 0.15], [0.6, 0.08]]) { const a = P(x, 0.3, 2), b = P(x + t, 0.08, 66); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+      box(c, P, 0.1, 0.2, 0, 0.7, 0.3, 6, WOOD_D);
+    }),
+    outboardIn: () => I.sprite(1, 1, 60, (c, P) => {
+      box(c, P, 0.2, 0.2, 0, 0.6, 0.6, 16, STEEL);                                          // the stand
+      box(c, P, 0.42, 0.45, 16, 0.14, 0.14, 20, "#3d4852");                                 // the leg
+      box(c, P, 0.3, 0.3, 34, 0.42, 0.4, 16, "#e9edf0"); box(c, P, 0.32, 0.32, 48, 0.38, 0.36, 3, "#c8553d");
+    }),
+    snowblowerIn: () => I.sprite(1, 1, 40, (c, P) => {
+      box(c, P, 0.1, 0.45, 0, 0.8, 0.45, 14, "#c8553d"); box(c, P, 0.3, 0.2, 14, 0.4, 0.4, 12, "#3d4852");
+      c.strokeStyle = "#22262b"; c.lineWidth = 2; { const a = P(0.3, 0.1, 18), b = P(0.25, 0.0, 34), d = P(0.75, 0.0, 34); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.stroke(); }
+    }),
+    knitting: () => I.sprite(1, 1, 20, (c, P) => { box(c, P, 0.25, 0.25, 0, 0.5, 0.5, 10, "#b98a4e"); for (const [x, y, col] of [[0.4, 0.4, "#c8553d"], [0.6, 0.45, "#5a7d8c"], [0.48, 0.6, "#e9c84a"]]) { const [a, b] = P(x, y, 12); c.fillStyle = col; c.beginPath(); c.arc(a, b, 3.5, 0, 7); c.fill(); } }),
+    deskHome: () => I.sprite(1, 1, 44, (c, P) => { legs(c, P, 0.1, 0.15, 0.8, 0.6, 20, WOOD_D); box(c, P, 0.05, 0.1, 20, 0.9, 0.7, 2, WOOD); box(c, P, 0.3, 0.2, 22, 0.4, 0.06, 14, DARK); wall(c, P, 0.261, 0.33, 0.67, 24, 34, "#4f7fa6"); }),
     tableSq: () => I.sprite(1, 1, 30, (c, P) => { legs(c, P, 0.15, 0.15, 0.7, 0.7, 20, WOOD_D); box(c, P, 0.1, 0.1, 20, 0.8, 0.8, 3, WOOD); }),
     tableRound: () => I.sprite(1, 1, 30, (c, P) => {
       box(c, P, 0.45, 0.45, 0, 0.1, 0.1, 20, DARK);
@@ -22,6 +68,9 @@ FRG.ArtIn = (function () {
     tableLong: () => I.sprite(2, 1, 30, (c, P) => { legs(c, P, 0.15, 0.15, 1.7, 0.7, 20, WOOD_D); box(c, P, 0.1, 0.1, 20, 1.8, 0.8, 3, WOOD); }),
     chair: () => I.sprite(1, 1, 34, (c, P) => { legs(c, P, 0.3, 0.3, 0.4, 0.4, 11, DARK); box(c, P, 0.28, 0.28, 11, 0.44, 0.44, 2, "#c8553d"); box(c, P, 0.28, 0.28, 13, 0.44, 0.06, 15, "#c8553d"); }),
     chairB: () => I.sprite(1, 1, 34, (c, P) => { legs(c, P, 0.3, 0.3, 0.4, 0.4, 11, DARK); box(c, P, 0.28, 0.28, 11, 0.44, 0.44, 2, "#3f6e8c"); box(c, P, 0.28, 0.28, 13, 0.06, 0.44, 15, "#3f6e8c"); }),
+    // the same chairs turned round: chairN faces -y (its back on the near side), chairW faces -x
+    chairN: () => I.sprite(1, 1, 34, (c, P) => { legs(c, P, 0.3, 0.3, 0.4, 0.4, 11, DARK); box(c, P, 0.28, 0.28, 11, 0.44, 0.44, 2, "#c8553d"); box(c, P, 0.28, 0.66, 13, 0.44, 0.06, 15, "#c8553d"); }),
+    chairW: () => I.sprite(1, 1, 34, (c, P) => { legs(c, P, 0.3, 0.3, 0.4, 0.4, 11, DARK); box(c, P, 0.28, 0.28, 11, 0.44, 0.44, 2, "#3f6e8c"); box(c, P, 0.66, 0.28, 13, 0.06, 0.44, 15, "#3f6e8c"); }),
     stool: () => I.sprite(1, 1, 30, (c, P) => { box(c, P, 0.46, 0.46, 0, 0.08, 0.08, 18, STEEL); box(c, P, 0.3, 0.3, 18, 0.4, 0.4, 3, "#c8553d"); }),
     sofa: () => I.sprite(2, 1, 34, (c, P) => {
       box(c, P, 0.1, 0.15, 0, 1.8, 0.75, 10, "#5a7d8c"); box(c, P, 0.1, 0.1, 10, 1.8, 0.2, 14, "#4e6f7d");
@@ -58,7 +107,8 @@ FRG.ArtIn = (function () {
     lockers: () => I.sprite(2, 1, 60, (c, P) => { box(c, P, 0, 0.1, 0, 2, 0.5, 54, "#3f6e8c"); for (let k = 1; k < 5; k++) wall(c, P, 0.605, k * 0.4 - 0.01, k * 0.4 + 0.01, 0, 54, "#2f5466"); for (let k = 0; k < 5; k++) wall(c, P, 0.606, k * 0.4 + 0.1, k * 0.4 + 0.3, 40, 44, "#2f5466"); }),
     pew: () => I.sprite(3, 1, 34, (c, P) => { box(c, P, 0.05, 0.3, 0, 2.9, 0.4, 11, WOOD_D); box(c, P, 0.05, 0.25, 11, 2.9, 0.42, 2, WOOD); box(c, P, 0.05, 0.62, 11, 2.9, 0.08, 16, WOOD_D); box(c, P, 0, 0.25, 0, 0.08, 0.45, 20, WOOD_D); box(c, P, 2.92, 0.25, 0, 0.08, 0.45, 20, WOOD_D); }),
     altar: () => I.sprite(2, 1, 50, (c, P) => { box(c, P, 0.1, 0.15, 0, 1.8, 0.7, 26, "#efe8d6"); box(c, P, 0.05, 0.1, 26, 1.9, 0.8, 3, "#c9a96a"); box(c, P, 0.9, 0.45, 29, 0.06, 0.06, 14, "#e0b23b"); box(c, P, 0.3, 0.4, 29, 0.08, 0.08, 9, "#f8f5ee"); box(c, P, 1.6, 0.4, 29, 0.08, 0.08, 9, "#f8f5ee"); }),
-    bleachersIn: () => I.sprite(3, 2, 40, (c, P) => { for (let k = 0; k < 3; k++) box(c, P, 0, k * 0.6, 0, 3, 0.6, 30 - k * 10, k % 2 ? "#8a929c" : "#9aa1a8"); }),
+    // stands that face -y (toward a rink or court behind them): the low row in front of the play, rising away from it
+    bleachersIn: () => I.sprite(3, 2, 40, (c, P) => { for (let k = 0; k < 3; k++) box(c, P, 0, k * 0.6, 0, 3, 0.6, 10 + k * 10, k % 2 ? "#8a929c" : "#9aa1a8"); }),
     computer: () => I.sprite(1, 1, 44, (c, P) => { legs(c, P, 0.1, 0.15, 0.8, 0.7, 20, STEEL); box(c, P, 0.05, 0.1, 20, 0.9, 0.8, 2, "#e8e6e0"); box(c, P, 0.3, 0.3, 22, 0.4, 0.06, 16, DARK); wall(c, P, 0.361, 0.33, 0.67, 25, 36, "#4f7fa6"); box(c, P, 0.3, 0.5, 22, 0.4, 0.2, 1, "#c9ced3"); }),
     waterCooler: () => I.sprite(1, 1, 50, (c, P) => { box(c, P, 0.3, 0.3, 0, 0.4, 0.4, 26, "#e8e6e0"); box(c, P, 0.33, 0.33, 26, 0.34, 0.34, 16, "#9fc6d6"); }),
     hoseRack: () => I.sprite(1, 1, 50, (c, P) => { box(c, P, 0.2, 0.1, 0, 0.6, 0.2, 44, "#8c2f2f"); for (let k = 0; k < 4; k++) box(c, P, 0.15, 0.25, 8 + k * 9, 0.7, 0.3, 6, "#e0b23b"); }),
@@ -67,7 +117,7 @@ FRG.ArtIn = (function () {
     pieCase: () => I.sprite(1, 1, 50, (c, P) => { box(c, P, 0.1, 0.15, 0, 0.8, 0.7, 26, "#e8e6e0"); box(c, P, 0.12, 0.17, 26, 0.76, 0.66, 16, "rgba(190,225,240,.55)"); for (const z of [28, 35]) box(c, P, 0.3, 0.35, z, 0.4, 0.3, 3, "#d9a453"); }),
     coffeeMaker: () => I.sprite(1, 1, 40, (c, P) => { box(c, P, 0.25, 0.3, 0, 0.45, 0.4, 20, DARK); box(c, P, 0.33, 0.36, 4, 0.22, 0.22, 8, "#7a4d3a"); }),
     crate: () => I.sprite(1, 1, 30, (c, P) => { box(c, P, 0.12, 0.12, 0, 0.76, 0.76, 22, "#c9a46a"); wall(c, P, 0.882, 0.15, 0.85, 10, 12, "#a5844f"); }),
-    tireStack: () => I.sprite(1, 1, 40, (c, P) => { for (let k = 0; k < 4; k++) box(c, P, 0.2, 0.2, k * 8, 0.6, 0.6, 7, k % 2 ? "#2a2a2e" : "#33343a"); }),
+    tireStack: () => I.sprite(1, 1, 40, (c, P) => FRG.Art.h.tireStack(c, P, 4)),
     dynoRollers: () => I.sprite(2, 3, 20, (c, P) => { box(c, P, 0.1, 0.2, 0, 1.8, 2.6, 4, "#4c525a"); for (const y of [0.6, 2.2]) box(c, P, 0.3, y - 0.18, 4, 1.4, 0.36, 4, "#c9ced3"); }),
     spiralStair: () => I.sprite(2, 2, 110, (c, P) => {
       box(c, P, 0.92, 0.92, 0, 0.16, 0.16, 104, STEEL);

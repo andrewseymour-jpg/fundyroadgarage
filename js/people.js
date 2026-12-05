@@ -40,7 +40,9 @@ FRG.People = (function () {
     const facing = fx + fy;
     // the heading as a 2D screen direction
     const sd = [(fx - fy) * 32, (fx + fy) * 16]; const sl = Math.hypot(sd[0], sd[1]) || 1;
-    return { P, nearSide, facing, sdir: [sd[0] / sl, sd[1] / sl] };
+    // how far across the screen a sideways step goes (1 = straight across): wide-set eyes when face-on
+    const sideX = ((lx - ly) * 32) / 45.25;
+    return { P, nearSide, facing, sdir: [sd[0] / sl, sd[1] / sl], sideX };
   }
   function seg(c, a, b, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
   function seg3(c, a, b, d, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.stroke(); }
@@ -77,12 +79,15 @@ FRG.People = (function () {
       if (T.facing > -0.45) { c.beginPath(); c.ellipse(x + sx * r * 0.6, y - r * 0.25 + sy * r * 0.2, r * 0.75, 1.4, 0, 0, 7); c.fill(); }
     }
     if (T.facing > -0.45) {
-      // eyes, toward the face direction
-      const ex = x + sx * r * 0.45, ey = y + 1.2 + sy * r * 0.2;
-      const px = -sy * 0.5, py = sx * 0.5;   // sideways on screen
-      const spread = 2.4 * Math.min(1, Math.abs(T.facing) + 0.4);
+      // eyes, toward the face direction: always level (the same height), spaced by how much of the face we see
+      const ex = x + sx * r * 0.5, ey = y + 1.3;
+      const side = Math.abs(T.sideX);                  // 0 = seen side-on, 1 = face-on
+      const spread = r * 0.42 * side;
       c.fillStyle = "#1e1e24";
-      c.beginPath(); c.arc(ex + px * spread * 1.6, ey + py * spread, 1.05, 0, 7); c.arc(ex - px * spread * 1.6, ey - py * spread, 1.05, 0, 7); c.fill();
+      c.beginPath();
+      if (spread < 1.1) c.arc(ex + sx * 0.6, ey, 1.05, 0, 7);   // side-on: just the near eye
+      else { c.arc(ex - spread, ey, 1.05, 0, 7); c.arc(ex + spread, ey, 1.05, 0, 7); }
+      c.fill();
     }
   }
 
@@ -173,11 +178,11 @@ FRG.People = (function () {
       for (let k = 0; k <= 24; k++) { const t = k / 24 * Math.PI * 2; const p = P(u0 + Math.cos(t) * R, v, R + Math.sin(t) * R); k ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }
       c.stroke();
       c.strokeStyle = "rgba(200,205,210,.55)"; c.lineWidth = 0.8; c.beginPath();
-      const rot = pedal * Math.PI * 2 * 1.7;
+      const rot = -pedal * Math.PI * 2 * 1.7;
       for (let k = 0; k < 3; k++) { const t = rot + k * Math.PI / 3; const p1 = P(u0 + Math.cos(t) * R, v, R + Math.sin(t) * R), p2 = P(u0 - Math.cos(t) * R, v, R - Math.sin(t) * R); c.moveTo(p1[0], p1[1]); c.lineTo(p2[0], p2[1]); }
       c.stroke();
     };
-    const pa = pedal * Math.PI * 2;
+    const pa = -pedal * Math.PI * 2;   // the crank turns forward: the top pedal moves toward the front wheel
     const pedalAt = (side) => { const t = pa + (side > 0 ? 0 : Math.PI); return { u: crank + Math.cos(t) * 5, v: side * 3.5, z: R + Math.sin(t) * 5 }; };
     const seat = { u: -7, z: 27 }, bars = { u: 12, z: 31 }, headTube = { u: 11, z: 24 };
     const hipZ = 30, shoulder = { u: 5, z: 44 }, headC = { u: 8, z: 52 };
@@ -254,7 +259,7 @@ FRG.People = (function () {
       c.stroke();
       // knobs, turning with the wheel
       c.fillStyle = TIRE;
-      for (let k = 0; k < 10; k++) { const t = spin * Math.PI * 2 + k * Math.PI / 5; const p = P(u0 + Math.cos(t) * (R + 1.6), 0, R + Math.sin(t) * (R + 1.6)); c.fillRect(p[0] - 1, p[1] - 1, 2, 2); }
+      for (let k = 0; k < 10; k++) { const t = -spin * Math.PI * 2 + k * Math.PI / 5; const p = P(u0 + Math.cos(t) * (R + 1.6), 0, R + Math.sin(t) * (R + 1.6)); c.fillRect(p[0] - 1, p[1] - 1, 2, 2); }
       const hub = P(u0, 0, R); c.fillStyle = METAL; c.beginPath(); c.arc(hub[0], hub[1], 2.2, 0, 7); c.fill();
     };
     const far = (side) => side !== T.nearSide;
@@ -331,7 +336,7 @@ FRG.People = (function () {
     const fx = Math.cos(h), fy = Math.sin(h), lx = -fy, ly = fx;
     const poly = (pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); };
     // a box from u0..u1 (forward), v0..v1 (sideways), z0..z1 (up); top inset makes the cabin taper
-    function box(u0, u1, v0, v1, z0, z1, colr, inset, glass) {
+    function box(u0, u1, v0, v1, z0, z1, colr, inset, glass, plain) {
       const t = inset || 0;
       const B = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], Tp = [[u0 + t, v0 + t * 0.5], [u1 - t * 1.4, v0 + t * 0.5], [u1 - t * 1.4, v1 - t * 0.5], [u0 + t, v1 - t * 0.5]];
       // faces: front (+u), back (-u), right (+v), left (-v), with their outward normals in tile space
@@ -346,11 +351,12 @@ FRG.People = (function () {
           const lo0 = m(q[0], q[3], 0.18), lo1 = m(q[1], q[2], 0.18), hi0 = m(q[0], q[3], 0.85), hi1 = m(q[1], q[2], 0.85);
           poly([m(lo0, lo1, 0.08), m(lo0, lo1, 0.92), m(hi0, hi1, 0.92), m(hi0, hi1, 0.08)], kind === "side" ? "#7fa3b8" : "#9cc0d2");
         }
-        if (kind === "front" && !glass) { poly([P(u1, v0 + 3, z0 + 6), P(u1, v0 + 9, z0 + 6), P(u1, v0 + 9, z0 + 10), P(u1, v0 + 3, z0 + 10)], "#f6e7b0"); poly([P(u1, v1 - 9, z0 + 6), P(u1, v1 - 3, z0 + 6), P(u1, v1 - 3, z0 + 10), P(u1, v1 - 9, z0 + 10)], "#f6e7b0"); }
-        if (kind === "back" && !glass) { poly([P(u0, v0 + 3, z0 + 7), P(u0, v0 + 9, z0 + 7), P(u0, v0 + 9, z0 + 10), P(u0, v0 + 3, z0 + 10)], "#c8553d"); poly([P(u0, v1 - 9, z0 + 7), P(u0, v1 - 3, z0 + 7), P(u0, v1 - 3, z0 + 10), P(u0, v1 - 9, z0 + 10)], "#c8553d"); }
+        if (kind === "front" && !glass && !plain) { poly([P(u1, v0 + 3, z0 + 6), P(u1, v0 + 9, z0 + 6), P(u1, v0 + 9, z0 + 10), P(u1, v0 + 3, z0 + 10)], "#f6e7b0"); poly([P(u1, v1 - 9, z0 + 6), P(u1, v1 - 3, z0 + 6), P(u1, v1 - 3, z0 + 10), P(u1, v1 - 9, z0 + 10)], "#f6e7b0"); }
+        if (kind === "back" && !glass && plain !== "all") { poly([P(u0, v0 + 3, z0 + 7), P(u0, v0 + 9, z0 + 7), P(u0, v0 + 9, z0 + 10), P(u0, v0 + 3, z0 + 10)], "#c8553d"); poly([P(u0, v1 - 9, z0 + 7), P(u0, v1 - 3, z0 + 7), P(u0, v1 - 3, z0 + 10), P(u0, v1 - 9, z0 + 10)], "#c8553d"); }
       }
       poly(Tp.map(([u, v]) => P(u, v, z1)), shade(colr, 1.06));
     }
+    if (opt.stripe) return raceCar(c, cv, P, T, fx, fy, lx, ly, box, poly, col, opt);
     const L = 40, Wd = 17;
     // shadow
     c.fillStyle = "rgba(0,0,0,.22)"; { const pts = [[-L - 2, -Wd - 2], [L + 2, -Wd - 2], [L + 2, Wd + 2], [-L - 2, Wd + 2]].map(([u, v]) => P(u, v, 0)); c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); }
@@ -358,23 +364,42 @@ FRG.People = (function () {
     for (const u of [-L + 11, L - 11]) for (const v of [-Wd + 1, Wd - 5]) box(u - 7, u + 7, v, v + 4, 0, 13, "#1e2226");
     box(-L, L, -Wd, Wd, 5, 18, col);                                   // body
     box(-L + 10, L - 14, -Wd + 1, Wd - 1, 18, 31, col, 4, true);      // cabin with windows
-    // a race car: a stripe over the hood, roof and trunk, and a spoiler on the back
-    if (opt.stripe) {
-      const sv = 4;
-      poly([P(L - 14, -sv, 18.2), P(L, -sv, 18.2), P(L, sv, 18.2), P(L - 14, sv, 18.2)], opt.stripe);
-      poly([P(-L, -sv, 18.2), P(-L + 10, -sv, 18.2), P(-L + 10, sv, 18.2), P(-L, sv, 18.2)], opt.stripe);
-      poly([P(-L + 14, -sv, 31.2), P(L - 19.6, -sv, 31.2), P(L - 19.6, sv, 31.2), P(-L + 14, sv, 31.2)], opt.stripe);
-    }
-    if (opt.spoiler) {
-      for (const v of [-Wd + 4, Wd - 6]) box(-L + 1, -L + 3, v, v + 2, 18, 25, "#1e2226");
-      box(-L - 1, -L + 5, -Wd, Wd, 25, 27, opt.stripe || "#1e2226");
-    }
+    return cv;
+  }
+
+  // a race car: low and wide, a wedge nose with a splitter, fat tyres outside the body, a stripe, a number and maybe
+  // a wing. The pieces are drawn far to near (the camera looks toward -x -y), so nothing pokes through.
+  function raceCar(c, cv, P, T, fx, fy, lx, ly, box, poly, col, opt) {
+    const L = 42, Wd = 18, DARK = "#1e2226", toward = fx + fy, near = T.nearSide;
+    const strip = (u0, u1, z) => { const sv = 4.5; poly([P(u0, -sv, z), P(u1, -sv, z), P(u1, sv, z), P(u0, sv, z)], opt.stripe); };
+    c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); [[-L - 3, -Wd - 3], [L + 4, -Wd - 3], [L + 4, Wd + 3], [-L - 3, Wd + 3]].map(([u, v]) => P(u, v, 0)).forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill();
+    const wheels = (side) => { for (const u of [-L + 12, L - 13]) { const v0 = side > 0 ? Wd - 5 : -Wd - 1; box(u - 7.5, u + 7.5, v0, v0 + 6, 0, 12, DARK, 0, false, "all");
+      // the rim, on the outside face of a near wheel
+      if (side === near) { const vo = side > 0 ? v0 + 6 : v0; poly([P(u - 4.5, vo, 3), P(u + 4.5, vo, 3), P(u + 4.5, vo, 10), P(u - 4.5, vo, 10)], "#9aa3ad"); poly([P(u - 1.5, vo, 5.5), P(u + 1.5, vo, 5.5), P(u + 1.5, vo, 7.5), P(u - 1.5, vo, 7.5)], "#545c66"); } } };
+    const main = () => {
+      box(-L, L - 16, -Wd, Wd, 4, 15, col, 0, false, "front"); strip(-L, L - 16, 15.2);
+      { const v0 = near > 0 ? Wd - 0.5 : -Wd - 0.8; box(-L + 10, L - 18, v0, v0 + 1.3, 3, 6, DARK, 0, false, "all"); }   // the near side skirt
+      // the number board on the near side
+      const vs = near * (Wd + 0.7), q0 = P(-9, vs, 6.5), q1 = P(5, vs, 6.5), q2 = P(5, vs, 13.5), q3 = P(-9, vs, 13.5);
+      poly([q0, q1, q2, q3], "#f4f1ea");
+      if (opt.num != null) { let du = [(q1[0] - q0[0]) / 14, (q1[1] - q0[1]) / 14]; if (du[0] < 0) du = [-du[0], -du[1]]; c.save(); c.setTransform(du[0], du[1], 0, 1, (q0[0] + q1[0]) / 2, q0[1] + (q1[1] - q0[1]) / 2 - 1.6); c.fillStyle = "#1d2226"; c.font = "800 7px Archivo, sans-serif"; c.textAlign = "center"; c.fillText(String(opt.num), 0, 0); c.restore(); }
+    };
+    const nose = () => {
+      box(L - 16, L, -Wd + 1, Wd - 1, 4, 12.5, col, 0, false, "all"); strip(L - 16, L, 12.7);
+      box(L - 1, L + 4, -Wd, Wd, 1.5, 4, DARK, 0, false, "all");                                     // splitter
+      if (toward > 0) { const v = Wd - 6; for (const s of [-1, 1]) poly([P(L + 0.1, s * v - 2.5, 7), P(L + 0.1, s * v + 2.5, 7), P(L + 0.1, s * v + 2.5, 10), P(L + 0.1, s * v - 2.5, 10)], "#f6e7b0"); }
+    };
+    const cabin = () => { box(-L + 13, L - 26, -Wd + 3, Wd - 3, 15, 26, col, 5, true); strip(-L + 18, L - 33, 26.2); };
+    const wing = () => { if (!opt.spoiler) return; for (const v of [-Wd + 5, Wd - 7]) box(-L + 1, -L + 3, v, v + 2, 15, 24, DARK, 0, false, "all"); box(-L - 2, -L + 5, -Wd - 1, Wd + 1, 24, 26.5, opt.stripe, 0, false, "all"); };
+    wheels(-near);
+    if (toward >= 0) { main(); wheels(near); wing(); cabin(); nose(); }
+    else { nose(); main(); wheels(near); cabin(); wing(); }
     return cv;
   }
   const kcache = {};
   function car(col, opt) {
     col = col || "#e9edf0";
-    const k = col + "|" + (opt ? [opt.stripe || "", opt.spoiler ? 1 : 0].join("|") : "");
+    const k = col + "|" + (opt ? [opt.stripe || "", opt.spoiler ? 1 : 0, opt.num == null ? "" : opt.num].join("|") : "");
     if (kcache[k]) return kcache[k];
     const frames = {};
     return (kcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir, opt)) });

@@ -37,7 +37,10 @@ FRG.Places = (function () {
     "Remy says lobster prices are up. Good year for the wharf.",
     "The quick-lube at the highway put up a big new sign. Nobody likes it.",
     "Barb says the bus heater's acting up. Cold mornings.",
-    "Your garage used to sell gas, you know. Forty cents a litre, back then."
+    "Your garage used to sell gas, you know. Forty cents a litre, back then.",
+    "Mrs. Doucet's snowblower is broken again. She could use a hand.",
+    "Jean-Luc's always fussing over that outboard. Knock on his door sometime.",
+    "Mr. LeBlanc's car wouldn't start this morning. Battery, I bet."
   ];
   function food(id) {
     const M = MENUS[id], s = st(), f = flags();

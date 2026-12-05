@@ -481,10 +481,11 @@ FRG.Jobs = (function () {
     else if (Q.pic && cv) FRG.Blueprint.draw(cv, Q.pic, Q.picOpts || {});
     el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => {
       const right = Number(b.dataset.a) === Q.answer;
-      el.querySelectorAll("[data-a]").forEach((x) => { x.disabled = true; if (Number(x.dataset.a) === Q.answer) x.classList.add("right"); });
+      // Q.retry: a wrong answer doesn't show the right one (the student comes back and tries again later)
+      el.querySelectorAll("[data-a]").forEach((x) => { x.disabled = true; if (Number(x.dataset.a) === Q.answer && (right || !Q.retry)) x.classList.add("right"); });
       if (!right) b.classList.add("wrong");
       if (FRG.Audio) FRG.Audio.sfx(right ? "good" : "bad");
-      el.querySelector("#q-fb").innerHTML = `${right ? "<b>Right.</b> " : "<b>Not quite.</b> "}${esc(Q.why)}`;
+      el.querySelector("#q-fb").innerHTML = right ? `<b>Right.</b> ${esc(Q.why)}` : Q.retry ? `<b>Not quite.</b> ${esc(Q.retry)}` : `<b>Not quite.</b> ${esc(Q.why)}`;
       const btn = document.createElement("div"); btn.className = "dialog-actions"; btn.innerHTML = `<button class="btn btn-primary">Next</button>`;
       el.appendChild(btn); btn.firstChild.onclick = () => onDone(right);
     }));

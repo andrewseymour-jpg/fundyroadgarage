@@ -135,6 +135,8 @@ FRG.Interiors = (function () {
     return {
       id: "in_" + id, name: b.name, W, H, outdoor: false, bg: "#1b2027", topPad: 140, inside: s.from, building: s.b,
       ground: () => FLOOR[s.floor || "wood"], paint, buildings: [], decor,
+      // ice zones are slippery (the game reads this when you walk)
+      ice: (s.zones || []).some((z) => z[0] === "ice") ? (x, y) => (s.zones || []).some(([k, x0, y0, x1, y1]) => k === "ice" && x >= x0 && x < x1 && y >= y0 && y < y1) : null,
       spots: s.spots || [],
       npcs: (s.npcs || []).map((n) => Object.assign({ dir: 1, look: LOOK.a }, n)),
       exits: [{ x: dx, y: H - 0.4, r: 0.9, to: s.from, at: [door[0], door[1] + 0.3], label: from.name === b.name ? "Outside" : "Outside", verb: "go outside" }],
@@ -144,21 +146,54 @@ FRG.Interiors = (function () {
 
   /* ------------------------------------------------------------------ helpers for room contents */
   // a row of chairs around a table: t = [x, y] of a 1 x 1 table
-  const seats = (x, y, n) => [["chair", x, y - 0.8, 1, 1, false], ["chair", x, y + 0.8, 1, 1, false], ...(n > 2 ? [["chairB", x - 0.8, y, 1, 1, false], ["chairB", x + 0.8, y, 1, 1, false]] : [])];
-  const house = (from, b, v) => {
-    const kit = v.kit || 0;
-    return {
-      from, b, W: 8, H: 7, door: 2.4, floor: "wood", wall: v.wall, wainscot: v.wains,
+  const seats = (x, y, n) => [["chair", x, y - 0.8, 1, 1, false], ["chairN", x, y + 0.8, 1, 1, false], ...(n > 2 ? [["chairB", x - 0.8, y, 1, 1, false], ["chairW", x + 0.8, y, 1, 1, false]] : [])];
+  // a house: the same 8 x 7 shell, but each one laid out its own way (v.layout) and with its owner's things (v.extra)
+  //   0: kitchen across the back right, living room by the window (the original)
+  //   1: kitchen down the left wall, a fireplace and sofa at the back, the table by the door
+  //   2: open plan: a studio with the bed in the back corner, a desk, a kitchen on the right
+  //   3: a family house: kitchen at the back left, the living room at the back right, kids' things by the door
+  const LAYOUTS = [
+    (v) => ({
       zones: [["lino", 4.5, 0, 7.75, 2.6, v.tiles], ["rug", 1, 3, 4, 5.4, v.rug]],
       win: [["b", 1.2, 2.6], ["l", 3.2, 4.8]],
-      signs: [{ s: "b", a: 3.1, b: 3.9, z0: 48, z1: 68, col: v.pic || "#6f8fa6", frame: "#7d5530" }, { s: "l", a: 1.2, b: 2.2, z0: 50, z1: 66, col: "#c9a46a", frame: "#7d5530" }],
-      doors: [["l", 6]],
       decor: [
-        ["fridge", 4.6, 0, 1, 1], [kit ? "sink" : "stove", 5.6, 0, 1, 1], [kit ? "stove" : "sink", 6.6, 0, 1, 1],
-        ["tableSq", 5.6, 3.6, 1, 1], ["chair", 5.6, 2.8, 1, 1, false], ["chairB", 4.8, 3.6, 1, 1, false], ["chairB", 6.4, 3.6, 1, 1, false],
-        ["sofa", 1, 0.1, 2, 1], ["tv@y", 0.1, 3.3, 1, 1], ["armchair", 2.6, 4.2, 1, 1], ["plant", 3.4, 0.1, 1, 1], ["bookshelf@y", 0, 1.1, 1, 1],
-        ...(v.extra || [])
-      ],
+        ["fridge", 4.6, 0, 1, 1], [v.kit ? "sink" : "stove", 5.6, 0, 1, 1], [v.kit ? "stove" : "sink", 6.6, 0, 1, 1],
+        ["tableSq", 5.6, 3.6, 1, 1], ["chair", 5.6, 2.8, 1, 1, false], ["chairB", 4.8, 3.6, 1, 1, false], ["chairW", 6.4, 3.6, 1, 1, false],
+        ["sofa", 1, 0.1, 2, 1], ["tv@y", 0.1, 3.3, 1, 1], ["armchair", 2.6, 4.2, 1, 1], ["plant", 3.4, 0.1, 1, 1], ["bookshelf@y", 0, 1.1, 1, 1]]
+    }),
+    (v) => ({
+      zones: [["lino", 0, 0, 1.6, 4.6, v.tiles], ["rug", 3.4, 1.4, 6.6, 3.6, v.rug]],
+      win: [["b", 1.2, 2.4], ["l", 5, 6.2]],
+      decor: [
+        ["fridge@y", 0, 0.2, 1, 1], ["stove@y", 0, 1.2, 1, 1], ["sink@y", 0, 2.2, 1, 1], ["plant", 0.1, 3.4, 1, 1],
+        ["fireplace", 3.9, 0, 2, 1], ["armchair", 2.9, 1.6, 1, 1], ["sofa", 4, 3.4, 2, 1], ["lampIn", 6.9, 0.1, 1, 1, false],
+        ["tableRound", 2.9, 4.3, 1, 1], ["chairB", 2.1, 4.3, 1, 1, false], ["chairW", 3.7, 4.3, 1, 1, false], ["bookshelf", 7, 2.2, 1, 1]]
+    }),
+    (v) => ({
+      zones: [["lino", 5.4, 0, 7.75, 4.2, v.tiles], ["rug", 0.6, 0.6, 3.4, 2.6, v.rug]],
+      win: [["b", 3.6, 4.8], ["l", 3.6, 5]],
+      decor: [
+        ["bed", 0.3, 0.2, 2, 1], ["lampIn", 2.4, 0, 1, 1, false], ["deskHome", 3.8, 0.1, 1, 1], ["chairN", 3.8, 0.9, 1, 1, false],
+        ["fridge", 6.7, 0, 1, 1], ["stove", 5.7, 0, 1, 1], ["sink@y", 6.8, 1.2, 1, 1], ["tableSq", 5.9, 2.8, 1, 1], ["chair", 5.9, 2, 1, 1, false], ["chairN", 5.9, 3.6, 1, 1, false],
+        ["armchair", 0.5, 3.2, 1, 1], ["tv@y", 0, 4.4, 1, 1], ["plant", 7, 5.6, 1, 1]]
+    }),
+    (v) => ({
+      zones: [["lino", 0, 0, 3.6, 2.2, v.tiles], ["rug", 4.4, 1.6, 7.4, 4, v.rug]],
+      win: [["b", 4.6, 6], ["l", 3, 4.4]],
+      decor: [
+        ["fridge", 0.1, 0, 1, 1], ["stove", 1.1, 0, 1, 1], ["sink", 2.1, 0, 1, 1], ["washer", 3.1, 0, 1, 1],
+        ["tableLong", 0.6, 2.6, 2, 1], ["chair", 0.9, 1.8, 1, 1, false], ["chair", 1.9, 1.8, 1, 1, false], ["chairN", 0.9, 3.4, 1, 1, false], ["chairN", 1.9, 3.4, 1, 1, false],
+        ["sofa", 4.8, 0.1, 2, 1], ["tv", 5.4, 4.4, 1, 1], ["armchair", 7, 2.2, 1, 1], ["toyBox", 4, 5.6, 1, 1], ["plant", 6.9, 0.1, 1, 1]]
+    })
+  ];
+  const house = (from, b, v) => {
+    const L = LAYOUTS[v.layout || 0](v);
+    return {
+      from, b, W: 8, H: 7, door: 2.4, floor: "wood", wall: v.wall, wainscot: v.wains,
+      zones: L.zones, win: L.win,
+      signs: [{ s: "b", a: 3.1, b: 3.9, z0: 48, z1: 68, col: v.pic || "#6f8fa6", frame: "#7d5530" }, { s: "l", a: 1.2, b: 2.2, z0: 50, z1: 66, col: "#c9a46a", frame: "#7d5530" }].concat(v.signs || []),
+      doors: [["l", 6]],
+      decor: L.decor.concat(v.extra || []),
       spots: v.spots || [], npcs: v.npcs || []
     };
   };
@@ -281,7 +316,8 @@ FRG.Interiors = (function () {
       win: [["b", 9.6, 11.4, 60, 90]],
       signs: [{ s: "b", a: 1.4, b: 7.2, z0: 80, z1: 96, col: "#2f5d8c", lines: ["FUNDY ARENA  HOME OF THE TIDE"], tc: "#f4f1ea", size: 7 },
         { s: "l", a: 7.2, b: 9.2, z0: 52, z1: 72, col: "#f6d58e", frame: "#2a2f36", lines: ["PUBLIC SKATE", "SATURDAY 1-3"], tc: "#1f2328", size: 5 }],
-      decor: [() => [AI.lowWall(8, false, "#f4f1ea"), 1, 6.2, 8, 0.2], () => [AI.lowWall(4, true, "#f4f1ea"), 9, 1, 0.2, 4], () => [AI.lowWall(5.2, true, "#f4f1ea"), 0.8, 1, 0.2, 5.2],
+      // the boards all the way round the rink, with a gate on the right side to step onto the ice
+      decor: [() => [AI.lowWall(8.4, false, "#f4f1ea"), 0.8, 0.8, 8.4, 0.2], () => [AI.lowWall(8, false, "#f4f1ea"), 1, 6.2, 8, 0.2], () => [AI.lowWall(4, true, "#f4f1ea"), 9, 1, 0.2, 4], () => [AI.lowWall(5.4, true, "#f4f1ea"), 0.8, 1, 0.2, 5.4],
         ["bleachersIn", 1.4, 7.6, 3, 2], ["bleachersIn", 7.4, 7.6, 3, 2], ["waterCooler", 11, 0.2, 1, 1], ["tireStack", 10.2, 0.2, 1, 1]],
       spots: [{ id: "rink", x: 9.6, y: 5.6, r: 1.3, label: "The ice", verb: "look", use: () => say("The ice plant", `<p>The hum is the ice plant. It pumps cold brine through pipes under the floor and keeps the ice frozen, even in summer.</p><p>It works like a fridge: it moves heat out of the ice and dumps it outside.</p>`) }]
     },
@@ -300,12 +336,25 @@ FRG.Interiors = (function () {
       spots: [{ id: "lens", x: 4.6, y: 4.3, r: 1, label: "The old lens", verb: "look", use: () => say("The lens", "<p>Rings of glass bend the light from one lamp into one strong beam. Ships can see it 30 km out.</p><p>The light turns once every 10 seconds. That's how boats know which lighthouse it is.</p>") },
         { id: "log", x: 3.1, y: 1.5, r: 0.8, label: "Keeper's log", verb: "read", use: () => say("Keeper's log, 1931", "<p>\"Fog all day. Ran the horn 14 hours. Wound the clockwork twice. Kerosene low.\"</p>") }]
     },
-    houseA1: house("fundy", "houseA1", { wall: "#efe2cf", rug: "#6b5a8c", npcs: [neighbour("Mrs. Doucet", LOOK.d, 3.6, 2.4, ["My snowblower makes a terrible noise. Remember me when you're a mechanic.", "Want a cookie? They're oatmeal."])] }),
-    houseA2: house("fundy", "houseA2", { wall: "#e2e9ef", rug: "#8c5a44", kit: 1 }),
-    houseA3: house("fundy", "houseA3", { wall: "#efe6d0", wains: "#9a8a6a", rug: "#3f6e8c", npcs: [neighbour("Jean-Luc", LOOK.b, 6.2, 5.2, ["I fix boats. Outboards, mostly. Salt water eats everything.", "Rinse your engine with fresh water after the sea. Every time."])] }),
-    houseA4: house("fundy", "houseA4", { wall: "#f0e4e4", rug: "#5f7f6a", kit: 1 }),
-    houseA5: house("fundy", "houseA5", { wall: "#e6efe2", rug: "#7a4d3a", npcs: [neighbour("Abby", LOOK.e, 2.4, 2.6, ["I'm saving up for a dirt bike. Two more summers of babysitting.", "My brother's car has a check engine light. He put tape over it."])] }),
-    houseS2: house("fundy", "houseS2", { wall: "#ece4d6", rug: "#8c2f2f", kit: 1, npcs: [neighbour("Mr. Nkemelu", LOOK.c, 6.4, 5.2, ["Heat pump went in last fall. Power bill went down by a third.", "A heat pump moves heat. It doesn't make it. Clever, eh?"])] }),
+    // each neighbour's house has its own layout and things; each neighbour has a small errand (FRG.Errands)
+    houseA1: house("fundy", "houseA1", { layout: 1, wall: "#efe2cf", rug: "#6b5a8c", tiles: ["#e8dcc8", "#d8cbb4"],
+      extra: [["knitting", 2.2, 2.6, 1, 1, false], ["snowblowerIn", 6.6, 5.6, 1, 1]],
+      npcs: [neighbour("Mrs. Doucet", LOOK.d, 3.6, 2.6, ["My snowblower makes a terrible noise. Remember me when you're a mechanic.", "Want a cookie? They're oatmeal."])] }),
+    houseA2: house("fundy", "houseA2", { layout: 2, wall: "#e2e9ef", rug: "#8c5a44", tiles: ["#d6dde2", "#c6cfd5"],
+      extra: [["piano", 4.6, 5.6, 2, 1]],
+      npcs: [neighbour("Mr. LeBlanc", LOOK.a, 4.6, 3.6, ["I play piano at the church on Sundays. Badly, but loudly.", "Forty years I drove that car. Never once checked the oil myself."])] }),
+    houseA3: house("fundy", "houseA3", { layout: 0, wall: "#efe6d0", wains: "#9a8a6a", rug: "#3f6e8c",
+      extra: [["outboardIn", 3.6, 5.6, 1, 1], ["rods", 7, 0.9, 1, 1], ["fishTank", 7, 1.9, 1, 1]],
+      npcs: [neighbour("Jean-Luc", LOOK.b, 6.2, 5.2, ["I fix boats. Outboards, mostly. Salt water eats everything.", "Rinse your engine with fresh water after the sea. Every time."])] }),
+    houseA4: house("fundy", "houseA4", { layout: 3, wall: "#f0e4e4", rug: "#5f7f6a", tiles: ["#e2d6d6", "#d2c4c4"],
+      npcs: [neighbour("Mrs. Arsenault", LOOK.f, 3.6, 4.8, ["Three kids, two dogs, one lawn tractor. Never a quiet day.", "I do my own oil changes. My dad taught me."])] }),
+    houseA5: house("fundy", "houseA5", { layout: 2, wall: "#e6efe2", rug: "#7a4d3a", tiles: ["#dfe6d8", "#cfd8c6"],
+      extra: [["bikeIn", 4.3, 5.6, 2, 1]],
+      signs: [{ s: "l", a: 3.8, b: 4.8, z0: 40, z1: 62, col: "#c8553d", frame: "#2a2f36", lines: ["MOTO", "X"], tc: "#f4f1ea", size: 6 }],
+      npcs: [neighbour("Abby", LOOK.e, 2.4, 3.6, ["I'm saving up for a dirt bike. Two more summers of babysitting.", "My brother's car has a check engine light. He put tape over it."])] }),
+    houseS2: house("fundy", "houseS2", { layout: 1, wall: "#ece4d6", rug: "#8c2f2f", tiles: ["#e6ddd0", "#d6ccbd"],
+      extra: [["heatPumpIn", 5.4, 0, 2, 1, false], ["plant", 7, 5.6, 1, 1], ["plant", 0.1, 5.6, 1, 1]],
+      npcs: [neighbour("Mr. Nkemelu", LOOK.c, 6.4, 5.2, ["Heat pump went in last fall. Power bill went down by a third.", "A heat pump moves heat. It doesn't make it. Clever, eh?"])] }),
 
     // ---------------------------------------------------------------- the farm
     farmhouse: house("farm", "farmhouse", { wall: "#efe6cf", wains: "#8c5a44", rug: "#6b8e3a",
@@ -386,7 +435,7 @@ FRG.Interiors = (function () {
       from: "city", b: "cafe", W: 8, H: 6, door: 4, floor: "wood", floorCol: "#8c6a4c", wall: "#efe0c8", wainscot: "#2f7d6d",
       win: [["l", 1, 3], ["b", 5.6, 7]],
       signs: [{ s: "b", a: 0.6, b: 4.6, z0: 56, z1: 84, col: "#2a2f36", frame: "#c9a96a", lines: ["CORNER CAFE", "TEA  3", "SANDWICH  7", "SOUP  10"], tc: "#f4f1ea", size: 6 }],
-      decor: [() => [AI.counter(4, "#2f7d6d"), 0.8, 1, 4, 1], ["coffeeMaker", 1, 0, 1, 1], ["pieCase", 2.4, 0, 1, 1], ["tableRound", 5.6, 2.6, 1, 1], ["chairB", 4.8, 2.6, 1, 1, false], ["chairB", 6.4, 2.6, 1, 1, false],
+      decor: [() => [AI.counter(4, "#2f7d6d"), 0.8, 1, 4, 1], ["coffeeMaker", 1, 0, 1, 1], ["pieCase", 2.4, 0, 1, 1], ["tableRound", 5.6, 2.6, 1, 1], ["chairB", 4.8, 2.6, 1, 1, false], ["chairW", 6.4, 2.6, 1, 1, false],
         ["tableRound", 1.6, 4, 1, 1], ["chairB", 0.8, 4, 1, 1, false], ["plant", 7, 4.6, 1, 1]],
       spots: [{ id: "counter", x: 2.8, y: 2.6, r: 1.3, label: "The counter", verb: "order food", use: useDoor("city", "cafe") }]
     },
