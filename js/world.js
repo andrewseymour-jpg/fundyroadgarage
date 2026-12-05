@@ -32,10 +32,19 @@ FRG.World = (function () {
     sidewalk: ["#c4c0b6", "#bdb9ae"], brick: ["#b0705a", "#a86a54"], wall: ["#2b323b", "#2b323b"],
     pool: ["#5fb8d6", "#5ab3d1"], clay: ["#c98b5e", "#c28559"], dirt: ["#a3794f", "#9c734a"], rock: ["#9a958b", "#928d83"], hay: ["#c9b56e", "#c2ae67"]
   };
+  // winter: the same ground under snow. Roads and paths are plowed; water stays open
+  const SNOW = {
+    grass: ["#eef2f6", "#e6ecf2"], lawn: ["#eef2f6", "#e8eef4"], sand: ["#e9edf1", "#e2e8ee"], mud: ["#e4e8ec", "#dde3e9"], dirt: ["#e6eaee", "#dfe5eb"],
+    clay: ["#e8ecf0", "#e1e7ed"], hay: ["#ecf0f4", "#e5ebf1"], rock: ["#dfe4ea", "#d6dce3"], woods: ["#a8bab2", "#a1b4ac"],
+    gravel: ["#d2d6db", "#cbd0d5"], sidewalk: ["#d6dade", "#cfd4d8"], road: ["#666b73", "#636870"]
+  };
+  let winter = false;   // the ground and the sprites on it were built for winter
+  const isWinter = () => !!(M && M.outdoor && FRG.Game && FRG.Game.state && FRG.Game.state.season === "Winter");
   const BLOCKS = new Set(["water", "woods", "wall", "pool"]);
   const Q = 4;   // collision cells per tile
   let dynamic = null;   // moving things that block too (cars): fn(x, y) -> true
-  let parked = null;    // things the story parks (your electric car, the shop truck): fn(x, y) -> true
+  let parked = null;
+  let extraSpots = null;   // spots that come and go with the game (a bike you left somewhere): fn(mapId) -> [spot]    // things the story parks (your electric car, the shop truck): fn(x, y) -> true
 
   function tile(c, x, y, col) {
     const [sx, sy] = I.toScreen(x, y);
@@ -62,12 +71,19 @@ FRG.World = (function () {
       if (sx < -I.TW || sx > W + I.TW || sy < -I.TH * 2 || sy > H) continue;
       const g = inside ? M.ground(x, y) : (M.edge ? M.edge(x, y) : null);
       if (!g) continue;
-      const pair = GROUND[g] || GROUND.grass;
+      const pair = (winter && SNOW[g]) || GROUND[g] || GROUND.grass;
       tile(c, x, y, pair[(x * 7 + y * 13) % 3 === 0 ? 1 : 0]);
       if (g === "plank") { c.strokeStyle = "rgba(60,40,20,.35)"; c.lineWidth = 1; for (let k = 0.25; k < 1; k += 0.25) { const [a, b] = I.toScreen(x, y + k), [e, f] = I.toScreen(x + 1, y + k); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); } }
       if (g === "water" && (x * 3 + y * 5) % 7 === 0) { c.strokeStyle = "rgba(255,255,255,.18)"; c.lineWidth = 2; c.beginPath(); c.moveTo(sx - 10, sy + 16); c.lineTo(sx + 6, sy + 16); c.stroke(); }
       if (g === "mud" && (x + y * 3) % 5 === 0) { c.fillStyle = "rgba(255,255,255,.12)"; c.beginPath(); c.ellipse(sx, sy + 16, 9, 3, 0, 0, 7); c.fill(); }
       if (g === "concrete" && (x * 11 + y * 5) % 13 === 0) { c.fillStyle = "rgba(40,40,40,.12)"; c.beginPath(); c.ellipse(sx + 4, sy + 17, 11, 4, 0, 0, 7); c.fill(); }
+      if (winter && SNOW[g]) {
+        // a few soft drifts and footprints of shadow in the snow
+        const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+        if (g !== "road" && h % 5 === 0) { c.fillStyle = "rgba(150,170,200,.14)"; c.beginPath(); c.ellipse(sx + (h >> 4) % 12 - 6, sy + 16, 13, 4, 0, 0, 7); c.fill(); }
+        if (g === "road" && h % 4 === 0) { c.fillStyle = "rgba(235,240,246,.35)"; c.beginPath(); c.ellipse(sx + (h >> 3) % 14 - 7, sy + 15, 9, 3, 0, 0, 7); c.fill(); }
+        continue;
+      }
       if (g === "grass" || g === "lawn") {
         // tufts, a few flowers and clover patches, the same every time
         const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
@@ -87,14 +103,30 @@ FRG.World = (function () {
       if (g === "tile") { c.strokeStyle = "rgba(0,0,0,.08)"; c.lineWidth = 1; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + I.TW, sy + I.TH); c.lineTo(sx, sy + 2 * I.TH); c.stroke(); }
     }
     if (M.paint) M.paint(c, I.worldP, dash);
+    if (winter) snowOver(c, W, H);
   }
 
+  // green the map painted on top of the ground (lawns, fields, verges) goes white too
+  function snowOver(c, W, H) {
+    const img = c.getImageData(0, 0, W, H), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      if (g - Math.max(r, b) > 12) { const v = 228 + Math.max(-14, Math.min(10, (g - 170) * 0.2)); d[i] = v; d[i + 1] = v + 4; d[i + 2] = v + 9; }
+    }
+    c.putImageData(img, 0, 0);
+  }
+  // a dark mark painted into the ground picture (tyre marks): stays until the map is loaded again
+  function mark(x, y, a) {
+    if (!ground) return;
+    const c = ground.getContext("2d"), [sx, sy] = I.toScreen(x, y);
+    c.fillStyle = `rgba(25,25,28,${a || 0.12})`; c.beginPath(); c.ellipse(sx, sy + I.TH, 3.5, 2, 0, 0, 7); c.fill();
+  }
   function buildObjects() {
     objs = [];
     // collisions are kept on a grid 4 times finer than the tiles, so thin walls and doorways work
     solid = new Uint8Array(M.W * Q * M.H * Q);
     const add = (sp, o) => {
-      const s = FRG.Art.get(sp); if (!s) { console.warn("no sprite", sp); return; }
+      const s = winter ? FRG.Art.snowy(sp) : FRG.Art.get(sp); if (!s) { console.warn("no sprite", sp); return; }
       const w = o.w || s.w, d = o.d || s.d;
       objs.push({ s, x: o.x, y: o.y, x1: o.x + w, y1: o.y + d, key: o.x + w / 2 + o.y + d / 2, name: sp });
       if (o.block !== false) {
@@ -112,6 +144,7 @@ FRG.World = (function () {
     M = FRG.Maps[id];
     if (!M) throw new Error("No map " + id);
     (M.buildings || []).forEach((b) => { if (!b.door) b.door = [b.x + b.w / 2, b.y + b.d + 0.55]; });
+    winter = isWinter();
     buildGround(); buildObjects(); fit();
     return M;
   }
@@ -138,7 +171,7 @@ FRG.World = (function () {
     let best = null, bd = 1e9;
     const consider = (x, y, r, item) => { const d = Math.hypot(p.x - x, p.y - y); if (d < r && d < bd) { bd = d; best = item; } };
     (M.buildings || []).forEach((b) => consider(b.door[0], b.door[1], 0.95, { kind: "door", ref: b, label: b.name, verb: b.verb || "go in" }));
-    (M.spots || []).forEach((s) => { if (!s.when || s.when()) consider(s.x, s.y, s.r || 1.1, { kind: "spot", ref: s, label: val(s.label), verb: val(s.verb) || "use" }); });
+    (M.spots || []).concat(extraSpots ? extraSpots(M.id) : []).forEach((s) => { if (!s.when || s.when()) consider(s.x, s.y, s.r || 1.1, { kind: "spot", ref: s, label: val(s.label), verb: val(s.verb) || "use" }); });
     (M.npcs || []).concat(FRG.Cast ? FRG.Cast.here(M.id) : []).forEach((n) => { if (!n.when || n.when()) consider(n.x, n.y, 1.3, { kind: "npc", ref: n, label: n.name, verb: "talk" }); });
     (M.exits || []).forEach((e) => consider(e.x, e.y, e.r || 1, { kind: "exit", ref: e, label: e.label, verb: e.verb || "go" }));
     return best;
@@ -176,6 +209,8 @@ FRG.World = (function () {
 
   /** view: { people: [{x, y, frames, face, flip, step, img?, r?}], cam: {x, y}, hour, weather, gfx, dt } */
   function render(view) {
+    // the season turned while you're out: rebuild the ground and the sprites once
+    if (M.outdoor && isWinter() !== winter) { winter = isWinter(); buildGround(); buildObjects(); }
     const [cx, cy] = I.toScreen(view.cam.x, view.cam.y);
     let ox = Math.round(cx - VW / 2), oy = Math.round(cy - VH / 2 - 20);
     ox = ground.width <= VW ? Math.round((ground.width - VW) / 2) : Math.max(0, Math.min(ground.width - VW, ox));
@@ -230,7 +265,7 @@ FRG.World = (function () {
     }
     if (!M.outdoor) return list.length;
     // snow on the ground: a pale cover in winter, thicker when it's snowing
-    const cover = view.weather === "Snow" ? 0.26 : view.season === "Winter" ? 0.1 : 0;
+    const cover = view.weather === "Snow" ? 0.14 : 0;
     if (cover) { ctx.fillStyle = `rgba(236,242,250,${cover})`; ctx.fillRect(0, 0, VW, VH); }
     // night: a dark tint, with lamps and windows glowing on Full
     const na = nightAlpha(view.hour) + (view.weather === "Rain" || view.weather === "Snow" ? 0.08 : view.weather === "Cloudy" ? 0.04 : 0);
@@ -273,5 +308,5 @@ FRG.World = (function () {
     return a.key - b.key;
   }
 
-  return { init, load, refresh, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH] };
+  return { init, load, refresh, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH] };
 })();

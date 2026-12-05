@@ -66,22 +66,27 @@ FRG.Iso = (function () {
   }
 
   /** a shaded block from (x, y, z) to (x + w, y + d, z + h); shows the left, right and top faces */
+  // winter sprites (FRG.Art.snowy): tops of boxes and roofs are drawn snow-covered
+  let snow = false;
+  function setSnow(v) { snow = !!v; }
+  const SNOW_TOP = "#eef2f6";
   function box(c, P, x, y, z, w, d, h, col) {
     poly(c, [P(x, y + d, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x, y + d, z + h)], shade(col, 0.93));
     poly(c, [P(x + w, y, z), P(x + w, y + d, z), P(x + w, y + d, z + h), P(x + w, y, z + h)], shade(col, 0.78));
-    poly(c, [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)], shade(col, 1.07));
+    poly(c, [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)], snow ? SNOW_TOP : shade(col, 1.07));
   }
   /** a gabled roof over a w x d block whose walls are z px tall; the ridge runs along x */
   function roof(c, P, w, d, z, rise, col, over) {
     const o = over == null ? 0.12 : over, m = d / 2;
-    poly(c, [P(-o, -o, z - 3), P(w + o, -o, z - 3), P(w + o, m, z + rise), P(-o, m, z + rise)], shade(col, 0.8));
-    poly(c, [P(-o, m, z + rise), P(w + o, m, z + rise), P(w + o, d + o, z - 3), P(-o, d + o, z - 3)], col);
+    poly(c, [P(-o, -o, z - 3), P(w + o, -o, z - 3), P(w + o, m, z + rise), P(-o, m, z + rise)], snow ? "#d5dde7" : shade(col, 0.8));
+    poly(c, [P(-o, m, z + rise), P(w + o, m, z + rise), P(w + o, d + o, z - 3), P(-o, d + o, z - 3)], snow ? "#f1f4f8" : col);
+    if (snow) poly(c, [P(-o, d + o, z - 3), P(w + o, d + o, z - 3), P(w + o, d + o, z - 6), P(-o, d + o, z - 6)], shade(col, 0.85));
     poly(c, [P(w, 0, z), P(w, d, z), P(w, m, z + rise)], "#d9cfb8");
   }
   /** a flat roof with a little parapet */
   function flatRoof(c, P, w, d, z, col) {
-    poly(c, [P(0, 0, z), P(w, 0, z), P(w, d, z), P(0, d, z)], shade(col, 1.05));
-    poly(c, [P(0.12, 0.12, z), P(w - 0.12, 0.12, z), P(w - 0.12, d - 0.12, z), P(0.12, d - 0.12, z)], shade(col, 0.88));
+    poly(c, [P(0, 0, z), P(w, 0, z), P(w, d, z), P(0, d, z)], snow ? SNOW_TOP : shade(col, 1.05));
+    poly(c, [P(0.12, 0.12, z), P(w - 0.12, 0.12, z), P(w - 0.12, d - 0.12, z), P(0.12, d - 0.12, z)], snow ? "#e1e7ee" : shade(col, 0.88));
   }
   /** a rectangle painted on the front-left wall (the face at y = d), from x0 to x1 and z0 to z1 */
   function wall(c, P, y, x0, x1, z0, z1, col) {
@@ -101,5 +106,5 @@ FRG.Iso = (function () {
     c.restore();
   }
 
-  return { TW, TH, N, setZScale, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText };
+  return { TW, TH, N, setZScale, setSnow, isSnow: () => snow, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText };
 })();

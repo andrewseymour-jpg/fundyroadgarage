@@ -72,7 +72,8 @@ FRG.RaceSim = (function () {
   }
 
   // how fast the steering can turn the car (rad/s) at a speed, before grip
-  const steerMax = (sp) => Math.min(2.4, 19 / (sp + 4));
+  const steerMax = (sp) => Math.min(2.6, 26 / (sp + 6));
+  const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   function lateral(race, c) {
     const s = c.spec, mu = s.mu * (race.wet ? s.wetK : 1) * (c.off ? 0.55 : 1);
     return { mu, alat: mu * (G + (s.df * c.v * c.v) / s.mass) };
@@ -149,20 +150,24 @@ FRG.RaceSim = (function () {
     c.v += a * dt;
     if (!inp.brake && Math.abs(c.v) < 0.2 && !inp.go) c.v = 0;
     c.v = Math.max(-3, c.v);
-    // steering: the wheel turns in over a moment, the tyres decide how much of it you get
-    c.steer += (inp.steer - c.steer) * Math.min(1, dt * 7);
-    const sp = Math.abs(c.v);
-    const want = c.steer * steerMax(sp) * (c.v < 0 ? -1 : 1);
-    let w = want;
-    c.slide = false;
-    if (sp > 1 && Math.abs(want) * sp > L.alat) {
-      w = Math.sign(want) * (L.alat / sp);
-      const over = (Math.abs(want) * sp) / L.alat - 1;
-      if (over > 0.12) { c.v -= Math.min(3, over * 2.2) * dt * Math.sign(c.v); c.slide = true; }
-    }
-    c.h += w * dt;
-    c.x += (Math.cos(c.h) * c.v * dt) / M;
-    c.y += (Math.sin(c.h) * c.v * dt) / M;
+    // steering (Phase 10): the wheel turns the nose right away; the car's path follows the nose as fast as the tyres
+    // allow. Ask for more than the grip and the car slides (a slip angle between nose and path), which scrubs speed.
+    c.steer += (inp.steer - c.steer) * Math.min(1, dt * 14);
+    const sp = Math.abs(c.v), back = c.v < 0;
+    if (c.vh == null || sp < 0.5 || back) c.vh = c.h;
+    c.h += c.steer * steerMax(sp) * (back ? -1 : 1) * dt;
+    let slip = wrap(c.h - c.vh);
+    // tyres grip harder the more they slip, up to their limit (about 0.1 rad of slip)
+    const gripW = sp > 0.5 ? L.alat / sp : 99;
+    const turn = Math.sign(slip) * Math.min(Math.abs(slip), gripW * Math.min(1, Math.abs(slip) / 0.1 + 0.15) * dt);
+    c.vh += turn; slip -= turn;
+    // no spinning out: the nose never gets more than 0.5 rad from the path
+    if (Math.abs(slip) > 0.5) { c.h = c.vh + Math.sign(slip) * 0.5; slip = Math.sign(slip) * 0.5; }
+    c.slip = slip;
+    c.slide = sp > 3 && Math.abs(slip) > 0.3;   // a real slide (the warning and the debrief); small slips just scrub a little
+    if (sp > 3 && Math.abs(slip) > 0.12) c.v -= Math.min(4, (Math.abs(slip) - 0.12) * 8) * dt;
+    c.x += (Math.cos(c.vh) * c.v * dt) / M;
+    c.y += (Math.sin(c.vh) * c.v * dt) / M;
     // the tyre wall: well off the track, you hit it
     const n2 = T.near(c.x, c.y, c.idx);
     const wall = T.HALF + 5.0;

@@ -359,5 +359,22 @@ FRG.Audio = (function () {
   }
 
   const output = () => master;   // the music plays through here, so mute and the cutscene duck apply to it
-  return { init, update, sfx, step, setMuted, isMuted, context, duck, output, engine };
+  // tyre squeal while racing: k = 0 (gripping) to 1 (a big slide)
+  let sq = null;
+  function squeal(k) {
+    if (!ctx) return;
+    if (!k || muted) { if (sq) sq.g.gain.setTargetAtTime(0, ctx.currentTime, 0.06); return; }
+    if (!sq) {
+      const n = ctx.createBufferSource(); n.buffer = whiteBuf; n.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 2200; bp.Q.value = 9;
+      const g = ctx.createGain(); g.gain.value = 0;
+      n.connect(bp); bp.connect(g); g.connect(outside); n.start();
+      sq = { bp, g };
+    }
+    const t = ctx.currentTime;
+    sq.g.gain.setTargetAtTime(0.09 * Math.min(1, k), t, 0.05);
+    sq.bp.frequency.setTargetAtTime(1900 + 900 * Math.min(1, k), t, 0.08);
+  }
+
+  return { init, update, sfx, step, setMuted, isMuted, context, duck, output, engine, squeal };
 })();

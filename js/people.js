@@ -156,7 +156,7 @@ FRG.People = (function () {
   }
 
   /* ------------------------------------------------------------------ the bicycle */
-  function drawCyclist(look, dir, pedal) {
+  function drawCyclist(look, dir, pedal, empty) {
     const W = 72, H = 76, AX = 36, AY = 62;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
@@ -196,12 +196,12 @@ FRG.People = (function () {
       c.fillStyle = skin; const hp = pt(hand); c.beginPath(); c.arc(hp[0], hp[1], 2, 0, 7); c.fill();
     };
     const crankArm = (side) => { const p = pedalAt(side); seg(c, P(crank, side * 2, R), pt(p), 1.8, METAL); };
-    const sideStuff = (side) => { crankArm(side); leg(side); };
+    const sideStuff = (side) => { crankArm(side); if (!empty) leg(side); };
 
     // far side first, then the bike, then the near side
     const fs = -T.nearSide, ns = T.nearSide;
     wheel(rear, 0); wheel(front, 0);
-    sideStuff(fs); arm(fs);
+    sideStuff(fs); if (!empty) arm(fs);
     // frame
     c.strokeStyle = FRAME; c.lineWidth = 2.6; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath();
     const rh = P(rear, 0, R), ch = P(crank, 0, R), st = P(seat.u + 1, 0, seat.z - 3), ht = P(headTube.u, 0, headTube.z), fh = P(front, 0, R);
@@ -212,6 +212,7 @@ FRG.People = (function () {
     seg(c, P(seat.u - 3, 0, seat.z), P(seat.u + 3, 0, seat.z), 3.5, "#2a2a2e");
     seg(c, ht, P(bars.u, 0, bars.z), 2.2, METAL);
     seg(c, P(bars.u, -7, bars.z), P(bars.u, 7, bars.z), 2.2, "#2a2a2e");
+    if (empty) { sideStuff(ns); return small(cv); }
     // the rider's body
     const hipC = P(-6, 0, hipZ + 1), shC = pt(shoulder, 0);
     seg(c, hipC, shC, 12, shirt);
@@ -237,7 +238,7 @@ FRG.People = (function () {
 
   /* ------------------------------------------------------------------ the dirt bike */
   // a small trail bike: knobby tires, a single-cylinder engine, a long seat. The rider wears a helmet.
-  function drawMoto(look, dir, spin) {
+  function drawMoto(look, dir, spin, empty) {
     const W = 80, H = 80, AX = 40, AY = 64;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
@@ -273,7 +274,7 @@ FRG.People = (function () {
     };
     const fs = -T.nearSide, ns = T.nearSide;
     wheel(rear); wheel(front);
-    leg(fs); arm(fs);
+    if (!empty) { leg(fs); arm(fs); }
     // frame, swingarm, forks
     seg(c, P(rear, 0, R), P(-2, 0, 14), 3, DARKM);                                  // swingarm
     seg3(c, P(-2, 0, 14), P(8, 0, 26), P(14, 0, 33), 3, DARKM);                     // frame down to the head tube
@@ -288,6 +289,7 @@ FRG.People = (function () {
     seg(c, P(0, 0, 30), P(10, 0, 31), 6.5, RED);
     seg(c, P(14, 0, 22), P(25, 0, 20), 3, RED);
     seg(c, P(14, -5, 36), P(14, 5, 36), 2.5, "#2a2a2e"); seg(c, P(15, 0, 34), P(bars.u, 0, bars.z), 2.2, METAL);
+    if (empty) return small(cv);
     // the rider, leaning forward
     const hipC = P(-6, 0, hipZ + 1), shC = pt(shoulder);
     seg(c, hipC, shC, 12, shirt);
@@ -313,6 +315,10 @@ FRG.People = (function () {
     };
     return (mcache[k] = { frame });
   }
+
+  // a bike left standing where you got off (no rider): kind "bike" or "dirt", 16 headings
+  const pcache = {};
+  function parked(kind, dir) { const k = kind + dir; return pcache[k] || (pcache[k] = kind === "dirt" ? drawMoto({}, dir, 0, true) : drawCyclist({}, dir, 0, true)); }
 
   /* ------------------------------------------------------------------ the electric car */
   // a small hatchback seen from any of 16 headings: oriented boxes (body, cabin) with the faces toward the camera drawn
@@ -374,5 +380,5 @@ FRG.People = (function () {
     return (kcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir, opt)) });
   }
 
-  return { K, walker, cyclist, moto, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+  return { K, walker, cyclist, moto, parked, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
 })();
