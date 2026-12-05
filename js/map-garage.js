@@ -136,7 +136,7 @@ FRG.Maps.garage = (function () {
       { sprite: "truckOldF@y", x: 6.2, y: 2.4, w: 1, d: 2, when: () => uncovered() && !restored() },
       { sprite: "truckOliveF@y", x: 6.2, y: 2.4, w: 1, d: 2, when: () => restored() && !truckOut() },
       { sprite: "tarpBike@y", x: 7.9, y: 2, w: 1, d: 1, when: () => !f.dirtFound },
-      { sprite: "dirtBike@y", x: 7.85, y: 1.6, w: 1, d: 2, block: false, when: () => f.dirtFound && !(st.riding && st.ride === "dirt") },
+      { sprite: "dirtBike@y", x: 7.85, y: 1.6, w: 1, d: 2, block: false, when: () => f.dirtFound && FRG.Game.bikeInGarage("dirt") },
       { sprite: "tires", x: 11, y: 0.2, w: 1, d: 1 },
       // the small-engine stand (Apprentice Level 1)
       { sprite: "engineStand", x: 9.6, y: 1.2, w: 1, d: 1 },
@@ -144,7 +144,7 @@ FRG.Maps.garage = (function () {
       { sprite: "desk@y", x: 10.75, y: 4.8, w: 1, d: 2 },
       { sprite: "fileCabinet", x: 10.75, y: 6.9, w: 1, d: 1 },
       { sprite: "coffee", x: 10.75, y: 7.9, w: 1, d: 1 },
-      { sprite: "bicycle@y", x: 9.35, y: 4.75, w: 1, d: 1, block: false, when: () => f.bikeBuilt && !st.riding }
+      { sprite: "bicycle@y", x: 9.35, y: 4.75, w: 1, d: 1, block: false, when: () => f.bikeBuilt && FRG.Game.bikeInGarage("bike") }
     ];
     return pieces;
   }
@@ -164,7 +164,7 @@ FRG.Maps.garage = (function () {
       { id: "panel", x: 8.3, y: 0.85, r: 0.8, label: "Electrical panel", verb: () => (FRG.Shop.billDue() ? "pay the power bill" : "check the power use") },
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
       { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" },
-      { id: "bike", x: 9.9, y: 5.4, r: 0.8, label: "Your bicycle", verb: "take it outside", when: () => !!S().flags && S().flags.bikeBuilt && !S().riding }
+      { id: "bike", x: 9.9, y: 5.4, r: 0.8, label: "Your bicycle", verb: "take it outside", when: () => !!S().flags && S().flags.bikeBuilt && FRG.Game.bikeInGarage("bike") }
     ],
     npcs: [
       { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" } }

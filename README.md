@@ -82,13 +82,19 @@ It runs in any modern browser with no install and no build step, and is designed
 - **Lap board:** each student's best lap, and a shared board of the fastest laps from every class (`sql/supabase-race.sql`, run once). A teacher can take their class off the shared board on the dashboard (Settings, Racing).
 - The physics (`js/race-sim.js`) are simple but real: power and gearing through a 3-speed automatic, air drag, rolling resistance, tire grip (friction x weight, plus downforce), brake heat and fade.
 
-**Phase 9 (this version, inside the buildings):**
+**Phase 9 (inside the buildings):**
 
 - **Every building can be entered:** 31 rooms across Fundy Road, the farm, Mercer Falls and the speedway. Walk up to a door and press Use to go in; walk back out the door to leave, and you come out where you went in.
 - **What used to be a menu at the door is now a place inside:** order at the diner or cafe counter, buy parts at Dot's counter, sleep in your bed at home, read the repair manuals at the library, sign up at the college front desk, check bus times at the terminal ticket counter, do business at Wade's desk. At the speedway the pit garage, race office and dyno shed are real buildings now, with the car setup, sign-up and dyno inside.
 - **Things to look at:** the arena's ice plant (how it moves heat), the lighthouse lens (bending light into a beam), the fire truck, a Red Seal certificate, a cut-away engine, the dealer's scan tools, a diesel engine, the school's EPT shop and chalkboard. Short, plain text.
 - **People inside:** Rosie works the diner (7 to 8 PM, with a break at 2) and Dot the parts counter (9 to 5). New people with a line or two each: neighbours, the town clerk, the librarian, the EPT teacher, a college instructor, a car salesperson, a diesel mechanic and more. Some are only home at certain hours.
 - **Scale:** people and bikes are drawn smaller (0.74 x) and buildings taller (1.3 x), so a person is shorter than a door and the school looks like a school.
+
+**Feedback round 1 (this version):**
+
+- **Bikes stay where you leave them:** get off the bicycle or the dirt bike and it stands there, on any map. Walk back to it and press B (or V), or Use, to get on. Ride into a building and it waits beside the door; ride into the garage and it goes inside with you.
+- **Winter has snow:** the ground is white (roads and paths plowed), roofs, cars and ledges have snow on top, and the maples and birches are bare. It changes the morning the season turns.
+- **Racing handles better:** the wheel turns the car's nose right away, and the car's path follows as fast as the tires allow. Push too hard and it slides wide and loses speed instead of refusing to turn. Tire squeal and skid marks show when you're at the limit. The computer drivers got the same handling, so the series is as hard as before.
 
 Still to come: the class pilot.
 

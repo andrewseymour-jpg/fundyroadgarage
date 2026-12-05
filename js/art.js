@@ -187,8 +187,16 @@ FRG.Art = (function () {
       c.fillStyle = shade(col, 1.25); c.beginPath(); c.moveTo(bx - rr, base); c.lineTo(bx, top); c.lineTo(bx - 2, base + 2); c.closePath(); c.fill();
     }
   }
+  const green = (col) => { const n = parseInt(col.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return g > r && g > b; };
   function blob(c, P, x, y, z, r, col) {
     const [bx, by] = P(x, y, z);
+    // in winter the leaves are gone: bare grey-brown branches (green bushes and evergreens keep theirs)
+    if (I.isSnow() && !green(col)) {
+      c.strokeStyle = "#6e6258"; c.lineWidth = 2; c.lineCap = "round";
+      for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.42; c.beginPath(); c.moveTo(bx, by + r * 0.6); c.lineTo(bx + Math.cos(a) * r, by - 2 + Math.sin(a) * r); c.stroke(); }
+      c.fillStyle = "rgba(120,108,98,.35)"; c.beginPath(); c.arc(bx, by - 4, r - 3, 0, 7); c.fill();
+      return;
+    }
     c.fillStyle = shade(col, 0.82); c.beginPath(); c.arc(bx + 3, by - 2, r, 0, 7); c.fill();
     c.fillStyle = col; c.beginPath(); c.arc(bx - 1, by - 4, r - 2, 0, 7); c.fill();
     c.fillStyle = shade(col, 1.18); c.beginPath(); c.arc(bx - 6, by - 10, r * 0.45, 0, 7); c.fill();
@@ -238,5 +246,31 @@ FRG.Art = (function () {
     return cache[name];
   }
 
-  return { get, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
+  // the same sprite with snow on it: a white cap on every top edge (roofs, ledges, branches, car roofs)
+  function snowy(name) {
+    const key = name + "~snow";
+    if (cache[key]) return cache[key];
+    if (!get(name)) return null;
+    // draw it again with snow on the roofs and tops, and the trees bare
+    const plain = cache[name]; delete cache[name];
+    I.setSnow(true);
+    let s; try { s = get(name); } finally { I.setSnow(false); cache[name] = plain; }
+    const cv = s.cv, c = cv.getContext("2d");
+    if (cv.width && cv.height) {
+      // then a white cap on every top edge that's at least 3 px thick (ledges, branches, signs; not wires)
+      const img = c.getImageData(0, 0, cv.width, cv.height), d = img.data, W = cv.width, H = cv.height;
+      const solid = (x, y) => y >= 0 && y < H && d[(y * W + x) * 4 + 3] > 150;
+      const mark = new Uint8Array(W * H);
+      for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+        if (!solid(x, y) || solid(x, y - 1) || !solid(x, y + 2)) continue;
+        for (let k = 0; k < 3 && solid(x, y + k); k++) mark[(y + k) * W + x] = k + 1;
+      }
+      for (let i = 0; i < W * H; i++) if (mark[i]) { const j = i * 4, v = mark[i] === 3 ? 220 : 245; d[j] = v; d[j + 1] = v + 3; d[j + 2] = Math.min(255, v + 9); }
+      c.putImageData(img, 0, 0);
+    }
+    s.name = name;
+    return (cache[key] = s);
+  }
+
+  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, blob, cone, FONT, GLASS, DARK } };
 })();

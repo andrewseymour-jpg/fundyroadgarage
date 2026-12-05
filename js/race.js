@@ -355,7 +355,16 @@ FRG.Race = (function () {
   function update(dt, input) {
     if (!live) return;
     const sim = live.sim;
-    if (!sim.done) Sim().step(sim, dt / 1000, input);
+    if (!sim.done) {
+      Sim().step(sim, dt / 1000, input);
+      // tyre marks where any car slides, from both rear wheels
+      for (const c of sim.cars) {
+        const sl = Math.abs(c.slip || 0);
+        if (sl < 0.12 || Math.abs(c.v) < 5 || c.off) continue;
+        const bx = c.x - Math.cos(c.h) * 0.3, by = c.y - Math.sin(c.h) * 0.3, nx = -Math.sin(c.h) * 0.22, ny = Math.cos(c.h) * 0.22;
+        FRG.World.mark(bx + nx, by + ny, Math.min(0.3, sl * 0.9)); FRG.World.mark(bx - nx, by - ny, Math.min(0.3, sl * 0.9));
+      }
+    }
     else {
       // after the flag: everyone rolls to a stop, then the results
       for (const c of sim.cars) { c.v *= Math.pow(0.4, dt / 1000); c.x += Math.cos(c.h) * c.v * dt / 1000 / T().M; c.y += Math.sin(c.h) * c.v * dt / 1000 / T().M; }
@@ -380,7 +389,7 @@ FRG.Race = (function () {
     else if (t.top < Sim().topSpeed(sp.fd) * 0.82 && sp.fd < 4.6) out.push(`Your top speed was ${kmh(t.top)} km/h, well short of what 3rd gear allows (${kmh(Sim().topSpeed(sp.fd))}). A higher final drive number would pull harder out of the corners.`);
     if (t.wall) out.push(`You hit the tire wall ${t.wall} time${t.wall > 1 ? "s" : ""}. Brake in a straight line before the corner, then turn.`);
     if (t.off > 3) out.push(`${t.off.toFixed(0)} s off the track. Sand and grass slow the car down a lot.`);
-    if (t.slide > 4) out.push(`The tires slid for ${t.slide.toFixed(0)} s. Too fast for the grip: brake earlier${set.tyres === "street" ? ", or buy better tires" : ""}${set.susp ? "" : " or stiffer springs"}.`);
+    if (t.slide > 8) out.push(`The tires slid for ${t.slide.toFixed(0)} s. Too fast for the grip: brake earlier${set.tyres === "street" ? ", or buy better tires" : ""}${set.susp ? "" : " or stiffer springs"}.`);
     if (t.fade > 1) out.push(`Your brakes got too hot and faded for ${t.fade.toFixed(0)} s. Bigger brakes or better brake fluid hold up longer.`);
     if (!out.length) out.push(set.power < 0.2 ? "Clean drive. The car needs more power now: the engine is an air pump, so help it breathe." : set.mass < 100 ? "Clean drive. A lighter car gets more out of the same engine." : "Clean, fast drive. Keep the car on the track and the laps will come down.");
     return out.slice(0, 3);
@@ -509,7 +518,7 @@ FRG.Race = (function () {
   function focus() {
     if (!live) return null;
     const c = live.me, M = T().M;
-    return { x: c.x, y: c.y, vx: Math.cos(c.h) * c.v / M, vy: Math.sin(c.h) * c.v / M };
+    const h = c.vh == null ? c.h : c.vh; return { x: c.x, y: c.y, vx: Math.cos(h) * c.v / M, vy: Math.sin(h) * c.v / M };
   }
   const rpm = () => (live && !live.me.finished ? live.me.rpm : 0);
 
@@ -527,5 +536,11 @@ FRG.Race = (function () {
   }
   const started = () => { const r = race(); return !!(r.car && r.laps); };
 
-  return { offerRow, offer, carRow, buyCar, pit, office, dyno, look, carLabel, active, update, retire, sprites, focus, rpm, objective, started, setup, PARTS, SERIES, _live: () => live };
+  // how hard your tyres are sliding, 0 to 1 (for the squeal)
+  function squeal() {
+    if (!live || live.sim.done) return 0;
+    const me = live.me;
+    return me && Math.abs(me.v) > 4 ? Math.max(0, (Math.abs(me.slip || 0) - 0.1) * 2.5) : 0;
+  }
+  return { squeal, offerRow, offer, carRow, buyCar, pit, office, dyno, look, carLabel, active, update, retire, sprites, focus, rpm, objective, started, setup, PARTS, SERIES, _live: () => live };
 })();

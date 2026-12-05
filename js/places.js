@@ -214,6 +214,7 @@ FRG.Places = (function () {
   }
   function dirtBike() {
     const s = st(), f = flags(), inv = s.inv || (s.inv = {});
+    if (f.dirtReady && !G().bikeInGarage("dirt")) return msg("Your dirt bike", "<p>It isn't here. It's still where you left it.</p>");
     if (f.dirtReady) {
       G().openModal("Your dirt bike", `<p>Gas: <b>${(s.fuel || 0).toFixed(1)} L</b> of ${G().TANK} L.</p><p>Helmet on. Ride it out?</p>
         <div class="dialog-actions"><button class="btn" id="p-no">Not now</button><button class="btn btn-primary" id="p-go">Ride it out</button></div>`);
