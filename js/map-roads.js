@@ -136,7 +136,7 @@ FRG.Maps = FRG.Maps || {};
       buildings: [], decor, life: S.life || {}, looks: S.looks,
       spots: [], npcs: [], exits: S.exits, spawn: S.spawn,
       transit: true, rides: S.rides, scale: S.km / (L * 0.05), minPerTile: S.minutes / L, starts: {},
-      stopMsg: S.stopMsg, waterDist: S.waterDist, tangent
+      stopMsg: S.stopMsg, waterDist: S.waterDist, tangent, ways: S.ways
     };
     // where you start: [way, "a" (its first end) or "b", tiles in from the end, sideways (+ = the right lane)]
     for (const [from, rides] of Object.entries(S.starts)) {
