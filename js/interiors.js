@@ -68,12 +68,17 @@ FRG.Interiors = (function () {
     }
   }
   // text painted on a wall: "b" walls run down-right, "l" walls run down-left
-  function wallText(c, P, s, x, z, lines, col, size) {
+  // w, h: the sign's size (tiles along the wall, px up it); lines that don't fit are drawn smaller
+  function wallText(c, P, s, x, z, lines, col, size, w, h) {
     c.save();
     const [px, py] = s === "b" ? P(x, 0, z) : P(0, x, z);
     c.setTransform(1, s === "b" ? 0.5 : -0.5, 0, 1, px, py);
     c.fillStyle = col || "#1f2328"; c.font = `800 ${size || 7}px Archivo, Arial`; c.textAlign = "center";
     const n = lines.length, lh = (size || 7) + 3;
+    if (w) {
+      const wide = Math.max(...lines.map((t) => c.measureText(t).width)), k = Math.min(1, (w * I.TW * 0.86) / wide, h ? (h - 3) / (n * lh - 3) : 1);
+      if (k < 1) { c.scale(k, k); I.fitted.push([lines.join(" / "), Math.round(k * 100)]); }
+    }
     lines.forEach((t, i) => c.fillText(t, 0, (i - (n - 1) / 2) * lh + (size || 7) / 3));
     c.restore();
   }
@@ -110,7 +115,7 @@ FRG.Interiors = (function () {
       for (const g of s.signs || []) {
         if (g.col) face(g.s, g.a, g.b, g.z0, g.z1, g.col);
         if (g.frame) { face(g.s, g.a, g.b, g.z0, g.z0 + 2, g.frame); face(g.s, g.a, g.b, g.z1 - 2, g.z1, g.frame); }
-        if (g.lines) wallText(c, P, g.s, (g.a + g.b) / 2, (g.z0 + g.z1) / 2, g.lines, g.tc, g.size);
+        if (g.lines) wallText(c, P, g.s, (g.a + g.b) / 2, (g.z0 + g.z1) / 2, g.lines, g.tc, g.size, g.b - g.a, g.z1 - g.z0 - (g.frame ? 4 : 0));
       }
       if (s.paint) s.paint(c, P, fill, face);
       // the edge of the floor where the front walls are cut away
@@ -192,7 +197,6 @@ FRG.Interiors = (function () {
       from, b, W: 8, H: 7, door: 2.4, floor: "wood", wall: v.wall, wainscot: v.wains,
       zones: L.zones, win: L.win,
       signs: [{ s: "b", a: 3.1, b: 3.9, z0: 48, z1: 68, col: v.pic || "#6f8fa6", frame: "#7d5530" }, { s: "l", a: 1.2, b: 2.2, z0: 50, z1: 66, col: "#c9a46a", frame: "#7d5530" }].concat(v.signs || []),
-      doors: [["l", 6]],
       decor: L.decor.concat(v.extra || []),
       spots: v.spots || [], npcs: v.npcs || []
     };
@@ -206,7 +210,7 @@ FRG.Interiors = (function () {
       from: "fundy", b: "home", W: 8, H: 6, door: 3, floor: "wood", wall: "#e9dfc8", wainscot: "#b9a37f",
       zones: [["lino", 4.4, 0, 7.75, 2.4], ["rug", 0.4, 2.6, 3.4, 4.8, "#5f7f6a"]],
       win: [["b", 2.6, 3.8], ["l", 2.6, 4]],
-      signs: [{ s: "b", a: 1, b: 2.1, z0: 54, z1: 72, col: "#d9b47a", frame: "#7d5530", lines: ["WALT'S", "GARAGE", "1962"], tc: "#5a3a20", size: 5 },
+      signs: [{ s: "b", a: 0.9, b: 2.2, z0: 50, z1: 78, col: "#d9b47a", frame: "#7d5530", lines: ["WALT'S", "GARAGE", "1962"], tc: "#5a3a20", size: 5 },
         { s: "l", a: 4.6, b: 5.4, z0: 50, z1: 68, col: "#c8d8c0", frame: "#7d5530" }],
       decor: [["bed", 0.1, 0.1, 2, 1], ["lampIn", 2.2, 0, 1, 1, false], ["fridge", 4.5, 0, 1, 1], ["stove", 5.5, 0, 1, 1], ["sink", 6.5, 0, 1, 1],
         ["tableRound", 5.6, 3.4, 1, 1], ["chairB", 4.8, 3.4, 1, 1, false], ["chair", 5.6, 2.6, 1, 1, false],
@@ -228,9 +232,9 @@ FRG.Interiors = (function () {
     diner: {
       from: "fundy", b: "diner", W: 11, H: 8, door: 5, floor: "check", wall: "#f2e6cf", wainscot: "#c8553d",
       win: [["l", 1, 3], ["l", 4.2, 6.2], ["b", 0.6, 2.2]],
-      signs: [{ s: "b", a: 3, b: 6.6, z0: 52, z1: 82, col: "#2a2f36", frame: "#c9a96a", lines: ["MENU", "CHOWDER  9", "BREAKFAST  11", "LOBSTER ROLL  16"], tc: "#f4f1ea", size: 6 },
+      signs: [{ s: "b", a: 3, b: 6.6, z0: 48, z1: 90, col: "#2a2f36", frame: "#c9a96a", lines: ["MENU", "CHOWDER  9", "BREAKFAST  11", "LOBSTER ROLL  16"], tc: "#f4f1ea", size: 6 },
         { s: "b", a: 7.4, b: 10, z0: 66, z1: 84, col: "#c8553d", lines: ["TIDEWATER DINER"], tc: "#f4f1ea", size: 8 },
-        { s: "l", a: 6.6, b: 7.5, z0: 46, z1: 64, col: "#e0b23b", frame: "#7d5530", lines: ["PIE", "OF THE", "DAY"], tc: "#5a3a20", size: 5 }],
+        { s: "l", a: 6.5, b: 7.6, z0: 42, z1: 70, col: "#e0b23b", frame: "#7d5530", lines: ["PIE", "OF THE", "DAY"], tc: "#5a3a20", size: 5 }],
       decor: [() => [AI.counter(6), 3.6, 1.2, 6, 1], ["coffeeMaker", 3.2, 0, 1, 1], ["pieCase", 4.4, 0, 1, 1], ["fridge", 5.6, 0, 1, 1], ["stove", 6.6, 0, 1, 1], ["sink", 7.6, 0, 1, 1],
         ["register", 8.6, 1.2, 1, 1, false],
         ["stool", 3.8, 2.3, 1, 1, false], ["stool", 4.9, 2.3, 1, 1, false], ["stool", 6, 2.3, 1, 1, false], ["stool", 7.1, 2.3, 1, 1, false], ["stool", 8.2, 2.3, 1, 1, false],
@@ -243,7 +247,7 @@ FRG.Interiors = (function () {
       from: "fundy", b: "parts", W: 11, H: 8, door: 6, floor: "lino", wall: "#e8e4da",
       win: [["l", 4.4, 6.6]],
       signs: [{ s: "b", a: 0.6, b: 4, z0: 70, z1: 86, col: "#2f6b5a", lines: ["BAYSIDE PARTS & SUPPLY"], tc: "#f4f1ea", size: 7 },
-        { s: "b", a: 8.2, b: 9.8, z0: 50, z1: 70, col: "#f6d58e", frame: "#2a2f36", lines: ["ASK DOT", "WHAT IT", "DOES"], tc: "#1f2328", size: 5 }],
+        { s: "b", a: 8.2, b: 9.8, z0: 46, z1: 74, col: "#f6d58e", frame: "#2a2f36", lines: ["ASK DOT", "WHAT IT", "DOES"], tc: "#1f2328", size: 5 }],
       decor: [() => [AI.shelf(3), 0.4, 0, 3, 1], () => [AI.shelf(3), 4.2, 0, 3, 1], () => [AI.shelf(3, "#7d8791") + "@y", 0, 1.4, 1, 3],
         () => [AI.shelf(3), 3, 3.4, 3, 1], () => [AI.shelf(3), 3, 5.4, 3, 1],
         () => [AI.counter(3, "#2f6b5a") + "@y", 8.2, 2, 1, 3], ["register", 8.2, 3, 1, 1, false], ["engineDisplay", 9.6, 6, 1, 1], ["tireStack", 0.2, 5.6, 1, 1], ["tireStack", 1.2, 5.6, 1, 1], ["oilDrum", 9.6, 0.2, 1, 1]],
@@ -269,7 +273,7 @@ FRG.Interiors = (function () {
       from: "fundy", b: "firehall", W: 11, H: 8, door: 8.6, floor: "concrete", wall: "#e2ddd2", wainscot: "#8c2f2f",
       win: [["b", 7.6, 9.8]],
       signs: [{ s: "b", a: 0.6, b: 6.4, z0: 76, z1: 90, col: "#8c2f2f", lines: ["FUNDY ROAD VOLUNTEER FIRE DEPARTMENT"], tc: "#f4f1ea", size: 6 },
-        { s: "l", a: 1, b: 2.4, z0: 44, z1: 66, col: "#f6d58e", frame: "#2a2f36", lines: ["CHECK", "THE TRUCK", "EVERY DAY"], tc: "#1f2328", size: 5 }],
+        { s: "l", a: 0.9, b: 2.5, z0: 42, z1: 70, col: "#f6d58e", frame: "#2a2f36", lines: ["CHECK", "THE TRUCK", "EVERY DAY"], tc: "#1f2328", size: 5 }],
       decor: [["fireTruck@y", 2, 1, 2, 4], ["hoseRack@y", 0, 3, 1, 1], ["gearRack@y", 0, 4.4, 1, 2], ["toolChest@y", 5.2, 0, 1, 1],
         ["desk", 8, 0.3, 2, 1], ["chairN", 8.6, 1.3, 1, 1, false], ["fileCabinet@y", 10, 0.2, 1, 1], ["tableLong", 7.6, 4.2, 2, 1], ...seats(8.1, 4.6, 2), ["coffee", 10, 3, 1, 1]],
       spots: [{ id: "truck", x: 4.6, y: 3.2, r: 1.4, label: "The fire truck", verb: "look", use: () => { if (FRG.Storm && FRG.Storm.place("firehall")) return; say("Engine 1", "<p>The town's only fire truck. The crew checks the pump, the lights and the tires every day.</p><p>Every litre of water it carries weighs one kilogram.</p>"); } }]
@@ -367,7 +371,7 @@ FRG.Interiors = (function () {
       zones: [["check", 4.5, 4.5, 9.5, 10, ["#dcd6c8", "#2f4f6e"]]],
       win: [["b", 0.8, 3], ["b", 10.4, 12.6], ["l", 6, 8]],
       signs: [{ s: "b", a: 4, b: 10, z0: 76, z1: 92, col: "#2f4f6e", lines: ["MERCER FALLS TRADES COLLEGE"], tc: "#f4f1ea", size: 7 },
-        { s: "b", a: 5.2, b: 8.8, z0: 40, z1: 66, col: "#f4f1ea", frame: "#2a2f36", lines: ["RED SEAL", "APPRENTICE", "TRAINING BLOCKS"], tc: "#2f4f6e", size: 6 },
+        { s: "b", a: 5.2, b: 8.8, z0: 38, z1: 72, col: "#f4f1ea", frame: "#2a2f36", lines: ["RED SEAL", "APPRENTICE", "TRAINING BLOCKS"], tc: "#2f4f6e", size: 6 },
         { s: "l", a: 1, b: 4.6, z0: 36, z1: 70, col: "#2f4a3a", frame: "#8c5a44", lines: ["TORQUE =", "FORCE x DISTANCE"], tc: "#e8f1e8", size: 6 }],
       decor: [() => [AI.counter(4, "#2f4f6e"), 5, 2.4, 4, 1], ["computerN", 5.2, 1.2, 1, 1], ["computerN", 7.6, 1.2, 1, 1],
         ...[[1.4, 1.6], [2.8, 1.6], [1.4, 3.2], [2.8, 3.2]].map(([x, y]) => ["schoolDesk", x, y, 1, 1]),
@@ -379,7 +383,7 @@ FRG.Interiors = (function () {
     terminal: {
       from: "city", b: "terminal", W: 11, H: 7, door: 5.5, floor: "tile", wall: "#e9e5dc",
       win: [["l", 1, 3], ["l", 4, 6]],
-      signs: [{ s: "b", a: 3.6, b: 7.4, z0: 50, z1: 84, col: "#2a2f36", frame: "#8a929c", lines: ["DEPARTURES", "FUNDY ROAD  8:00", "FUNDY ROAD  12:00", "FUNDY ROAD  17:00"], tc: "#f6d58e", size: 6 },
+      signs: [{ s: "b", a: 3.6, b: 7.4, z0: 46, z1: 90, col: "#2a2f36", frame: "#8a929c", lines: ["DEPARTURES", "FUNDY ROAD  8:00", "FUNDY ROAD  12:00", "FUNDY ROAD  17:00"], tc: "#f6d58e", size: 6 },
         { s: "b", a: 8, b: 10.4, z0: 70, z1: 84, col: "#c8553d", lines: ["TICKETS"], tc: "#f4f1ea", size: 7 }],
       decor: [() => [AI.counter(3, "#5d6b78"), 7.8, 1, 3, 1], ["register", 8.8, 1, 1, 1, false], ["pew", 1, 3.2, 3, 1], ["pew", 4.6, 3.2, 3, 1], ["pew", 1, 5, 3, 1], ["waterCooler", 0.1, 0.2, 1, 1], ["plant", 2.6, 0.1, 1, 1]],
       spots: [{ id: "tickets", x: 9.2, y: 2.6, r: 1.3, label: "Ticket counter", verb: "check the bus times", use: useDoor("city", "terminal") }]
@@ -397,7 +401,7 @@ FRG.Interiors = (function () {
       from: "city", b: "diesel", W: 13, H: 9, door: 10.5, floor: "concrete", wall: "#d9d4c8", wainscot: "#5d6b78",
       win: [["b", 8.6, 10.4], ["b", 11, 12.4]],
       signs: [{ s: "b", a: 0.8, b: 7.6, z0: 78, z1: 92, col: "#e0a23b", lines: ["MERCER DIESEL & HEAVY"], tc: "#1f2328", size: 7 },
-        { s: "l", a: 6.2, b: 8, z0: 46, z1: 66, col: "#f6d58e", frame: "#2a2f36", lines: ["DIESEL:", "NO SPARK PLUGS.", "HEAT IGNITES"], tc: "#1f2328", size: 5 }],
+        { s: "l", a: 6.1, b: 8.1, z0: 42, z1: 70, col: "#f6d58e", frame: "#2a2f36", lines: ["DIESEL:", "NO SPARK PLUGS.", "HEAT IGNITES"], tc: "#1f2328", size: 5 }],
       decor: [["bus@y", 1.4, 1, 1, 3], ["tractor@y", 4.6, 1.6, 1, 2], ["liftPost", 1, 4.4, 0.4, 0.4], ["liftPost", 3, 4.4, 0.4, 0.4],
         ["workbench", 8.6, 0, 2, 1], ["toolChest@y", 10.8, 0, 1, 1], ["oilDrum", 12, 0.2, 1, 1], ["oilDrum", 12, 1.2, 1, 1], ["tireStack", 6.6, 6.8, 1, 1], ["tireStack", 7.6, 6.8, 1, 1], ["engineDisplay", 9.6, 4, 1, 1]],
       spots: [{ id: "engine", x: 10.1, y: 5.4, r: 1, label: "Diesel engine", verb: "look", use: () => say("A diesel engine", "<p>A diesel squeezes air so hard it gets hot enough to light the fuel. No spark plugs.</p><p>That's why diesels are so heavy: everything has to hold that pressure.</p>") }],
@@ -434,7 +438,7 @@ FRG.Interiors = (function () {
     cafe: {
       from: "city", b: "cafe", W: 8, H: 6, door: 4, floor: "wood", floorCol: "#8c6a4c", wall: "#efe0c8", wainscot: "#2f7d6d",
       win: [["l", 1, 3], ["b", 5.6, 7]],
-      signs: [{ s: "b", a: 0.6, b: 4.6, z0: 56, z1: 84, col: "#2a2f36", frame: "#c9a96a", lines: ["CORNER CAFE", "TEA  3", "SANDWICH  7", "SOUP  10"], tc: "#f4f1ea", size: 6 }],
+      signs: [{ s: "b", a: 0.6, b: 4.6, z0: 50, z1: 92, col: "#2a2f36", frame: "#c9a96a", lines: ["CORNER CAFE", "TEA  3", "SANDWICH  7", "SOUP  10"], tc: "#f4f1ea", size: 6 }],
       decor: [() => [AI.counter(4, "#2f7d6d"), 0.8, 1, 4, 1], ["coffeeMaker", 1, 0, 1, 1], ["pieCase", 2.4, 0, 1, 1], ["tableRound", 5.6, 2.6, 1, 1], ["chairB", 4.8, 2.6, 1, 1, false], ["chairW", 6.4, 2.6, 1, 1, false],
         ["tableRound", 1.6, 4, 1, 1], ["chairB", 0.8, 4, 1, 1, false], ["plant", 7, 4.6, 1, 1]],
       spots: [{ id: "counter", x: 2.8, y: 2.6, r: 1.3, label: "The counter", verb: "order food", use: useDoor("city", "cafe") }]
@@ -444,7 +448,7 @@ FRG.Interiors = (function () {
     pit: {
       from: "speedway", b: "pitGarage", W: 14, H: 6, door: 2, floor: "concrete", floorCol: "#b4b8bd", wall: "#e2e5e8", wainscot: "#c8553d",
       signs: [{ s: "b", a: 3, b: 9, z0: 76, z1: 90, col: "#2a2f36", lines: ["PIT GARAGE 1"], tc: "#f6d58e", size: 7 },
-        { s: "b", a: 9.6, b: 12.4, z0: 38, z1: 72, col: "#f4f1ea", frame: "#2a2f36", lines: ["SETUP SHEET", "TIRES", "GEARING", "BRAKES", "SPRINGS"], tc: "#2a2f36", size: 5 }],
+        { s: "b", a: 9.6, b: 12.4, z0: 32, z1: 80, col: "#f4f1ea", frame: "#2a2f36", lines: ["SETUP SHEET", "TIRES", "GEARING", "BRAKES", "SPRINGS"], tc: "#2a2f36", size: 5 }],
       decor: [["workbench", 0.4, 0, 2, 1], ["toolChest@y", 2.6, 0, 1, 1], ["tireStack", 4, 0.2, 1, 1], ["tireStack", 5, 0.2, 1, 1], ["tireStack", 4, 1.2, 1, 1],
         ["engineStand", 7, 1, 1, 1], ["liftPost", 6.4, 3.2, 0.4, 0.4], ["liftPost", 9.4, 3.2, 0.4, 0.4], ["oilDrum", 13, 0.2, 1, 1], ["compressor", 0, 3, 1, 1]],
       spots: [{ id: "setup", x: 11, y: 1.6, r: 1.5, label: () => (FRG.Race ? FRG.Race.carLabel() : "Your race car"), verb: "plan the setup", use: () => FRG.Race.pit() }]

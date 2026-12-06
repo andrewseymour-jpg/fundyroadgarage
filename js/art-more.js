@@ -13,7 +13,7 @@ window.FRG = window.FRG || {};
   // a flat sign standing on the ground, facing the viewer's left
   function bigSign(c, P, x, y, z, w, text, bg, fg, size) {
     wall(c, P, y, x - w / 2, x + w / 2, z, z + 14, bg);
-    wallText(c, P, x, y + 0.002, z + 7, text, FONT(size || 9), fg);
+    wallText(c, P, x, y + 0.002, z + 7, text, FONT(size || 9), fg, w);
   }
 
   Object.assign(M, {
@@ -30,7 +30,7 @@ window.FRG = window.FRG || {};
       box(c, P, 0.05, 0.45, 0, 0.1, 0.1, 26, "#6b5a48"); box(c, P, 1.85, 0.45, 0, 0.1, 0.1, 26, "#6b5a48");
       box(c, P, 0.05, 0.47, 18, 1.9, 0.05, 5, "#c8553d");
       for (let k = 0; k < 4; k++) box(c, P, 0.25 + k * 0.45, 0.46, 18, 0.2, 0.07, 5, "#f4efe4");
-      wall(c, P, 0.55, 0.6, 1.4, 4, 13, "#f6d58e"); wallText(c, P, 1, 0.552, 8.5, "ROAD CLOSED", FONT(5.5), "#1f2328");
+      wall(c, P, 0.55, 0.45, 1.55, 1, 17, "#f6d58e"); wallText(c, P, 1, 0.552, 12.5, "ROAD", FONT(6.5), "#1f2328", 1.1); wallText(c, P, 1, 0.552, 5.5, "CLOSED", FONT(6.5), "#1f2328", 1.1);
     }),
 
     /* ---------------------------------------------------- inside the garage */
@@ -151,7 +151,7 @@ window.FRG = window.FRG || {};
       const [cx, cy] = P(4, 3.2, 112); c.fillStyle = "#f4efe4"; c.beginPath(); c.ellipse(cx, cy, 9, 7, 0.45, 0, 7); c.fill();
       c.strokeStyle = DARK; c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 5); c.moveTo(cx, cy); c.lineTo(cx + 4, cy + 1); c.stroke();
       wall(c, P, 5.014, 1.7, 6.3, 74, 88, "#1f4e79");
-      wallText(c, P, 4, 5.016, 81, "TRADES COLLEGE", FONT(11), "#f6d58e");
+      wallText(c, P, 4, 5.016, 81, "TRADES COLLEGE", FONT(11), "#f6d58e", 4.6);
       lightAt("college", P, 4, 5.2, 30, 56);
     }),
     terminal: () => I.sprite(5, 3, 80, (c, P) => {
@@ -160,7 +160,7 @@ window.FRG = window.FRG || {};
       door(c, P, 3.008, 2.25, 2.75, 32, "#2f5d8c");
       flatRoof(c, P, 5, 3, 40, "#8a929c");
       poly(c, [P(-0.2, 3, 44), P(5.2, 3, 44), P(5.2, 3.9, 38), P(-0.2, 3.9, 38)], "#2f5d8c");   // canopy
-      wall(c, P, 3.01, 1.2, 3.8, 42, 52, "#2f5d8c"); wallText(c, P, 2.5, 3.012, 47, "BUS TERMINAL", FONT(8), "#f4efe4");
+      wall(c, P, 3.01, 1.2, 3.8, 42, 52, "#2f5d8c"); wallText(c, P, 2.5, 3.012, 47, "BUS TERMINAL", FONT(8), "#f4efe4", 2.6);
       lightAt("terminal", P, 2.5, 3.5, 34, 50);
     }),
     dealer: () => I.sprite(6, 4, 80, (c, P) => {
@@ -170,7 +170,7 @@ window.FRG = window.FRG || {};
       windowsR(c, P, 6.005, [[0.3, 3.7]], 4, 38, null);
       flatRoof(c, P, 6, 4, 46, "#c9cdd2");
       box(c, P, 0, 3.8, 46, 6, 0.2, 12, "#c8553d");
-      wallText(c, P, 3, 4.002, 52, "VALLEY MOTORS", FONT(10), "#f4efe4");
+      wallText(c, P, 3, 4.002, 52, "VALLEY MOTORS", FONT(10), "#f4efe4", 6);
       lightAt("dealer", P, 1.5, 4.2, 20, 48); lightAt("dealer", P, 4.5, 4.2, 20, 48);
     }),
     dieselShop: () => I.sprite(6, 4, 100, (c, P) => {
@@ -179,7 +179,7 @@ window.FRG = window.FRG || {};
       door(c, P, 4.006, 5.1, 5.6, 36, "#f6d58e");
       flatRoof(c, P, 6, 4, 62, "#3d4852");
       wall(c, P, 4.01, 0.4, 5.6, 52, 60, "#f6d58e");
-      wallText(c, P, 3, 4.012, 56, "MERCER DIESEL & HEAVY", FONT(8), "#1f2328");
+      wallText(c, P, 3, 4.012, 56, "MERCER DIESEL & HEAVY", FONT(8), "#1f2328", 5.2);
       lightAt("dieselShop", P, 5.35, 4.2, 40, 34);
     }),
     warehouse: () => I.sprite(5, 4, 90, (c, P) => {
@@ -187,7 +187,7 @@ window.FRG = window.FRG || {};
       for (let k = 0.25; k < 5; k += 0.25) wall(c, P, 4.004, k, k + 0.03, 0, 56, "#7a828c");
       wall(c, P, 4.006, 0.5, 2.5, 0, 40, "#5d636b"); door(c, P, 4.006, 3.5, 4, 32, "#e0a23b");
       flatRoof(c, P, 5, 4, 56, "#6b737c");
-      wall(c, P, 4.01, 0.4, 4.6, 44, 53, "#e0a23b"); wallText(c, P, 2.5, 4.012, 48.5, "PARTS WAREHOUSE", FONT(8), "#1f2328");
+      wall(c, P, 4.01, 0.4, 4.6, 44, 53, "#e0a23b"); wallText(c, P, 2.5, 4.012, 48.5, "PARTS WAREHOUSE", FONT(8), "#1f2328", 4.2);
       lightAt("warehouse", P, 3.75, 4.2, 36, 34);
     }),
     towerA: () => tower("towerA", "#c9a27a", 150),
@@ -297,7 +297,7 @@ window.FRG = window.FRG || {};
       [1.12, 1.82].forEach((x) => box(c, P, x, 3.12, 3, 0.08, 0.08, 36, "#f4efe4"));
       door(c, P, 3.006, 1.28, 1.72, 30, "#2f5d8c");
       flatRoof(c, P, 3, 3, 46, "#5c5f66");
-      wall(c, P, 3.01, 0.7, 2.3, 37, 44, "#f4efe4"); wallText(c, P, 1.5, 3.012, 40.5, "LIBRARY", FONT(7), "#6b3a2e");
+      wall(c, P, 3.01, 0.7, 2.3, 37, 44, "#f4efe4"); wallText(c, P, 1.5, 3.012, 40.5, "LIBRARY", FONT(7), "#6b3a2e", 1.6);
       lightAt("library", P, 1.5, 3.2, 24, 32);
     }),
     arena: () => I.sprite(4, 4, 96, (c, P) => {
@@ -310,7 +310,7 @@ window.FRG = window.FRG || {};
       }
       poly(c, (() => { const pts = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; pts.push(P(4.1, 2 - 2.1 * Math.cos(a), 40 + 34 * Math.sin(a))); } return pts; })(), "#e9edf0");
       wall(c, P, 4.006, 1.4, 2.6, 0, 30, "#3d4852"); wall(c, P, 4.008, 1.5, 2.5, 0, 27, GLASS);
-      wall(c, P, 4.01, 0.6, 3.4, 32, 40, "#f4efe4"); wallText(c, P, 2, 4.012, 36, "FUNDY ARENA", FONT(7.5), "#1f4e79");
+      wall(c, P, 4.01, 0.6, 3.4, 32, 40, "#f4efe4"); wallText(c, P, 2, 4.012, 36, "FUNDY ARENA", FONT(7.5), "#1f4e79", 2.8);
       lightAt("arena", P, 2, 4.2, 26, 40);
     }),
     lighthouse: () => I.sprite(2, 2, 168, (c, P) => {
@@ -425,7 +425,7 @@ window.FRG = window.FRG || {};
       poly(c, [P(3, 2, 0), P(3, 0, 0), P(3, 0, 60)], "#5e5244");
       poly(c, [P(0.9, 2.01, 0), P(2.1, 2.01, 0), P(2.1, 2.01, 30), P(0.9, 2.01, 30)], "#14171a");
       box(c, P, 0.75, 1.9, 0, 0.15, 0.15, 34, "#8a5a3a"); box(c, P, 2.1, 1.9, 0, 0.15, 0.15, 34, "#8a5a3a"); box(c, P, 0.7, 1.9, 32, 1.6, 0.18, 5, "#8a5a3a");
-      wall(c, P, 2.06, 1.0, 2.0, 40, 50, "#f6d58e"); wallText(c, P, 1.5, 2.065, 45, "DANGER: KEEP OUT", FONT(4.8), "#b3261e");
+      wall(c, P, 2.06, 0.8, 2.2, 38, 56, "#f6d58e"); wallText(c, P, 1.5, 2.065, 51, "DANGER", FONT(7), "#b3261e", 1.4); wallText(c, P, 1.5, 2.065, 43, "KEEP OUT", FONT(6.5), "#b3261e", 1.4);
     }, { noShadow: true }),
     oreCart: () => I.sprite(1, 1, 26, (c, P) => {
       box(c, P, 0.2, 0.25, 6, 0.6, 0.5, 12, "#8a4a2e");
@@ -529,11 +529,16 @@ window.FRG = window.FRG || {};
     poly(c, [P(0.12, 0.72, 64), P(3.58, 0.72, 64), P(3.58, 3.88, 64), P(0.12, 3.88, 64)], I.isSnow() ? "#e1e7ee" : shade("#6b737c", 0.88));
     box(c, P, 3.7, 0, 0, 2.3, 4, 52, "#c9bfa8");
     for (let k = 0.4; k < 4; k += 0.5) wallR(c, P, 6.003, k, k + 0.03, 0, 52, "#b9af98");
-    wall(c, P, 4.003, 3.9, 5.8, 36, 48, "#b9af98"); wallText(c, P, 4.85, 4.005, 42, "GYM", FONT(8), "#2f3b45");
+    wall(c, P, 4.003, 3.9, 5.8, 36, 48, "#b9af98"); wallText(c, P, 4.85, 4.005, 42, "GYM", FONT(8), "#2f3b45", 1.9);
     poly(c, [P(3.82, 0.12, 52), P(5.88, 0.12, 52), P(5.88, 3.88, 52), P(3.82, 3.88, 52)], I.isSnow() ? "#e1e7ee" : shade("#8a929c", 0.88));
-    box(c, P, 1.65, 4, 22, 1.0, 0.55, 3, "#2f3b45"); [1.7, 2.58].forEach((x) => box(c, P, x, 4.45, 0, 0.06, 0.06, 22, "#2f3b45"));
     door(c, P, 4.006, 1.85, 2.45, 20, "#2f5d8c");
-    wall(c, P, 4.01, 0.5, 3.2, 54, 62, "#f4efe4"); wallText(c, P, 1.85, 4.012, 58, "FUNDY SHORE SCHOOL", FONT(6.5), "#1f4e79");
+    // the entrance canopy: above the door, sloping down from the wall to two posts at its front corners
+    [1.62, 2.62].forEach((x) => box(c, P, x, 4.3, 0, 0.06, 0.06, 31, "#2f3b45"));
+    const cx0 = 1.55, cx1 = 2.75, cy1 = 4.42, zb = 34, zf = 31;
+    poly(c, [P(cx0, cy1, zf), P(cx1, cy1, zf), P(cx1, cy1, zf - 3), P(cx0, cy1, zf - 3)], "#26303a");                  // front edge
+    poly(c, [P(cx1, 4, zb), P(cx1, cy1, zf), P(cx1, cy1, zf - 3), P(cx1, 4, zb - 3)], "#1f2830");                     // side edge
+    poly(c, [P(cx0, 4, zb), P(cx1, 4, zb), P(cx1, cy1, zf), P(cx0, cy1, zf)], I.isSnow() ? "#eef2f6" : "#3d4852");    // the top
+    wall(c, P, 4.01, 0.5, 3.2, 54, 62, "#f4efe4"); wallText(c, P, 1.85, 4.012, 58, "FUNDY SHORE SCHOOL", FONT(6.5), "#1f4e79", 2.7);
     lightAt("school", P, 2.15, 4.4, 20, 36);
   });
 
@@ -633,7 +638,7 @@ window.FRG = window.FRG || {};
       box(c, P, 0.05, 0.3, 6, 2.9, 0.5, 4, "#3d4852");                                   // the frame
       box(c, P, 0.1, 0.16, 10, 2.0, 0.7, 26, "#c9cdd2");                                 // the steel milk tank
       box(c, P, 0.1, 0.16, 30, 2.0, 0.7, 4, "#e6e9ec");
-      wall(c, P, 0.862, 0.3, 1.9, 18, 21, "#2f5d8c"); wallText(c, P, 1.1, 0.864, 25, "FRESH MILK", FONT(6), "#2f5d8c");
+      wall(c, P, 0.862, 0.3, 1.9, 18, 21, "#2f5d8c"); wallText(c, P, 1.1, 0.864, 25, "FRESH MILK", FONT(6), "#2f5d8c", 1.9);
       box(c, P, 2.2, 0.12, 8, 0.75, 0.76, 30, "#f4efe4"); wall(c, P, 0.882, 2.3, 2.9, 22, 34, GLASS);   // the cab
       for (const a of [0.4, 1.6, 2.6]) { const [u, v] = P(a, 0.88, 6); c.fillStyle = "#22262b"; c.beginPath(); c.ellipse(u, v, 6, 7, 0, 0, 7); c.fill(); }
     })
@@ -701,7 +706,7 @@ window.FRG = window.FRG || {};
       flatRoof(c, P, 4, 2.5, 34, "#c9cdd2");
       // a chequered band and the sign
       for (let k = 0; k < 16; k++) wall(c, P, 2.508, k * 0.25, k * 0.25 + 0.25, 34, 37, k % 2 ? "#1d2226" : "#f2f0ea");
-      wall(c, P, 2.51, 0.4, 3.6, 40, 52, "#1d2226"); wallText(c, P, 2, 2.512, 46, "RACE OFFICE", FONT(8), "#f6d58e");
+      wall(c, P, 2.51, 0.4, 3.6, 40, 52, "#1d2226"); wallText(c, P, 2, 2.512, 46, "RACE OFFICE", FONT(8), "#f6d58e", 3.2);
       box(c, P, 1.85, 1.1, 34, 0.08, 0.08, 18, "#3d4852");
       lightAt("raceOffice", P, 2, 2.7, 24, 30);
     }),
@@ -710,7 +715,7 @@ window.FRG = window.FRG || {};
       wall(c, P, 2.506, 0.3, 2.2, 0, 28, "#2b323b");
       box(c, P, 0.5, 1.6, 0, 1.4, 0.9, 3, "#8a929c");
       flatRoof(c, P, 3, 2.5, 36, "#3d4852");
-      wall(c, P, 2.51, 0.3, 2.7, 29, 35, "#e0b23b"); wallText(c, P, 1.5, 2.512, 32, "DYNO", FONT(6), "#1f2328");
+      wall(c, P, 2.51, 0.3, 2.7, 29, 35, "#e0b23b"); wallText(c, P, 1.5, 2.512, 32, "DYNO", FONT(6), "#1f2328", 2.4);
     }),
     // the grandstand: six rows stepping up away from the track (the track is at +y), with a roof
     grandstand: () => I.sprite(8, 3, 92, (c, P) => {

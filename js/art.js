@@ -37,12 +37,12 @@ FRG.Art = (function () {
       });
       door(c, P, 4.006, 4.75, 5.35, 38, "#6b4a2e");
       // the office door: a sign and a step, so it reads as the way in
-      wall(c, P, 4.01, 4.6, 5.5, 41, 49, "#2f3b45"); wallText(c, P, 5.05, 4.012, 45, "OFFICE", FONT(6), "#f6d58e");
+      wall(c, P, 4.01, 4.6, 5.5, 41, 49, "#2f3b45"); wallText(c, P, 5.05, 4.012, 45, "OFFICE", FONT(6), "#f6d58e", 0.9);
       box(c, P, 4.65, 4, 0, 0.8, 0.3, 3, "#b9b4a8");
       windowsL(c, P, 4.006, [[5.45, 5.85]], 22, 40, "#d8ceb6");
       // sign over the bays, and a painted sign on the side facing the road
       wall(c, P, 4.01, 0.5, 4.2, 58, 72, "#2f3b45");
-      wallText(c, P, 2.35, 4.012, 65, "FUNDY ROAD GARAGE", FONT(9.5), "#f6d58e");
+      wallText(c, P, 2.35, 4.012, 65, "FUNDY ROAD GARAGE", FONT(9.5), "#f6d58e", 3.7);
       windowsR(c, P, 6.005, [[0.6, 1.5], [2.4, 3.3]], 26, 46, "#d8ceb6");
       roof(c, P, 6, 4, 82, 34, "#c8553d");
       lightAt("garage", P, 4.75, 4.2, 44, 36);
@@ -67,7 +67,7 @@ FRG.Art = (function () {
       for (let k = 0; k < 8; k++) wall(c, P, 3.01, k * 0.5, k * 0.5 + 0.25, 36, 42, k % 2 ? "#c8553d" : "#f4efe4");
       flatRoof(c, P, 4, 3, 46, "#d9d2c2");
       box(c, P, 0.6, 2.6, 46, 2.8, 0.15, 18, "#f6d58e");
-      wallText(c, P, 2, 2.76, 55, "TIDEWATER DINER", FONT(9.5), "#2f3b45");
+      wallText(c, P, 2, 2.76, 55, "TIDEWATER DINER", FONT(9.5), "#2f3b45", 2.8);
       lightAt("diner", P, 1, 3.1, 22, 40); lightAt("diner", P, 3, 3.1, 22, 40);
     }),
     parts: () => I.sprite(4, 3, 80, (c, P) => {
@@ -76,7 +76,7 @@ FRG.Art = (function () {
       door(c, P, 3.006, 1.75, 2.25, 36, "#e9e2d0");
       flatRoof(c, P, 4, 3, 50, "#c9cdd2");
       box(c, P, 0.3, 2.65, 50, 3.4, 0.12, 18, "#e0a23b");
-      wallText(c, P, 2, 2.78, 59, "BAYSIDE PARTS & SUPPLY", FONT(8.5), "#1f2328");
+      wallText(c, P, 2, 2.78, 59, "BAYSIDE PARTS & SUPPLY", FONT(8.5), "#1f2328", 3.4);
       lightAt("parts", P, 1, 3.1, 22, 40); lightAt("parts", P, 3, 3.1, 22, 40);
     }),
     townhall: () => I.sprite(5, 4, 130, (c, P) => {
@@ -90,7 +90,7 @@ FRG.Art = (function () {
       poly(c, [P(2.1, 1.6, 114), P(2.9, 1.6, 114), P(2.5, 2, 136)], "#3d4852");
       poly(c, [P(2.9, 1.6, 114), P(2.9, 2.4, 114), P(2.5, 2, 136)], shade("#3d4852", 0.8));
       wall(c, P, 4.01, 1.4, 3.6, 52, 62, "#f4efe4");
-      wallText(c, P, 2.5, 4.012, 57, "TOWN HALL", FONT(9.5), "#2f3b45");
+      wallText(c, P, 2.5, 4.012, 57, "TOWN HALL", FONT(9.5), "#2f3b45", 2.2);
       lightAt("townhall", P, 2.5, 4.2, 30, 44);
     }),
     firehall: () => I.sprite(4, 3, 90, (c, P) => {
@@ -100,7 +100,7 @@ FRG.Art = (function () {
       door(c, P, 3.006, 3, 3.5, 36, "#f4efe4");
       flatRoof(c, P, 4, 3, 56, "#d9d2c2");
       wall(c, P, 3.01, 0.6, 2.4, 47, 55, "#f4efe4");
-      wallText(c, P, 1.5, 3.012, 51, "FIRE HALL", FONT(8.5), "#b3261e");
+      wallText(c, P, 1.5, 3.012, 51, "FIRE HALL", FONT(8.5), "#b3261e", 1.8);
       lightAt("firehall", P, 3.25, 3.2, 40, 30);
     }),
     school: () => I.sprite(5, 3, 80, (c, P) => {
@@ -109,7 +109,7 @@ FRG.Art = (function () {
       door(c, P, 3.006, 2.35, 2.85, 36, "#2f5d8c");
       flatRoof(c, P, 5, 3, 48, "#c9bfa8");
       wall(c, P, 3.01, 1.8, 3.4, 39, 47, "#2f3b45");
-      wallText(c, P, 2.6, 3.012, 43, "SCHOOL", FONT(8), "#f6d58e");
+      wallText(c, P, 2.6, 3.012, 43, "SCHOOL", FONT(8), "#f6d58e", 1.6);
     }),
     shed: () => I.sprite(2, 2, 70, (c, P) => {
       box(c, P, 0, 0, 0, 2, 2, 40, "#8a929c");
@@ -117,7 +117,7 @@ FRG.Art = (function () {
       door(c, P, 2.006, 0.7, 1.2, 30, "#c8553d");
       flatRoof(c, P, 2, 2, 40, "#6b737c");
       box(c, P, 0.1, 1.85, 40, 1.8, 0.1, 12, "#f6d58e");
-      wallText(c, P, 1, 1.96, 46, "SALVAGE", FONT(8), "#2f3b45");
+      wallText(c, P, 1, 1.96, 46, "SALVAGE", FONT(8), "#2f3b45", 1.8);
       lightAt("shed", P, 0.95, 2.2, 32, 26);
     }),
 

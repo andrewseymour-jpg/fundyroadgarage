@@ -109,14 +109,18 @@ FRG.Iso = (function () {
     c.closePath(); c.fill();
   }
   /** text lying flat on the front-left wall, centred at (x, y, z) */
-  function wallText(c, P, x, y, z, text, font, col) {
+  // words painted on a wall that faces +y, centred on (x, y, z). maxW: the sign's width in tiles; words that would run
+  // past its edges are drawn smaller so they fit (with a little margin)
+  const fitted = [];
+  function wallText(c, P, x, y, z, text, font, col, maxW) {
     const [sx, sy] = P(x, y, z);
     c.save();
     c.setTransform(1, 0.5, 0, 1, sx, sy);
     c.font = font; c.fillStyle = col; c.textAlign = "center"; c.textBaseline = "middle";
+    if (maxW) { const room = maxW * TW * 0.86, w = c.measureText(text).width; if (w > room) { const k = room / w; c.scale(k, k); fitted.push([text, Math.round(k * 100)]); } }
     c.fillText(text, 0, 0);
     c.restore();
   }
 
-  return { TW, TH, N, setZScale, setSnow, isSnow: () => snow, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText, disc };
+  return { TW, TH, N, setZScale, setSnow, isSnow: () => snow, setOrigin, origin: () => [OX, OY], worldP, toScreen, toWorld, shade, poly, sprite, box, roof, flatRoof, wall, wallR, wallText, disc, fitted };
 })();

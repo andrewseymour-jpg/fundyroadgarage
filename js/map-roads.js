@@ -74,7 +74,8 @@ FRG.Maps = FRG.Maps || {};
       c.fillStyle = "#2f6e4a"; c.fillRect(mx - w / 2, my - h / 2, w, h);
       c.strokeStyle = "#e9efe9"; c.lineWidth = 1.5; c.strokeRect(mx - w / 2 + 2, my - h / 2 + 2, w - 4, h - 4);
       c.fillStyle = "#f4f7f4"; c.font = "700 9px Archivo, Arial"; c.textAlign = "center";
-      lines.forEach((t, i) => c.fillText(t, mx, my - h / 2 + 15 + i * 11));
+      // long words are drawn narrower so they stay inside the white border
+      lines.forEach((t, i) => { const tw = c.measureText(t).width, k = Math.min(1, (w - 10) / tw); c.save(); c.translate(mx, my - h / 2 + 15 + i * 11); c.scale(k, 1); c.fillText(t, 0, 0); c.restore(); });
     });
   }
   sign("signCity", ["Mercer Falls", "40 km"]);
