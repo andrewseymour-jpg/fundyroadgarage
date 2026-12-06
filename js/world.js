@@ -299,12 +299,13 @@ FRG.World = (function () {
       g.addColorStop(0, `rgba(8,12,24,${view.dark * 0.35})`); g.addColorStop(1, `rgba(8,12,24,${view.dark})`);
       ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
     }
-    if (!M.outdoor) return list.length;
+    if (!M.outdoor) { if (bolt > 0.01) { ctx.fillStyle = `rgba(235,240,255,${(bolt * 0.12).toFixed(3)})`; ctx.fillRect(0, 0, VW, VH); bolt *= Math.pow(0.0025, view.dt / 1000); } return list.length; }
     // snow on the ground: a pale cover in winter, thicker when it's snowing
     const cover = view.weather === "Snow" ? 0.14 : 0;
     if (cover) { ctx.fillStyle = `rgba(236,242,250,${cover})`; ctx.fillRect(0, 0, VW, VH); }
     // night: a dark tint, with lamps and windows glowing on Full
-    const na = nightAlpha(view.hour) + (view.weather === "Rain" || view.weather === "Snow" ? 0.08 : view.weather === "Cloudy" ? 0.04 : 0);
+    const storm = view.weather === "Thunderstorm", wet = view.weather === "Rain" || storm;
+    const na = nightAlpha(view.hour) + (storm ? 0.16 : wet || view.weather === "Snow" ? 0.08 : view.weather === "Cloudy" ? 0.04 : 0);
     if (na > 0.01) {
       if (view.gfx === "full" && nightAlpha(view.hour) > 0.15) {
         if (!light || light.width !== VW || light.height !== VH) { light = document.createElement("canvas"); light.width = VW; light.height = VH; }
@@ -322,7 +323,7 @@ FRG.World = (function () {
       } else { ctx.fillStyle = `rgba(14,22,52,${na})`; ctx.fillRect(0, 0, VW, VH); }
     }
     const snow = view.weather === "Snow";
-    const n = view.weather === "Rain" ? (view.gfx === "full" ? 420 : view.gfx === "lite" ? 140 : 0) : snow ? (view.gfx === "full" ? 260 : view.gfx === "lite" ? 100 : 0) : 0;
+    const n = wet ? (view.gfx === "full" ? (storm ? 620 : 420) : view.gfx === "lite" ? (storm ? 200 : 140) : 0) : snow ? (view.gfx === "full" ? 260 : view.gfx === "lite" ? 100 : 0) : 0;
     rain(n, snow);
     if (n && snow) {
       const s = view.dt / 1000;
@@ -334,8 +335,12 @@ FRG.World = (function () {
       for (const r of drops) { r.y += r.v * s; r.x -= r.v * s * 0.12; if (r.y > 1) { r.y -= 1; r.x = Math.random(); } if (r.x < 0) r.x += 1; const x = r.x * VW, y = r.y * VH; ctx.moveTo(x, y); ctx.lineTo(x - 3, y + 13); }
       ctx.stroke();
     }
+    // a lightning flash: the whole sky lights up white for a moment
+    if (bolt > 0.01) { ctx.fillStyle = `rgba(235,240,255,${(bolt * 0.55).toFixed(3)})`; ctx.fillRect(0, 0, VW, VH); bolt *= Math.pow(0.0025, view.dt / 1000); }
     return list.length;
   }
+  let bolt = 0;
+  function flash(k) { bolt = Math.max(bolt, k || 1); }
   // back-to-front: if one footprint is entirely behind the other on an axis, it goes first; otherwise by centre
   function order(a, b) {
     const ab = a.x1 <= b.x + 0.001 || a.y1 <= b.y + 0.001, ba = b.x1 <= a.x + 0.001 || b.y1 <= a.y + 0.001;
@@ -372,5 +377,5 @@ FRG.World = (function () {
     return out;
   }
 
-  return { init, load, refresh, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom };
+  return { init, load, refresh, flash, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom };
 })();

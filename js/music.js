@@ -39,6 +39,7 @@ FRG.Music = (function () {
   function rng(seed) { let s = seed >>> 0 || 1; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 
   function compose(day, season, weather, night) {
+    if (weather === "Thunderstorm") weather = "Rain";
     const S = SEASON[season] || SEASON.Spring, r = rng(day * 7919 + season.length * 131 + 17);
     const pick = (a) => a[Math.floor(r() * a.length)];
     const mode = MODES[pick(S.modes)];

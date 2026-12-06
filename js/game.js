@@ -40,11 +40,22 @@ FRG.Game = (function () {
   /* ------------------------------------------------------------ weather */
   function rollWeather(day, season) {
     const s = (day * 9301 + 49297) % 233280, r = s / 233280;
-    const table = { Autumn: [["Sunny", .35], ["Cloudy", .3], ["Rain", .25], ["Breezy", .1]], Winter: [["Sunny", .25], ["Cloudy", .35], ["Snow", .2], ["Breezy", .2]], Spring: [["Sunny", .35], ["Cloudy", .25], ["Rain", .3], ["Breezy", .1]], Summer: [["Sunny", .6], ["Cloudy", .2], ["Rain", .12], ["Breezy", .08]] }[season];
+    const table = { Autumn: [["Sunny", .35], ["Cloudy", .3], ["Rain", .25], ["Breezy", .1]], Winter: [["Sunny", .25], ["Cloudy", .35], ["Snow", .2], ["Breezy", .2]], Spring: [["Sunny", .35], ["Cloudy", .25], ["Rain", .22], ["Thunderstorm", .08], ["Breezy", .1]], Summer: [["Sunny", .52], ["Cloudy", .2], ["Rain", .1], ["Thunderstorm", .1], ["Breezy", .08]] }[season];
     let acc = 0; for (const [w, p] of table) { acc += p; if (r < acc) return w; }
     return "Sunny";
   }
-  const WEATHER_ICON = { Sunny: "☀", Cloudy: "☁", Rain: "☂", Breezy: "≋", Snow: "❅" };
+  const WEATHER_ICON = { Sunny: "☀", Cloudy: "☁", Rain: "☂", Thunderstorm: "☈", Breezy: "≋", Snow: "❅" };
+  // lightning: a flash now and then in a thunderstorm, and the thunder after it (1 s for every 340 m away)
+  let boltT = 4000, warnedStorm = -1;
+  function lightning(dt) {
+    if (state.weather !== "Thunderstorm") return;
+    if ((boltT -= dt) > 0) return;
+    boltT = 7000 + Math.random() * 16000;
+    const km = 0.4 + Math.random() * 3;
+    FRG.World.flash(km < 1.2 ? 1 : 0.6);
+    if (FRG.Audio && FRG.Audio.thunder) FRG.Audio.thunder(km / 0.34, km < 1.2);
+    if (warnedStorm !== state.dayCount && FRG.World.map().outdoor) { warnedStorm = state.dayCount; toast("Thunder! Lightning hits tall things and open ground. Stay away from lone trees and the water. Inside is safest."); }
+  }
 
   /* ------------------------------------------------------------ maps and the player */
   // vx, vy: walking velocity (tiles/s); h, v: the bike's heading (radians) and speed; phase: walk cycle; pedal: crank turn
@@ -697,9 +708,10 @@ FRG.Game = (function () {
     if (racing && !modalOpen()) FRG.Race.update(dt, vehicleInput());
     else if (playing && !modalOpen()) {
       tick(dt);
-      FRG.Life.update(dt, { player, hour: hour(), season: state.season, gfx: FRG.Settings.gfx() });
+      FRG.Life.update(dt, { player, hour: hour(), season: state.season, weather: state.weather, gfx: FRG.Settings.gfx() });
       FRG.Trail.update(dt, player);
       if (FRG.EV) FRG.EV.update(dt);
+      lightning(dt);
       movePlayer(dt);
       updateBanner();
     }

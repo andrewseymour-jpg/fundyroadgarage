@@ -213,6 +213,24 @@ FRG.Audio = (function () {
     s.start(t, Math.random()); s.stop(t + dur + 0.02);
   }
 
+  // thunder, `delay` seconds after the flash: a crack if it's close, then a long low rumble (muffled indoors)
+  function thunder(delay, close) {
+    if (!ctx || muted) return;
+    const t = ctx.currentTime + delay;
+    const roll = (t0, dur, freq, vol) => {
+      const s = ctx.createBufferSource(); s.buffer = whiteBuf; s.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.08);
+      g.gain.setTargetAtTime(vol * 0.5, t0 + 0.3, 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      s.connect(f); f.connect(g); g.connect(outside);
+      s.start(t0, Math.random()); s.stop(t0 + dur + 0.05);
+    };
+    if (close) roll(t, 0.5, 2400, 0.25);
+    roll(t + (close ? 0.05 : 0), close ? 3.5 : 4.5, close ? 260 : 160, close ? 0.5 : 0.32);
+    roll(t + 0.9, 2.6, 120, 0.22);
+  }
+
   function thump(freq, dur, vol, type) {
     const o = ctx.createOscillator(), g = ctx.createGain();
     const t = ctx.currentTime;
@@ -281,7 +299,7 @@ FRG.Audio = (function () {
     const hour = env.hour;
     const day = hour >= 5.5 && hour < 20.5;
     const night = !day;
-    const rainy = env.weather === "Rain";
+    const storm = env.weather === "Thunderstorm", rainy = env.weather === "Rain" || storm;
     const windy = env.weather === "Breezy" || env.weather === "Snow" || env.season === "Winter";
     const inMul = 1;                                   // indoors is handled by the outside bus below
     // through the walls: quieter and muffled (the change glides over about half a second, like a door closing)
@@ -291,7 +309,7 @@ FRG.Audio = (function () {
     windG.gain.setTargetAtTime((windy ? 0.085 : 0.04) * inMul, t, 0.8);
     windF.frequency.setTargetAtTime(windy ? 520 : 380, t, 1);
     riverG.gain.setTargetAtTime(Math.max(0, 1 - env.waterDist / 9) * 0.09 * inMul, t, 0.5);
-    rainG.gain.setTargetAtTime((rainy ? 0.045 : 0) * inMul, t, 1.2);
+    rainG.gain.setTargetAtTime((storm ? 0.07 : rainy ? 0.045 : 0) * inMul, t, 1.2);
 
     if (muted) return;
     if (day && !rainy && t >= nextBird) {
@@ -376,5 +394,5 @@ FRG.Audio = (function () {
     sq.bp.frequency.setTargetAtTime(1900 + 900 * Math.min(1, k), t, 0.08);
   }
 
-  return { init, update, sfx, step, setMuted, isMuted, context, duck, output, engine, squeal };
+  return { init, update, sfx, step, setMuted, isMuted, context, duck, output, engine, squeal, thunder };
 })();

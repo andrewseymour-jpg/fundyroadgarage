@@ -147,7 +147,7 @@ FRG.Tester = (function () {
   /* ------------------------------------------------------------------ World */
   function tabWorld(b) {
     const s = st();
-    const W = ["Sunny", "Cloudy", "Rain", "Breezy", "Snow"], SEA = ["Autumn", "Winter", "Spring", "Summer"];
+    const W = ["Sunny", "Cloudy", "Rain", "Thunderstorm", "Breezy", "Snow"], SEA = ["Autumn", "Winter", "Spring", "Summer"];
     b.innerHTML = `<div class="t-grid">
       <div>Time: <b>${Math.floor((s.timeMin / 60) % 24)}:${String(Math.floor(s.timeMin % 60)).padStart(2, "0")}</b>, ${FRG.Cast.DAYS[(s.dayCount - 1) % 7]}, day ${s.dayCount}</div>
       <div>${[7, 9, 12, 15, 18, 21].map((h) => `<button class="t-b" data-h="${h}">${h}:00</button>`).join("")}</div>
@@ -244,11 +244,12 @@ FRG.Tester = (function () {
     else if (src.startsWith("block")) (FRG.Blocks.BANKS[src.slice(5)] || []).forEach((Q, i) => out.push({ from: `Block ${src.slice(5)}, question ${i + 1}`, Q }));
     else if (src === "cast") Object.values(FRG.Cast.PEOPLE).forEach((P) => (P.scenes || []).forEach((sc, i) => sc.q && out.push({ from: `${P.name}, scene ${i + 1}`, Q: sc.q })));
     else if (src === "race" && FRG.Race) FRG.Race.PARTS.forEach((p) => out.push({ from: `Racing: ${p.name}`, Q: Object.assign({ pic: p.pic }, p.Q) }));
+    else if (src === "bus") FRG.Places.BUS_QS.forEach((Q, i) => out.push({ from: `Bus ride ${i + 1}`, Q: Object.assign({ pic: "bus" }, Q) }));
     else if (src === "errands" && FRG.Errands) Object.values(FRG.Errands.LIST).forEach((E) => E.steps.forEach((st, i) => st.q && out.push({ from: `${E.title}, step ${i + 1}`, Q: st })));
     return out;
   }
   function tabQuestions(b) {
-    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["cast", "Townsfolk"], ["race", "Racing"], ["errands", "Neighbours' errands"]]);
+    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["cast", "Townsfolk"], ["race", "Racing"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"]]);
     const list = questions(qSrc);
     b.innerHTML = `<label class="t-lab">From <select id="t-src">${srcs.map(([k, n]) => `<option value="${k}" ${k === qSrc ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label><input type="checkbox" id="t-ans" ${showAns ? "checked" : ""}> Show the answers (to review the content)</label>

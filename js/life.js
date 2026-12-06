@@ -135,10 +135,10 @@ FRG.Life = (function () {
     }
   }
   const soccer = () => games.find((g) => g.def.kind === "soccer");
-  function updateGames(s, hour) {
+  function updateGames(s, hour, storm) {
     for (const g of games) {
       const hrs = g.def.hours || [8, 19];
-      g.on = hour >= hrs[0] && hour < hrs[1];
+      g.on = !storm && hour >= hrs[0] && hour < hrs[1];
       if (!g.on) continue;
       if (g.def.kind === "soccer") {
         // the ball rolls and slows; it bounces back in off the edges of the field
@@ -192,7 +192,8 @@ FRG.Life = (function () {
     // people walking
     for (const p of walkers) {
       const w = p.def, hrs = w.hours || [6.5, 21.5];
-      p.on = hour >= hrs[0] && hour < hrs[1];
+      // in a thunderstorm nobody plays on the open field: the players go home
+      p.on = hour >= hrs[0] && hour < hrs[1] && !(ctx.weather === "Thunderstorm" && w.chase);
       if (!p.on) continue;
       if (p.wait > 0) { p.wait -= s; p.phase = -1; continue; }
       let tx, ty;
@@ -251,7 +252,7 @@ FRG.Life = (function () {
       if (!c.def.loop && c.d >= c.total) c.d -= c.total;
       Object.assign(c, carPos(c));
     }
-    updateGames(s, hour);
+    updateGames(s, hour, ctx.weather === "Thunderstorm");
     updateBirds(s, ctx);
     for (const b of boats) { b.x += b.def.speed * s; if (b.x > b.def.x1) b.x = b.def.x0; }
     for (const g of gulls) { g.a += g.w * s; g.f += s * 3.2; }

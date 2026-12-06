@@ -186,6 +186,7 @@ FRG.Race = (function () {
   const closed = () => {
     const s = st(), h = (s.timeMin / 60) % 24;
     if (s.weather === "Snow") return "The track is closed today: snow.";
+    if (s.weather === "Thunderstorm") return "The track is closed: lightning in the area. It's not safe out in the open.";
     if (h < 9 || h >= 19) return "The track is open 9 AM to 7 PM.";
     return "";
   };
