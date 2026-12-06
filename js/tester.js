@@ -245,11 +245,12 @@ FRG.Tester = (function () {
     else if (src === "cast") Object.values(FRG.Cast.PEOPLE).forEach((P) => (P.scenes || []).forEach((sc, i) => sc.q && out.push({ from: `${P.name}, scene ${i + 1}`, Q: sc.q })));
     else if (src === "race" && FRG.Race) FRG.Race.PARTS.forEach((p) => out.push({ from: `Racing: ${p.name}`, Q: Object.assign({ pic: p.pic }, p.Q) }));
     else if (src === "bus") FRG.Places.BUS_QS.forEach((Q, i) => out.push({ from: `Bus ride ${i + 1}`, Q: Object.assign({ pic: "bus" }, Q) }));
+    else if (src === "flip" && FRG.Flip) Object.entries(FRG.Flip.FAULTS).forEach(([k, list]) => list.forEach((fl) => fl.steps.forEach((st, i) => st.q && out.push({ from: `Fix and flip: ${FRG.Flip.KINDS[k].name}, ${fl.tag}`, Q: Object.assign({ pic: FRG.Flip.KINDS[k].pic }, st) }))));
     else if (src === "errands" && FRG.Errands) Object.values(FRG.Errands.LIST).forEach((E) => E.steps.forEach((st, i) => st.q && out.push({ from: `${E.title}, step ${i + 1}`, Q: st })));
     return out;
   }
   function tabQuestions(b) {
-    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["cast", "Townsfolk"], ["race", "Racing"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"]]);
+    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["cast", "Townsfolk"], ["race", "Racing"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"], ["flip", "Fix and flip"]]);
     const list = questions(qSrc);
     b.innerHTML = `<label class="t-lab">From <select id="t-src">${srcs.map(([k, n]) => `<option value="${k}" ${k === qSrc ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label><input type="checkbox" id="t-ans" ${showAns ? "checked" : ""}> Show the answers (to review the content)</label>

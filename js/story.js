@@ -67,7 +67,7 @@ FRG.Story = (function () {
     opts = opts || {};
     const S = story();
     const help = !opts.noHelp && level() < 2;
-    const rec = (o, sc, w, step) => { if (o) FRG.Grades.record(o, sc, w == null ? 1 : w, { job: opts.job || title, step }); };
+    const rec = (o, sc, w, step) => { if (o) FRG.Grades.record(o, sc, w == null ? 1 : w, { job: opts.job || title, step }); if (opts.score) opts.score(sc); };
     G().openModal(title, workArea(opts.lead), { wide: true });
     const cv = $("bp"), el = $("mini");
     const next = () => { S.prog[id] = (S.prog[id] || 0) + 1; G().addMinutes(opts.minutes || 10); show(); };

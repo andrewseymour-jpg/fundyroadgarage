@@ -126,6 +126,7 @@ FRG.Maps.garage = (function () {
       { sprite: "workbench", x: 0.8, y: 0, w: 2, d: 1 },
       { sprite: "toolChest@y", x: 3.2, y: 0, w: 1, d: 1 },
       { sprite: "compressor", x: 4.4, y: 0.1, w: 1, d: 1 },
+      ...(FRG.Flip ? FRG.Flip.garageDecor() : []),
       { sprite: "bikeFrame", x: 1.4, y: 1.15, w: 1, d: 1, block: false, when: () => f.bikeFrame && !f.bikeBuilt },
       // left wall: parts shelf, oil drum, battery charger
       { sprite: "shelfY", x: 0, y: 4.4, w: 1, d: 3 },

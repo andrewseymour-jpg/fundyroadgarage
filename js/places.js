@@ -139,9 +139,11 @@ FRG.Places = (function () {
     if (!f.bikeFrame) {
       body += `<div class="shop-row"><div><b>Old bicycle frame</b><div class="item-meta">Rusty but straight. Needs a chain, air and a tune-up.</div></div><button class="btn btn-sm" id="p-frame" ${s.cash < 12 ? "disabled" : ""}>$12</button></div>`;
     } else body += `<p class="item-meta">${f.bikeBuilt ? "How's that bike riding?" : "Fix that frame up on your workbench."}</p>`;
+    if (FRG.Flip) body += FRG.Flip.salvageRows();
     if (FRG.Race) body += FRG.Race.carRow();
     G().openModal("Salvage Yard Office", body + `<div class="dialog-actions">${btn}<button class="btn" id="p-talk">Talk to Wade</button><button class="btn" id="p-ok">Done</button></div>`);
     $("p-talk").onclick = () => FRG.Cast.talk("wade", salvage);
+    if (FRG.Flip) FRG.Flip.bindSalvage(salvage);
     if ($("p-racecar")) $("p-racecar").onclick = () => FRG.Race.buyCar(salvage);
     if ($("p-recycle")) $("p-recycle").onclick = () => { flags().recycled = true; FRG.Shop.recycle(salvage); };
     if ($("p-frame")) $("p-frame").onclick = () => {

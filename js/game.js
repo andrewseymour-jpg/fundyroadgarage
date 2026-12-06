@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {},
       savedAt: 0
     };
   }
@@ -668,6 +668,7 @@ FRG.Game = (function () {
     state.timeMin = 7 * 60;
     FRG.Jobs.refill();
     if (FRG.Story) FRG.Story.newDay(night);
+    if (FRG.Flip) FRG.Flip.newDay();
     const h = FRG.Maps.fundy.buildings.find((b) => b.id === "home");
     if (passedOut) {
       state.energy = Math.max(state.energy, 50);
