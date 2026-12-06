@@ -86,7 +86,7 @@ FRG.Library = (function () {
   /* ------------------------------------------------ the entries */
   const E = (id, name, pic, lines, research, jobs, more) => Object.assign({ id, name, pic, lines, research, jobs }, more || {});
   const ENTRIES = [
-    E("gas", "The gas engine", "mower", [
+    E("gas", "The gas engine", "fourStroke", [
       "A gas engine burns fuel and air inside a cylinder.",
       "A spark lights the mix. The hot gas pushes the piston down.",
       "Four strokes: intake, compression, power, exhaust.",

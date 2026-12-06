@@ -4,7 +4,7 @@ window.FRG = window.FRG || {};
  * Blueprint drawings for the Phase 5 jobs (added to FRG.Blueprint with add()).
  *
  * Machine pictures (a job's `picture`): genset, chainsaw, outboard, recoil, valves, beltDrive, chainDrive, clutchPto,
- *   splitter, lift, lightCircuit, startCircuit, charging, cooling, ignition, service, glow.
+ *   splitter, lift, plowLift, lightCircuit, startCircuit, charging, cooling, ignition, service, glow.
  * Read pictures (a test's `read.pic`: the student compares and decides; the picture never names the answer):
  *   filterRead { dirty }, dipRead { level 0..1, dark, what }, fuseRead { blown }, bulbRead { broken }, beltRead { cracked },
  *   coolantRead { level }, chainRead { mm }, feelerRead { mm }, impellerRead { broken }, shearRead { sheared },
@@ -80,12 +80,12 @@ window.FRG = window.FRG || {};
     },
     beltDrive(c) {
       title(c, "Belts and pulleys");
-      circ(c, 90, 120, 45); circ(c, 270, 120, 22); circ(c, 190, 175, 12, HOT);
-      line(c, [[90, 75], [270, 98]]); line(c, [[90, 165], [178, 180]]); line(c, [[202, 178], [270, 142]]);
-      tag(c, "Drive pulley (engine)", 16, 45, 70, 82);
-      tag(c, "Driven pulley", 250, 65, 270, 98);
-      tag(c, "Tensioner keeps it tight", 215, 200, 195, 184, HOT);
-      txt(c, "The small pulley turns faster", 100, 200, SOFT);
+      circ(c, 80, 118, 22); circ(c, 80, 118, 4); circ(c, 255, 118, 48); circ(c, 255, 118, 5); circ(c, 170, 170, 10, HOT);
+      line(c, [[78, 96], [250, 70]]); line(c, [[80, 140], [163, 162]]); line(c, [[178, 163], [252, 166]]);
+      tag(c, "Drive pulley: on the engine", 16, 60, 70, 100, INK, 90);
+      tag(c, "Driven pulley: turns the wheels or blades", 232, 196, 268, 162, INK, 110);
+      tag(c, "Tensioner keeps it tight", 130, 200, 170, 180, HOT, 90);
+      txt(c, "Small turns big: slower, more torque", 255, 52, SOFT);
     },
     chainDrive(c) {
       title(c, "Chain drive and chain slack");
@@ -119,16 +119,29 @@ window.FRG = window.FRG || {};
       tag(c, "Cylinder: fluid pushes the ram", 190, 92, 235, 120, HOT);
       tag(c, "Wedge", 290, 180, 325, 140);
     },
-    lift(c) {
-      title(c, "Shop hoist: a pump pushes fluid");
-      rect(c, 40, 140, 60, 50); circ(c, 70, 120, 16); rect(c, 230, 70, 20, 120); rect(c, 220, 60, 40, 10);
-      line(c, [[100, 170], [230, 170]], SOFT, 3);
+    lift(c, o) {
+      const plow = o && o.plow;
+      title(c, plow ? "Plow lift: a pump pushes fluid" : "Shop hoist: a pump pushes fluid");
+      rect(c, 40, 140, 60, 50); circ(c, 70, 120, 16);
+      if (plow) {
+        // the blade on an arm, lifted by a cylinder pushing up at an angle
+        line(c, [[190, 190], [300, 110]], INK, 4); circ(c, 190, 190, 4);
+        line(c, [[300, 70], [330, 110], [300, 160]], INK, 5);
+        rect(c, 215, 150, 50, 14); line(c, [[265, 157], [275, 128]], INK, 4);
+        line(c, [[100, 170], [215, 157]], SOFT, 3);
+        tag(c, "Cylinder pushes the arm up", 200, 92, 240, 150, INK, 90);
+        tag(c, "Blade", 300, 186, 312, 150);
+      } else {
+        rect(c, 230, 70, 20, 120); rect(c, 220, 60, 40, 10);
+        line(c, [[100, 170], [230, 170]], SOFT, 3);
+        tag(c, "Lift cylinder", 262, 110, 250, 110);
+      }
       line(c, [[20, 60], [50, 60], [70, 104]], HOT, 1.5);
-      tag(c, "Electric motor + pump", 105, 115, 86, 120, INK, 110);
-      tag(c, "Fluid tank", 110, 190, 100, 180);
-      tag(c, "Lift cylinder", 262, 110, 250, 110);
-      tag(c, "Power from the breaker panel", 60, 46, 35, 60, HOT);
+      tag(c, "Electric motor + pump", 105, 115, 86, 120, INK, 90);
+      tag(c, "Fluid tank", 110, 196, 100, 180);
+      tag(c, "Power: a fuse or breaker", 60, 46, 35, 60, HOT);
     },
+    plowLift(c) { DRAW.lift(c, { plow: true }); },
     lightCircuit(c) {
       title(c, "A headlight circuit");
       rect(c, 30, 90, 60, 50); txt(c, "+", 45, 84); txt(c, "-", 76, 84);
@@ -168,10 +181,12 @@ window.FRG = window.FRG || {};
       rect(c, 180, 90, 100, 80); rect(c, 160, 70, 24, 18, HOT); circ(c, 200, 180, 12);
       line(c, [[80, 70], [160, 78]], INK, 3); line(c, [[80, 180], [188, 182]], INK, 3);
       rect(c, 95, 38, 30, 20); line(c, [[110, 58], [80, 64]], SOFT);
+      rect(c, 300, 46, 34, 22, HOT); line(c, [[262, 90], [262, 57], [300, 57]], SOFT, 2); line(c, [[334, 62], [340, 62], [340, 120], [280, 120]], SOFT, 2);
+      tag(c, "Heater core: warms the cab", 236, 32, 300, 50, HOT, 100);
       tag(c, "Radiator", 90, 202, 55, 190);
       tag(c, "Overflow tank", 135, 44, 125, 46);
-      tag(c, "Thermostat: opens when hot", 196, 70, 184, 76, HOT);
-      tag(c, "Engine", 290, 130, 280, 130);
+      tag(c, "Thermostat: opens when hot", 92, 120, 168, 88, HOT, 76);
+      tag(c, "Engine", 210, 130, 230, 140);
       tag(c, "Water pump", 225, 200, 210, 186);
     },
     ignition(c) {
@@ -212,6 +227,13 @@ window.FRG = window.FRG || {};
       txt(c, "Light shines through", 95, 190, SOFT);
     },
     dipRead(c, o) {
+      if (/tank/i.test(o.what || "")) {
+        compare(c, o.what, "The marks");
+        const tank = (x, lvl) => { rect(c, x - 35, 60, 70, 130); line(c, [[x - 42, 95], [x + 42, 95]], OK, 1.5); line(c, [[x - 42, 150], [x + 42, 150]], BAD, 1.5); if (lvl != null) fillR(c, x - 33, 190 - lvl * 130, 66, lvl * 130 - 2, o.dark ? "rgba(30,24,18,.8)" : "rgba(214,170,70,.6)"); };
+        tank(95, null); txt(c, "MAX", 140, 95, OK, null, "left"); txt(c, "MIN", 140, 150, BAD, null, "left");
+        tank(270, o.level == null ? 0.8 : o.level);
+        return;
+      }
       compare(c, o.what || "Dipstick", "The marks");
       const lvl = o.level == null ? 0.8 : o.level, col = o.dark ? "rgba(30,24,18,.9)" : "rgba(214,170,70,.85)";
       rect(c, 90, 60, 10, 140); line(c, [[84, 90], [106, 90]], OK); line(c, [[84, 150], [106, 150]], BAD); txt(c, "FULL", 140, 90, OK, null, "left"); txt(c, "ADD", 140, 150, BAD, null, "left");
@@ -269,11 +291,21 @@ window.FRG = window.FRG || {};
     },
     feelerRead(c, o) {
       title(c, "Valve clearance: which gauge fits?");
-      line(c, [[60, 100], [300, 80]], INK, 5); line(c, [[180, 105], [180, 190]], INK, 3);
-      const g = Math.max(2, (o.mm || 0.12) * 60);
-      rect(c, 160, 96 - g, 40, g, HOT);
-      txt(c, (o.mm || 0.12).toFixed(2) + " mm gauge", 260, 130, HOT);
-      txt(c, "Spec card: 0.10 to 0.15 mm", 180, 205, SOFT);
+      const mm = o.mm || 0.12, g = 5 + mm * 60, y0 = 84, top = y0 + g;
+      // the rocker arm on its pivot, the pushrod on one end, the valve stem under the other
+      line(c, [[96, 78], [250, 78]], INK, 9); circ(c, 175, 78, 6, null, "#1d4f86"); circ(c, 175, 78, 6);
+      line(c, [[240, 84], [240, 186]], INK, 4);
+      line(c, [[110, top], [110, 182]], INK, 5);
+      c.save(); c.strokeStyle = SOFT; c.lineWidth = 1.5; c.beginPath(); for (let k = 0; k <= 10; k++) c.lineTo(110 + (k % 2 ? 11 : -11), top + 22 + k * 6); c.stroke(); c.restore();
+      line(c, [[92, 186], [128, 186]], INK, 4);
+      // the feeler gauge blade, slid into the gap from the left
+      c.save(); c.fillStyle = "rgba(255,210,122,.55)"; c.fillRect(40, y0, 84, g); c.restore(); rect(c, 40, y0, 84, g, HOT);
+      tag(c, "Rocker arm", 190, 52, 210, 74);
+      tag(c, "Pushrod", 254, 140, 242, 140);
+      tag(c, "Valve stem and spring", 130, 172, 112, 160, INK, 80);
+      tag(c, "The gauge that fits in the gap", 16, 120, 60, y0 + g, HOT, 90);
+      txt(c, mm.toFixed(2) + " mm", 300, 104, HOT, 20);
+      txt(c, "Spec card: 0.10 to 0.15 mm", 270, 205, SOFT);
     },
     impellerRead(c, o) {
       compare(c, "Water pump impeller");
@@ -304,7 +336,7 @@ window.FRG = window.FRG || {};
       title(c, "Engine running: battery voltage");
       rect(c, 40, 60, 110, 80); rect(c, 50, 70, 90, 34);
       txt(c, (o.v || 14.2).toFixed(1), 95, 92, HOT, 22);
-      const rows = [["14.7 V", "too high"], ["13.8 to 14.7 V", "charging"], ["12.6 V or less", "not charging"]];
+      const rows = [["over 14.7 V", "too high"], ["13.8 to 14.7 V", "charging"], ["under 13.8 V", "not charging"]];
       rows.forEach(([a, b], i) => { txt(c, a, 165, 80 + i * 28, INK, null, "left"); txt(c, b, 265, 80 + i * 28, SOFT, null, "left"); });
       txt(c, "Chart", 165, 52, SOFT, null, "left");
     },

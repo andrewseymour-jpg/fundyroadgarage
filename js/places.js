@@ -310,15 +310,15 @@ FRG.Places = (function () {
     };
   }
   const BUS_QS = [
-    { outcome: "6.4", q: "A full bus carries 40 people. Which uses less fuel for each person?", options: ["The full bus", "40 people each driving a car", "They use the same"], answer: 0,
+    { outcome: "6.4", pic: "perPerson", q: "A full bus carries 40 people. Which uses less fuel for each person?", options: ["The full bus", "40 people each driving a car", "They use the same"], answer: 0,
       why: "One big engine moving 40 people uses far less fuel per person than 40 car engines." },
     { outcome: "3.12", explore: "diesel", q: "This bus has a diesel engine. What does a diesel NOT have?", options: ["Spark plugs", "Pistons", "Fuel"], answer: 0,
       why: "A diesel squeezes air so hard it gets hot enough to light the fuel by itself. No spark needed." },
-    { outcome: "4.4", q: "The bus stops with a loud hiss. What kind of brakes does a big bus use?", options: ["Air brakes", "Bicycle brakes", "No brakes, just the engine"], answer: 0,
+    { outcome: "4.4", pic: "airBrake", q: "The bus stops with a loud hiss. What kind of brakes does a big bus use?", options: ["Air brakes", "Bicycle brakes", "No brakes, just the engine"], answer: 0,
       why: "Big buses and trucks push their brakes on with air pressure. The hiss is air let out after a stop." },
-    { outcome: "5.2", q: "It's minus 25 out. The driver plugged the bus in all night. Why?", options: ["A block heater keeps the engine warm so it starts", "To charge a big electric motor", "To keep the seats warm"], answer: 0,
+    { outcome: "5.2", pic: "blockHeater", picOpts: { quiz: true }, q: "It's minus 25 out. The driver plugged the bus in all night. Why?", options: ["A block heater keeps the engine warm so it starts", "To charge a big electric motor", "To keep the seats warm"], answer: 0,
       why: "A cold diesel is hard to start. A block heater warms the engine coolant overnight." },
-    { outcome: "3.14", q: "The back of the bus has two tires on each side, side by side. Why?", options: ["To carry more weight", "To look cool", "So a flat doesn't matter"], answer: 0,
+    { outcome: "3.14", pic: "dualTires", q: "The back of the bus has two tires on each side, side by side. Why?", options: ["To carry more weight", "To look cool", "So a flat doesn't matter"], answer: 0,
       why: "Two tires share the load. The back axle carries most of the weight of a full bus." }
   ];
   function rideBus(from, to) {
@@ -327,7 +327,7 @@ FRG.Places = (function () {
     const Q = BUS_QS[s.busRides % BUS_QS.length];
     G().openModal("On the bus", `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div>
       <div class="wo-side"><p>The bus rumbles along the shore road. The driver says it's a diesel.</p><div id="mini"></div></div></div></div>`, { wide: true });
-    FRG.Blueprint.draw($("bp"), "bus");
+    FRG.Blueprint.draw($("bp"), Q.pic || "bus", Q.picOpts || {});
     // the driver likes a passenger who knows engines: a right answer gets your fare back; a wrong one, and you were
     // so busy thinking about it you missed your stop (to the end of the line and back: half an hour)
     FRG.Jobs.questionGame($("mini"), Q, (right) => {

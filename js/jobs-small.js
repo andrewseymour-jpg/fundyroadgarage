@@ -36,13 +36,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the air filter", tip: "Clean the air box before the new filter goes in, so dirt doesn't fall into the engine.",
           steps: ["Turn the engine off and let it cool", "Take off the air filter cover", "Lift out the old filter", "Wipe out the air box", "Put in the new filter", "Put the cover back on and start it"] },
         writeup: { part: "air filter", cond: "clogged", action: "replaced it" },
-        question: { outcome: "6.4", q: "Will the new filter save me gas?", options: ["Yes. With enough air, the fuel burns fully, so less is wasted.", "No. Filters only change the noise.", "Yes, because the filter stores extra gas."],
+        question: { outcome: "6.4", pic: "carb", q: "Will the new filter save me gas?", options: ["Yes. With enough air, the fuel burns fully, so less is wasted.", "No. Filters only change the noise.", "Yes, because the filter stores extra gas."],
           why: "A choked engine burns fuel badly and wastes it as black smoke. A clean filter lets it burn all of it." } },
       { id: "B", cause: "choke", think: "choke", part: null,
         repair: { title: "Free up the choke", tip: "Spray cleaner on the choke shaft, then work it back and forth. Don't force it with pliers.",
           steps: ["Turn the engine off and let it cool", "Take off the air filter cover and filter", "Spray carb cleaner on the choke shaft", "Work the choke open and shut until it moves freely", "Put the filter and cover back", "Start it and watch the choke open"] },
         writeup: { part: "choke", cond: "stuck", action: "cleaned it" },
-        question: { outcome: "4.5", q: "Why does a cold engine need the choke?", options: ["Cold fuel doesn't turn to vapour well, so the choke cuts the air and makes the mix richer.", "The choke heats the engine.", "The choke stops the oil from leaking."],
+        question: { outcome: "4.5", pic: "carb", q: "Why does a cold engine need the choke?", options: ["Cold fuel doesn't turn to vapour well, so the choke cuts the air and makes the mix richer.", "The choke heats the engine.", "The choke stops the oil from leaking."],
           why: "Fuel has to be a vapour to burn. Cold, less of it turns to vapour, so the choke gives it extra fuel for the air. Once warm, it has to open." } }
     ],
     words: { part: ["choke"] }
@@ -155,7 +155,7 @@ window.FRG = window.FRG || {};
       { id: "B", cause: "loose", think: "valves", part: null,
         repair: null,
         writeup: { part: "valves", cond: "loose", action: "adjusted it" },
-        question: { outcome: "3.12", q: "What do the valves do in the four strokes?", options: ["The intake valve opens to let air and fuel in. The exhaust valve opens to let burnt gas out.", "They make the spark.", "They pump the oil."],
+        question: { outcome: "3.12", pic: "fourStroke", q: "What do the valves do in the four strokes?", options: ["The intake valve opens to let air and fuel in. The exhaust valve opens to let burnt gas out.", "They make the spark.", "They pump the oil."],
           why: "Intake: the intake valve is open. Compression and power: both shut. Exhaust: the exhaust valve is open." } }
     ],
     words: { part: ["valves"] }
@@ -188,13 +188,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Drain and refill with 50:1 mix", tip: "For 4 litres of gas at 50:1, add 80 mL of two-stroke oil. Shake the can before you pour.",
           steps: ["Let the saw cool down", "Drain the plain gas into a waste can", "Measure 80 mL of two-stroke oil", "Pour the oil into 4 L of fresh gas", "Shake the can to mix it", "Fill the saw and start it"] },
         writeup: { part: "fuel", cond: "wrong mix", action: "drained and refilled it" },
-        question: { outcome: "5.6", q: "Why does a chainsaw need oil in its gas?", options: ["A two-stroke has no oil pan. The oil in the gas coats the parts as it passes through.", "The oil makes it burn hotter.", "The oil is only for the chain."],
+        question: { outcome: "5.6", pic: "twoStroke", q: "Why does a chainsaw need oil in its gas?", options: ["A two-stroke has no oil pan. The oil in the gas coats the parts as it passes through.", "The oil makes it burn hotter.", "The oil is only for the chain."],
           why: "In a two-stroke, fuel goes through the crankcase. The oil in it coats the bearings and piston. Without it, friction ruins the engine." } },
       { id: "B", cause: "flood", think: "plug", part: null,
         repair: { title: "Clear the flooded engine", tip: "Choke OFF, throttle wide open, then pull. That blows the extra fuel out.",
           steps: ["Take out the spark plug", "Dry the plug", "Turn the choke off", "Pull the cord a few times to blow out fuel", "Put the plug back in", "Start with the choke off"] },
         writeup: { part: "spark plug", cond: "flooded", action: "cleaned it" },
-        question: { outcome: "4.5", q: "Why won't it start with too much gas?", options: ["Fuel needs the right amount of air to burn. Too much fuel and not enough air, and the spark can't light it.", "Extra gas puts out the battery.", "Gas makes the rope slip."],
+        question: { outcome: "4.5", pic: "carb", q: "Why won't it start with too much gas?", options: ["Fuel needs the right amount of air to burn. Too much fuel and not enough air, and the spark can't light it.", "Extra gas puts out the battery.", "Gas makes the rope slip."],
           why: "Burning needs fuel, air and heat in the right mix. A soaked plug and a mix that's too rich won't light." } }
     ],
     words: { cond: ["wrong mix", "flooded"] }

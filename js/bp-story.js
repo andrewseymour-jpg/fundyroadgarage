@@ -84,18 +84,22 @@ window.FRG = window.FRG || {};
     },
     pointsRead(c, o) {
       title(c, "Ignition points: the gap when fully open");
-      const mm = o.mm == null ? 0.45 : o.mm, g = 8 + mm * 40;
-      // the cam (6 lobes) and the rubbing block riding on a lobe
-      c.save(); c.beginPath(); for (let k = 0; k <= 60; k++) { const a = (k / 60) * Math.PI * 2, r = 30 + 6 * Math.pow(Math.cos(3 * a), 8); c.lineTo(110 + Math.cos(a) * r, 130 + Math.sin(a) * r); } c.stroke(); c.restore();
-      circ(c, 110, 130, 6);
-      line(c, [[146, 130], [230, 100]], INK, 4);                    // moving arm
-      rect(c, 140, 124, 10, 12, HOT);                                // rubbing block
-      line(c, [[230, 100 - g / 2], [230, 70]], INK, 3); rect(c, 224, 96 - g / 2 - 6, 12, 6);   // fixed contact
-      rect(c, 224, 100, 12, 6);                                      // moving contact
-      fillR(c, 238, 100 - g / 2 - 1, 80, g / 2 + 1, "rgba(255,210,122,.45)"); rect(c, 238, 100 - g / 2 - 1, 80, g / 2 + 1, HOT);
-      txt(c, mm.toFixed(2) + " mm gauge", 280, 120, HOT);
-      tag(c, "Cam lobe opens the points", 16, 190, 136, 152, INK, 140);
-      tag(c, "Spec card: 0.40 to 0.50 mm", 200, 190, 230, 160, SOFT, 140);
+      const mm = o.mm == null ? 0.45 : o.mm, g = 4 + mm * 40, y = 132;
+      // the cam (6 lobes), with a lobe pushing the rubbing block up
+      c.save(); c.beginPath(); for (let k = 0; k <= 90; k++) { const a = (k / 90) * Math.PI * 2, r = 30 + 7 * Math.pow(Math.cos(3 * (a + Math.PI / 2)), 8); c.lineTo(90 + Math.cos(a) * r, 190 + Math.sin(a) * r - 30); } c.stroke(); c.restore();
+      circ(c, 90, 160, 5);
+      // the moving arm: rubbing block on the cam, the contact at the other end, pivot on the right
+      rect(c, 82, y - 8 + 10, 16, 10, HOT);
+      line(c, [[90, y + 2], [300, y + 2]], INK, 4); circ(c, 300, y + 2, 6);
+      rect(c, 196, y - 6, 20, 6);                                     // moving contact
+      rect(c, 196, y - 12 - g, 20, 6); line(c, [[206, y - 12 - g], [206, 62]], INK, 3); line(c, [[190, 62], [222, 62]], INK, 3);   // fixed contact, screwed down
+      // the feeler gauge in the gap
+      c.save(); c.fillStyle = "rgba(255,210,122,.55)"; c.fillRect(170, y - 6 - g, 80, g); c.restore(); rect(c, 170, y - 6 - g, 80, g, HOT);
+      tag(c, "Rubbing block on top of a lobe: points fully open", 16, 60, 90, y + 2, INK, 120);
+      tag(c, "The gauge that fits in the gap", 256, 92, 250, y - 6 - g / 2, HOT, 90);
+      tag(c, "Pivot", 300, 168, 300, y + 8);
+      txt(c, mm.toFixed(2) + " mm", 220, 180, HOT, 20);
+      txt(c, "Spec card: 0.40 to 0.50 mm", 220, 205, SOFT);
     },
     compRead(c, o) {
       title(c, "Compression test: one cylinder at a time");
@@ -136,11 +140,12 @@ window.FRG = window.FRG || {};
       line(c, [[270, 160], [292, 160], [292, 100]], HOT, 2);
       line(c, [[292, 100], [292, 120]], INK, 2);
       line(c, [[42, 110], [60, 110], [60, 150]], INK, 2);
-      line(c, [[104, 88], [180, 88]], SOFT, 1.5);
+      rect(c, 150, 78, 44, 22); line(c, [[104, 88], [150, 88]], SOFT, 1.5); line(c, [[194, 88], [270, 88]], SOFT, 1.5);
+      txt(c, "computers", 172, 72, SOFT);
       tag(c, "Battery pack: about 350 V", 60, 202, 120, 184, HOT, 160);
       tag(c, "Inverter: DC to AC for the motor", 196, 52, 280, 70, INK, 160);
       tag(c, "Motor", 236, 135, 282, 140);
-      tag(c, "12 V battery: wakes the car's computers", 110, 120, 90, 100, INK, 120);
+      tag(c, "12 V battery: wakes the car's computers", 60, 128, 86, 100, INK, 100);
       tag(c, "Charge port", 16, 60, 34, 102);
     },
     regen(c) {
@@ -169,8 +174,8 @@ window.FRG = window.FRG || {};
     plowGear(c) {
       title(c, "Gears: torque vs speed");
       const gearPair = (x, small, big, lbl) => {
-        const g = (cx, cy, r, n) => { c.save(); c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2, rr = i % 2 ? r : r + 4; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.stroke(); c.restore(); circ(c, cx, cy, 3); };
-        g(x, 110, small, 8); g(x + small + big + 6, 110, big, 18);
+        const g = (cx, cy, r, n) => { c.save(); c.beginPath(); for (let i = 0; i < n * 4; i++) { const a = (i / (n * 4)) * Math.PI * 2, rr = (i % 4 < 2) ? r + 4 : r; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); c.stroke(); c.restore(); circ(c, cx, cy, 3); circ(c, cx, cy, r * 0.55, SOFT); };
+        g(x + small, 110, small, Math.round(small / 2.6)); g(x + small * 2 + big + 4, 110, big, Math.round(big / 2.6));
         txt(c, lbl, x + (small + big) / 2, 168, HOT);
       };
       gearPair(40, 14, 40, "Low gear");

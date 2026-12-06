@@ -169,7 +169,7 @@ FRG.JobData = (function () {
         { id: "B", cause: "pads", part: "brakePads", side: "front right", mm: 2,
           repair: null,
           writeup: { part: "brake pads", cond: "worn out", action: "replaced it" },
-          question: { outcome: "4.4", q: "Where does the car's moving energy go when you brake?",
+          question: { outcome: "4.4", pic: "brakeHeat", q: "Where does the car's moving energy go when you brake?",
             options: ["It turns into heat in the pads and rotors.", "It goes back into the gas tank.", "It disappears."], answer: 0,
             why: "Energy doesn't disappear. Friction turns the car's motion energy into heat. That's why brakes get hot." } }
       ]

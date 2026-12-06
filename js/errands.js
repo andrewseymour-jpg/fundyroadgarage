@@ -17,23 +17,26 @@ FRG.Errands = (function () {
 
   /* ------------------------------------------------------------------ two drawings (parts named, answers not) */
   const B = FRG.Blueprint, { line, rect, circ, tag, title, INK, SOFT, HOT } = B.kit;
+  const txt = (c, t, x, y, col) => { c.save(); c.font = "600 12px Archivo, Arial"; c.fillStyle = col || INK; c.textAlign = "center"; c.fillText(t, x, y); c.restore(); };
   B.add("snowblower", (c) => {
     title(c, "A snowblower, from the side");
-    rect(c, 150, 60, 80, 50);                                            // the engine
-    line(c, [[190, 110], [190, 130]]);
-    rect(c, 40, 120, 120, 70);                                           // the auger housing
-    for (let x = 52; x < 150; x += 18) line(c, [[x, 132], [x + 9, 178], [x + 18, 132]], SOFT, 2);
-    line(c, [[40, 155], [160, 155]], INK, 3);                            // the auger shaft
-    rect(c, 160, 140, 34, 30);                                           // the gearbox
-    circ(c, 70, 155, 3); circ(c, 130, 155, 3);                           // bolts through the shaft
-    line(c, [[194, 155], [230, 130], [230, 110]], INK, 2);               // the belt up to the engine
-    line(c, [[230, 110], [300, 70]], INK, 3); circ(c, 250, 186, 16);    // handle, wheel
-    line(c, [[150, 85], [60, 85], [60, 120]], SOFT, 2);                  // the chute
-    tag(c, "Engine", 248, 52, 220, 72);
-    tag(c, "Auger", 20, 205, 70, 178);
-    tag(c, "Gearbox", 210, 160, 190, 152);
-    tag(c, "Small bolts through the auger shaft", 70, 40, 130, 152, HOT, 150);
-    tag(c, "Belt", 262, 118, 232, 120);
+    // the auger housing at the front, with the auger (a spiral) on its shaft
+    c.save(); c.beginPath(); c.moveTo(130, 110); c.lineTo(40, 110); c.quadraticCurveTo(28, 150, 40, 190); c.lineTo(130, 190); c.stroke(); c.restore();
+    line(c, [[60, 92], [60, 110]], INK, 2); line(c, [[52, 78], [80, 92]], INK, 2);          // the chute
+    c.save(); c.strokeStyle = SOFT; c.lineWidth = 2; c.beginPath(); for (let k = 0; k <= 80; k++) { const t = k / 80, x = 48 + t * 78; c.lineTo(x, 150 + Math.sin(t * Math.PI * 6) * 32); } c.stroke(); c.restore();
+    line(c, [[44, 150], [150, 150]], INK, 4);                            // the auger shaft
+    for (const x of [70, 110]) circ(c, x, 150, 4, HOT);                   // shear bolts
+    rect(c, 150, 136, 30, 28);                                            // the gearbox
+    rect(c, 170, 62, 80, 46); circ(c, 230, 120, 9); circ(c, 190, 150, 11);   // engine, its pulley, the auger pulley
+    line(c, [[230, 108], [230, 111]], INK, 2);
+    line(c, [[224, 127], [184, 158]], INK, 2); line(c, [[238, 125], [199, 144]], INK, 2);     // the belt
+    circ(c, 230, 186, 18);                                                // wheel
+    line(c, [[250, 100], [320, 54]], INK, 3); line(c, [[316, 50], [334, 62]], INK, 3);       // handle
+    txt(c, "engine", 210, 88, SOFT);
+    tag(c, "Belt: drives the auger", 270, 128, 236, 128, INK, 80);
+    tag(c, "Auger", 16, 206, 70, 178);
+    tag(c, "Gearbox", 132, 206, 165, 164);
+    tag(c, "Shear bolts: break on purpose to save the gearbox", 96, 44, 110, 146, HOT, 150);
   });
   B.add("heatPump", (c) => {
     title(c, "A heat pump in a house");
@@ -44,7 +47,7 @@ FRG.Errands = (function () {
     line(c, [[140, 141], [222, 141], [222, 190], [250, 190]], SOFT, 2);
     line(c, [[320, 160], [340, 160], [340, 90]], INK, 1.5);                    // the power line in
     tag(c, "Indoor unit", 58, 165, 100, 147);
-    tag(c, "Outdoor unit (a fan and a pump)", 230, 60, 285, 150, INK, 120);
+    tag(c, "Outdoor unit: a fan and a compressor", 220, 60, 285, 150, INK, 110);
     tag(c, "Pipes with refrigerant", 240, 212, 236, 176, HOT);
     tag(c, "Electricity in", 300, 40, 340, 90);
   });
@@ -100,12 +103,12 @@ FRG.Errands = (function () {
           tip: "Red to red first. The last clamp can spark, so keep it away from the battery." }
       ],
       thanks: "She started! Thank you. Here's $20. I'll get the battery tested at your garage." },
-    arsenault: { house: "houseA4", who: "n_Mrs. Arsenault", title: "Mrs. Arsenault's old oil", pic: "service", pay: 15,
+    arsenault: { house: "houseA4", who: "n_Mrs. Arsenault", title: "Mrs. Arsenault's old oil", pic: "recycle", pay: 15,
       ask: "I changed the oil in my lawn tractor. Now I have a jug of old oil and a filter. What do I do with them?",
       steps: [
-        { pic: "service", q: "Where should used oil and oil filters go?", options: ["Back to a store or depot that recycles them", "Down the storm drain", "On the gravel driveway"], answer: 0, outcome: "6.6",
+        { pic: "recycle", opts: { quiz: true }, q: "Where should used oil and oil filters go?", options: ["Back to a store or depot that recycles them", "Down the storm drain", "On the gravel driveway"], answer: 0, outcome: "6.6",
           why: "Used oil gets cleaned and used again. Parts stores and depots in Nova Scotia take it for free." },
-        { pic: "service", q: "Why does it matter where one jug of oil goes?", options: ["A little oil can spoil a lot of water", "Oil is good for the soil", "It doesn't matter"], answer: 0, outcome: "6.6",
+        { pic: "recycle", q: "Why does it matter where one jug of oil goes?", options: ["A little oil can spoil a lot of water", "Oil is good for the soil", "It doesn't matter"], answer: 0, outcome: "6.6",
           why: "One litre of oil can make a million litres of water unfit to drink." }
       ],
       thanks: "Bayside Parts takes it? Easy. Here's $15 for the advice." }

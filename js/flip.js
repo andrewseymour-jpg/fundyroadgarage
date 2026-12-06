@@ -36,7 +36,7 @@ FRG.Flip = (function () {
   const FAULTS = {
     mower: [
       { tag: "Sat all winter. Won't start.", cost: 8, steps: [
-        { text: "<p>It sat in a shed all winter. You pull and pull. Nothing. The gas in the tank is dark and smells like varnish.</p>", pic: "carb" },
+        { text: "<p>It sat in a shed all winter. You pull and pull. Nothing. The gas in the tank is dark and smells like varnish.</p>", pic: "fuelRead", opts: { stale: true } },
         { pic: "carb", q: "What's the most likely problem?", options: ["Old gas has gummed up the carburetor", "The blade is dull", "The wheels are loose"], outcome: "3.11",
           why: "Gas goes stale in a few months. It leaves a sticky varnish that blocks the tiny holes in the carburetor." },
         { pic: "carb", order: "Fix it safely", steps: ["Pull the spark plug wire off", "Drain the old gas into a gas can", "Clean the carburetor jet", "Fill with fresh gas and start it"], outcome: "3.11",
@@ -57,17 +57,17 @@ FRG.Flip = (function () {
           tip: "Never reach near a belt or auger with the engine running." }] },
       { tag: "Hard to start when it's cold.", cost: 9, steps: [
         { text: "<p>On a cold morning it barely turns over. The oil in it says SAE 30. It's thick as syrup.</p>", pic: "snowblower" },
-        { q: "Which oil is better for a snowblower in winter?", options: ["5W-30: it stays thin in the cold", "SAE 30: thick is always better", "No oil: it's cold anyway"], outcome: "5.5",
+        { pic: "oilCold", opts: { quiz: true }, q: "Which oil is better for a snowblower in winter?", options: ["5W-30: it stays thin in the cold", "SAE 30: thick is always better", "No oil: it's cold anyway"], outcome: "5.5",
           why: "Thick oil gets even thicker in the cold, so the engine is hard to turn. A 5W oil flows when it's cold." },
-        { order: "Change the oil", steps: ["Run it a minute to warm the oil", "Drain the old oil into a pan", "Fill with winter oil to the line", "Take the old oil to recycling"], outcome: "6.6",
+        { pic: "oilCold", order: "Change the oil", steps: ["Run it a minute to warm the oil", "Drain the old oil into a pan", "Fill with winter oil to the line", "Take the old oil to recycling"], outcome: "6.6",
           tip: "Warm oil drains faster. Old oil goes to recycling, never down a drain." }] }
     ],
     outboard: [
       { tag: "Overheats. No water from the tell-tale.", cost: 25, steps: [
-        { text: "<p>You run it in a test tank. It gets hot fast. No water comes out of the little tell-tale hole.</p>", pic: "cooling" },
-        { pic: "cooling", q: "What part do you replace?", options: ["The water pump impeller", "The propeller", "The fuel tank"], outcome: "3.11",
+        { text: "<p>You run it in a test tank. It gets hot fast. No water comes out of the little tell-tale hole.</p>", pic: "outboard" },
+        { pic: "outboard", q: "What part do you replace?", options: ["The water pump impeller", "The propeller", "The fuel tank"], outcome: "3.11",
           why: "The rubber impeller pumps cooling water through the engine. When it cracks, no water flows and the engine overheats." },
-        { pic: "cooling", order: "Fix it", steps: ["Take the lower unit off", "Slide out the old impeller", "Grease and fit the new impeller", "Test it in a tank of water"], outcome: "3.11" }] },
+        { pic: "impellerRead", opts: { broken: true }, order: "Fix it", steps: ["Take the lower unit off", "Slide out the old impeller", "Grease and fit the new impeller", "Test it in a tank of water"], outcome: "3.11" }] },
       { tag: "Smokes a lot. The plug is oily.", cost: 10, steps: [
         { text: "<p>Blue smoke everywhere, and an oily plug. The owner mixed the gas 25 to 1. The sticker says 50 to 1.</p>", pic: "twoStroke" },
         { pic: "twoStroke", q: "What does a 25:1 mix mean for this motor?", options: ["Twice as much oil as it needs", "No oil at all", "Half the oil it needs"], outcome: "3.12",
@@ -89,15 +89,15 @@ FRG.Flip = (function () {
     ],
     bike: [
       { tag: "The chain skips.", cost: 10, steps: [
-        { text: "<p>When you pedal hard, the chain jumps on the back gears with a clunk.</p>", pic: "chainDrive" },
-        { pic: "chainDrive", q: "What's most likely worn?", options: ["The chain is stretched", "The seat is too low", "The bell is broken"], outcome: "3.14",
+        { text: "<p>When you pedal hard, the chain jumps on the back gears with a clunk.</p>", pic: "bikeGears" },
+        { pic: "bikeGears", q: "What's most likely worn?", options: ["The chain is stretched", "The seat is too low", "The bell is broken"], outcome: "3.14",
           why: "A chain stretches as it wears. It no longer fits the teeth, so it skips under load." },
-        { pic: "chainDrive", order: "Fix it", steps: ["Flip the bike over", "Take off the old chain with a chain tool", "Fit a new chain, the same length", "Oil the chain and test the gears"], outcome: "3.14" }] },
+        { pic: "bikeGears", order: "Fix it", steps: ["Flip the bike over", "Take off the old chain with a chain tool", "Fit a new chain, the same length", "Oil the chain and test the gears"], outcome: "3.14" }] },
       { tag: "The brakes barely stop it.", cost: 8, steps: [
-        { text: "<p>You squeeze the brakes and the bike just keeps rolling. The pads are worn smooth.</p>", pic: "brake" },
-        { pic: "brake", q: "When you brake, where does the bike's moving energy go?", options: ["It turns into heat in the pads", "Back into your legs", "It just disappears"], outcome: "4.5",
+        { text: "<p>You squeeze the brakes and the bike just keeps rolling. The pads are worn smooth.</p>", pic: "brakeHeat" },
+        { pic: "brakeHeat", q: "When you brake, where does the bike's moving energy go?", options: ["It turns into heat in the pads", "Back into your legs", "It just disappears"], outcome: "4.5",
           why: "Brakes work by friction. They turn moving energy into heat. Worn pads can't grip, so you can't stop." },
-        { pic: "brake", order: "Fix it", steps: ["Loosen the brake pad bolt", "Fit new pads, lined up with the rim", "Tighten the cable", "Squeeze the lever and test"], outcome: "4.5" }] }
+        { pic: "brakeHeat", order: "Fix it", steps: ["Loosen the brake pad bolt", "Fit new pads, lined up with the rim", "Tighten the cable", "Squeeze the lever and test"], outcome: "4.5" }] }
     ]
   };
 

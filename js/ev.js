@@ -325,7 +325,7 @@ FRG.EV = (function () {
       (s.log || (s.log = [])).push({ d: s.dayCount, job: "Roadside call", who: C.name, note: "" });
       if (FRG.Audio) FRG.Audio.sfx("coin");
       G().toast(`${C.name} pays $45. "You're a lifesaver."`, "good");
-    }, { job: "roadside call", pic: c.fault === "battery" ? "battery" : "mower", minutes: 10 });
+    }, { job: "roadside call", pic: c.fault === "battery" ? "battery" : c.fault === "flat" ? "wheelNuts" : "fuelSystem", minutes: 10 });
   }
 
   /* ------------------------------------------------------------------ the world: drawing, blocking, spots */

@@ -166,8 +166,8 @@ FRG.Blueprint = (function () {
       c.font = "600 12px Archivo, Arial";
       // battery with + and -
       rect(c, 220, 110, 100, 60); rect(c, 235, 100, 14, 10); rect(c, 291, 100, 14, 10);
-      c.fillStyle = INK; c.fillText("+", 242, 90); c.fillText("-", 298, 90);
-      const spot = { pos: [242, 100], neg: [298, 100], none: null };
+      c.fillStyle = INK; c.fillText("-", 242, 90); c.fillText("+", 298, 90);
+      const spot = { neg: [242, 100], pos: [298, 100], none: null };
       const lead = (from, where, col) => { const p = spot[where || "none"]; if (!p) { line(c, [from, [from[0] + 30, 205]], col, 2); return; } line(c, [from, [p[0], p[1] - 4]], col, 2); circ(c, p[0], p[1] - 4, 4, null, col); };
       lead([70, 200], o.black, "#c5d0db"); lead([100, 200], o.red, BAD);
     },
@@ -175,9 +175,11 @@ FRG.Blueprint = (function () {
       title(c, "Diesel: no spark plug");
       rect(c, 120, 40, 70, 110); rect(c, 125, 110, 60, 30, INK);
       c.save(); c.fillStyle = "rgba(255,210,122,.35)"; c.fillRect(126, 50, 58, 58); c.restore();
+      rect(c, 149, 33, 12, 10); line(c, [[155, 43], [155, 50]], INK, 3);
+      for (const dx of [-14, -6, 6, 14]) line(c, [[155, 52], [155 + dx, 70]], HOT, 1.5);
       line(c, [[155, 140], [155, 190]], INK, 4);
-      label(c, "Air squeezed very hard gets HOT", 210, 70, 170, 70, HOT);
-      label(c, "Fuel sprayed in lights by itself", 210, 100, 160, 50, HOT);
+      label(c, "Air squeezed very hard gets HOT", 210, 95, 175, 95, HOT);
+      label(c, "Injector: sprays in fuel, and it lights by itself", 210, 46, 162, 38, HOT);
       label(c, "Piston", 60, 125, 125, 125);
     },
     bikeGears(c) {

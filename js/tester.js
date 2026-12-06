@@ -326,7 +326,7 @@ FRG.Tester = (function () {
     else if (src.startsWith("block")) (FRG.Blocks.BANKS[src.slice(5)] || []).forEach((Q, i) => out.push({ from: `Block ${src.slice(5)}, question ${i + 1}`, Q }));
     else if (src === "cast") Object.values(FRG.Cast.PEOPLE).forEach((P) => (P.scenes || []).forEach((sc, i) => sc.q && out.push({ from: `${P.name}, scene ${i + 1}`, Q: sc.q })));
     else if (src === "race" && FRG.Race) FRG.Race.PARTS.forEach((p) => out.push({ from: `Racing: ${p.name}`, Q: Object.assign({ pic: p.pic }, p.Q) }));
-    else if (src === "bus") FRG.Places.BUS_QS.forEach((Q, i) => out.push({ from: `Bus ride ${i + 1}`, Q: Object.assign({ pic: "bus" }, Q) }));
+    else if (src === "bus") FRG.Places.BUS_QS.forEach((Q, i) => out.push({ from: `Bus ride ${i + 1}`, Q: Object.assign({ pic: Q.pic || "bus" }, Q) }));
     else if (src === "flip" && FRG.Flip) Object.entries(FRG.Flip.FAULTS).forEach(([k, list]) => list.forEach((fl) => fl.steps.forEach((st, i) => st.q && out.push({ from: `Fix and flip: ${FRG.Flip.KINDS[k].name}, ${fl.tag}`, Q: Object.assign({ pic: FRG.Flip.KINDS[k].pic }, st) }))));
     else if (src === "errands" && FRG.Errands) Object.values(FRG.Errands.LIST).forEach((E) => E.steps.forEach((st, i) => st.q && out.push({ from: `${E.title}, step ${i + 1}`, Q: st })));
     return out;

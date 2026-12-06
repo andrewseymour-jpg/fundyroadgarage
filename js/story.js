@@ -257,7 +257,7 @@ FRG.Story = (function () {
         { part: "truckBattery" },
         { order: "Put in the new battery", outcome: "1.2", tip: "Negative off first and on last, so your wrench can't make a short to the body.",
           steps: ["Turn the key off", "Take the black (-) cable off first", "Take the red (+) cable off", "Undo the hold-down and lift out the old battery", "Set the new battery in and clamp it down", "Red (+) cable on first", "Black (-) cable on last"] },
-        { q: "What happens to the old battery?", options: ["It goes to the salvage yard to be recycled", "It goes in the garbage", "It goes in the woods behind the shop"], outcome: "6.6",
+        { pic: "recycle", opts: { quiz: true }, q: "What happens to the old battery?", options: ["It goes to the salvage yard to be recycled", "It goes in the garbage", "It goes in the woods behind the shop"], outcome: "6.6",
           why: "The lead and the acid get recycled. Almost all of an old car battery is used again.", after: () => FRG.Shop.addWaste({ batteries: 1 }) }
       ] },
     { id: "brakes", name: "Brakes", gate: { level: 1, done: 5 }, part: "brakeShoes", pic: "brake",
@@ -271,7 +271,7 @@ FRG.Story = (function () {
         { pic: "brake", q: "How does your foot on the pedal push the shoes so hard?", options: ["Brake fluid carries the push, and a bigger piston makes it stronger", "A spring under the seat", "The tires push the shoes"], outcome: "5.4",
           why: "That's hydraulics. Fluid can't be squeezed, so the push moves through the lines and grows at the bigger pistons." }
       ] },
-    { id: "fuel", name: "Fuel system", gate: { level: 1, done: 9 }, part: "fuelFilter", pic: "mower",
+    { id: "fuel", name: "Fuel system", gate: { level: 1, done: 9 }, part: "fuelFilter", pic: "fuelSystem",
       intro: "Time for fuel. Gas that sits for years goes bad.",
       steps: [
         { read: "fuelJar", opts: { bad: true }, q: "You drain a jar from the tank. Compare it with fresh gas. Can it be used?", options: ["Yes, it's fine", "No, it's gone bad"], answer: 1, outcome: "3.11",
@@ -279,7 +279,7 @@ FRG.Story = (function () {
         { part: "fuelFilter" },
         { order: "Clean out the fuel system", outcome: "3.10", tip: "Gas fumes catch fire easily. Work outside, and nothing that can spark.",
           steps: ["Move it outside, away from sparks and flames", "Drain the old gas into a gas can", "Flush out the tank", "Put in a new fuel filter", "Clean the carburetor", "Fill up with fresh gas", "Check for leaks"] },
-        { q: "Where does the old gas go?", options: ["The hazardous waste drop-off at the salvage yard", "Down the storm drain", "On the burn pile"], outcome: "6.6",
+        { pic: "recycle", opts: { quiz: true }, q: "Where does the old gas go?", options: ["The hazardous waste drop-off at the salvage yard", "Down the storm drain", "On the burn pile"], outcome: "6.6",
           why: "Old fuel is hazardous waste. A storm drain goes straight to the bay.", after: () => FRG.Shop.addWaste({ gas: 3 }) }
       ] },
     { id: "cooling", name: "Cooling system", gate: { level: 2, done: 15 }, part: "radHose", pic: "cooling",
@@ -316,7 +316,7 @@ FRG.Story = (function () {
           steps: ["Disconnect the battery", "Drain the coolant", "Take off the intake and exhaust manifolds", "Loosen the head bolts in the pattern", "Lift off the head", "Replace the burnt valve and lap its seat", "Clean both faces and lay a new head gasket", "Torque the head bolts in the pattern", "Set the valve clearance", "Refill the oil and the coolant"] },
         { pic: "headBolts", q: "Why do head bolts get tightened in a pattern, from the middle out?", options: ["So the head clamps down evenly and the gasket seals", "It's faster", "So the bolts don't rust"], outcome: "3.10",
           why: "Tightening from the middle out, a little at a time, pulls the head down flat. Uneven bolts can warp the head and leak." },
-        { q: "On which stroke was the leaky valve losing power?", options: ["Compression: the mix leaked out instead of being squeezed", "Exhaust", "Intake"], outcome: "3.12",
+        { pic: "fourStroke", opts: { quiz: true }, q: "On which stroke was the leaky valve losing power?", options: ["Compression: the mix leaked out instead of being squeezed", "Exhaust", "Intake"], outcome: "3.12",
           why: "On the compression stroke both valves should be shut tight. A burnt valve lets the mix leak out, so there's less push on the power stroke." }
       ] }
   ];

@@ -670,6 +670,7 @@ FRG.Workshop = (function () {
     // ruler, 0 at the backing plate
     line(c, [[70, 84], [70, 84 + 11 * px]], INK, 2);
     for (let k = 0; k <= 10; k++) { line(c, [[70, 84 + k * px], [k % 5 === 0 ? 56 : 62, 84 + k * px]], INK, 1); if (k % 5 === 0) txt(c, k + " mm", 42, 84 + k * px, { size: 9 }); }
+    c.save(); c.strokeStyle = SOFT; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(70, 84 + mm * px); c.lineTo(90, 84 + mm * px); c.stroke(); c.restore();
     rect(c, 230, 150, 112, 46, SOFT); txt(c, "New: 10 mm", 286, 164, { size: 11 }); txt(c, "Replace under 3 mm", 286, 182, { size: 11, col: HOT });
   });
   B.add("voltRead", (c, o) => {
@@ -683,6 +684,9 @@ FRG.Workshop = (function () {
     title(c, "The battery terminals");
     rect(c, 100, 90, 160, 100); fillRect(c, 132, 78, 16, 12, null, INK); fillRect(c, 212, 78, 16, 12, null, INK);
     txt(c, "+", 140, 104, { size: 16, w: 800 }); txt(c, "\u2013", 220, 104, { size: 16, w: 800 });
+    // the cable clamps on the posts
+    fillRect(c, 126, 70, 28, 10, "rgba(234,242,251,.15)", INK); fillRect(c, 206, 70, 28, 10, "rgba(234,242,251,.15)", INK);
+    line(c, [[126, 75], [70, 75], [60, 60]], "#ff8f7a", 3); line(c, [[234, 75], [290, 75], [300, 60]], INK, 3);
     if (o.crust) { c.save(); c.fillStyle = "rgba(190,255,220,.75)"; for (let k = 0; k < 14; k++) { c.beginPath(); c.arc(126 + (k * 11) % 30, 68 + (k * 7) % 22, 3 + (k % 3), 0, 7); c.fill(); } c.restore(); }
   });
 

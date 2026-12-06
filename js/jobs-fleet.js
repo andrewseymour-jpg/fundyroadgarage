@@ -11,7 +11,7 @@ window.FRG = window.FRG || {};
   /* ------------------------------------------------------------ the plow: blade won't lift */
   add({
     id: "plowLift", title: "Town plow: the blade won't lift", machine: "plow", thing: "plow truck", pay: 120, level: 3,
-    customers: ["tobin"], picture: "lift",
+    customers: ["tobin"], picture: "plowLift",
     complaint: { hose: "The blade goes down fine, but it barely comes back up. There's a pink puddle under the truck.", fuse: "Nothing. The blade won't move at all, up or down. I can't hear the pump." },
     tags: { think: "5.4", test: "1.28", diag: "5.4", repair: "5.4", writeup: "3.10" },
     think: {
@@ -37,13 +37,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the leaking hose", tip: "Blade down on the floor first. Never work on a hose with a raised blade: it holds pressure and the blade can drop.",
           steps: ["Lower the blade to the floor", "Shut off the truck", "Catch the oil in a pan", "Take off the leaking hose", "Fit the new hose and tighten it", "Fill the tank with hydraulic oil", "Raise and lower the blade a few times", "Check the level and look for leaks"] },
         writeup: { part: "hydraulic hose", cond: "leaking", action: "replaced it" },
-        question: { outcome: "5.4", pic: "lift", q: "A little electric pump lifts a heavy steel blade. How?", options: ["The pump pushes oil into a cylinder. Oil can't be squeezed, so a small push over a big piston makes a big force.", "The blade is lighter than it looks.", "A spring does most of the lifting."],
+        question: { outcome: "5.4", pic: "plowLift", q: "A little electric pump lifts a heavy steel blade. How?", options: ["The pump pushes oil into a cylinder. Oil can't be squeezed, so a small push over a big piston makes a big force.", "The blade is lighter than it looks.", "A spring does most of the lifting."],
           why: "That's hydraulics. Pressure on a bigger piston makes a bigger force." } },
       { id: "B", cause: "fuse", part: "fuse",
         repair: { title: "Find out why it blew, then replace the fuse", tip: "Same amp number. Look for a rubbed-through wire first, or the new fuse blows too.",
           steps: ["Turn the truck off", "Check the pump's wires for a rubbed spot", "Tape and tie the wire away from the frame", "Put in a new fuse with the same amp number", "Turn it on and try the blade"] },
         writeup: { part: "fuse", cond: "blown", action: "replaced it" },
-        question: { outcome: "1.1", q: "Why put in the same amp fuse, not a bigger one?", options: ["The fuse protects the wire. A bigger one would let too much current heat the wire.", "Bigger fuses don't fit.", "Smaller fuses last longer."],
+        question: { outcome: "1.1", pic: "lightCircuit", q: "Why put in the same amp fuse, not a bigger one?", options: ["The fuse protects the wire. A bigger one would let too much current heat the wire.", "Bigger fuses don't fit.", "Smaller fuses last longer."],
           why: "A fuse is matched to its wire. It melts before the wire gets hot enough to burn." } }
     ],
     words: { part: ["hydraulic hose", "fuse"], cond: ["leaking", "blown"] }

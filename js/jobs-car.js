@@ -201,7 +201,7 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the plug wire", tip: "Engine off. Change one wire at a time so the firing order stays right. Twist the boot, don't yank the wire.",
           steps: ["Turn the engine off", "Twist and pull the boot off the plug", "Unclip the wire from the coil", "Fit the new wire at the coil", "Push the boot on until it clicks", "Clear the code and test drive"] },
         writeup: { part: "plug wire", cond: "broken", action: "replaced it" },
-        question: { outcome: "1.1", q: "The meter said OL. What does that mean?", options: ["Open line: the wire is broken inside, so the resistance is too high for current to get through.", "Overloaded: too much current.", "Old Lightbulb."],
+        question: { outcome: "1.1", pic: "ohmRead", picOpts: { ohms: null }, q: "The meter said OL. What does that mean?", options: ["Open line: the wire is broken inside, so the resistance is too high for current to get through.", "Overloaded: too much current.", "Old Lightbulb."],
           why: "OL means the path is open. With no path, the high voltage can't reach the plug, so that cylinder doesn't fire." } },
       { id: "B", cause: "plug", think: "plug", part: "carPlug",
         repair: { type: "gap", target: 1.0, title: "Gap the new spark plug to 1.0 mm", tip: "Car plugs are gapped wider than mower plugs. Check the spec: this one is 1.0 mm." },
@@ -239,13 +239,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Change the oil and filter", tip: "Warm oil drains better. Put a little oil on the new filter's rubber ring. Hand-tight only.",
           steps: ["Warm the engine a little, then turn it off", "Lift the car and put it on stands", "Drain the old oil into the pan", "Put the drain plug back in", "Change the filter", "Fill with new oil and check the dipstick", "Put the old oil in the recycling drum"] },
         writeup: { part: "oil", cond: "dirty", action: "changed it" },
-        question: { outcome: "5.6", q: "Why change oil that's still in there?", options: ["Old oil gets dirty and thin, so it stops protecting the parts from rubbing.", "Oil goes bad on Tuesdays.", "Oil changes make the car faster."],
+        question: { outcome: "5.6", pic: "dipRead", picOpts: { level: 0.75, dark: true, what: "Engine oil" }, q: "Why change oil that's still in there?", options: ["Old oil gets dirty and thin, so it stops protecting the parts from rubbing.", "Oil goes bad on Tuesdays.", "Oil changes make the car faster."],
           why: "Oil keeps a film between moving parts to cut friction. Dirty, worn-out oil can't do that job well." } },
       { id: "B", cause: "timing", think: "timing", part: "timingBelt", waste: { scrap: 1 },
         repair: { title: "Replace the timing belt", tip: "Line up the timing marks before the old belt comes off, and check them again before you start it.",
           steps: ["Negative battery cable off", "Take off the timing cover", "Turn the engine until the marks line up", "Release the tensioner and take off the old belt", "Put on the new belt with the marks still lined up", "Set the tension and turn it by hand twice", "Check the marks, then put it back together"] },
         writeup: { part: "timing belt", cond: "worn out", action: "replaced it" },
-        question: { outcome: "3.12", q: "What does the timing belt do?", options: ["It turns the camshaft so the valves open at the right time for each stroke.", "It turns the wheels.", "It charges the battery."],
+        question: { outcome: "3.12", pic: "timingBelt", q: "What does the timing belt do?", options: ["It turns the camshaft so the valves open at the right time for each stroke.", "It turns the wheels.", "It charges the battery."],
           why: "The valves must open and close in step with the piston: intake, compression, power, exhaust. The belt keeps them in time." } }
     ],
     words: { part: ["timing belt"], cond: ["dirty"], action: ["changed it"] }
@@ -283,7 +283,7 @@ window.FRG = window.FRG || {};
         repair: { title: "Change to winter oil", tip: "Drain it warm. 0W oil stays thin in the cold so the engine can turn over.",
           steps: ["Warm the engine, then turn it off", "Drain the old oil into the pan", "Change the filter", "Fill with 0W-40", "Check the level on the dipstick", "Put the old oil in the recycling drum"] },
         writeup: { part: "oil", cond: "too thick", action: "changed it" },
-        question: { outcome: "5.5", q: "What does the 0W in 0W-40 mean?", options: ["It's a winter rating: the lower the number, the thinner the oil stays in the cold.", "It has zero weight.", "It's only for zero degrees."],
+        question: { outcome: "5.5", pic: "oilCold", picOpts: { quiz: true }, q: "What does the 0W in 0W-40 mean?", options: ["It's a winter rating: the lower the number, the thinner the oil stays in the cold.", "It has zero weight.", "It's only for zero degrees."],
           why: "Cold makes oil thick. Thick oil is hard to push, so the engine cranks slowly. Winter oil stays thinner when cold." } }
     ],
     words: { part: ["glow plug"], cond: ["burned out", "too thick"], action: ["changed it"] }

@@ -39,7 +39,7 @@ FRG.Race = (function () {
 
   /* ------------------------------------------------------------------ parts: what each one changes, and why */
   const PARTS = [
-    { id: "tuneup", name: "Spark plugs, wires and air filter", cost: 60, set: { power: 0.06 }, pic: "airPump",
+    { id: "tuneup", name: "Spark plugs, wires and air filter", cost: 60, set: { power: 0.06 }, pic: "ignition",
       why: "A strong spark and clean air: every bit of fuel burns.",
       Q: { outcome: "3.11", q: "A worn spark plug gives a weak spark. What happens?", options: ["Some fuel doesn't burn, so less power", "The engine makes more power", "Nothing changes"], answer: 0,
         why: "A weak spark doesn't light all the fuel. Unburnt fuel is lost power (and goes out the exhaust)." } },
@@ -47,7 +47,7 @@ FRG.Race = (function () {
       why: "An engine is an air pump. More air in and out means more fuel can burn.",
       Q: { outcome: "3.10", q: "Why does letting more air into the engine make more power?", options: ["More air lets it burn more fuel each stroke", "Air cools the tires", "Air makes the car lighter"], answer: 0,
         why: "Fuel needs air to burn. More air in each intake stroke means more fuel can burn, and a bigger push on the piston." } },
-    { id: "rings", name: "Rebuild: new rings, head work", cost: 260, set: { power: 0.2 }, pic: "airPump",
+    { id: "rings", name: "Rebuild: new rings, head work", cost: 260, set: { power: 0.2 }, pic: "fourStroke",
       why: "Worn rings leak. New rings seal, so the squeeze and the bang stay on the piston.",
       Q: { outcome: "3.12", q: "New piston rings seal better. Which stroke needs that tight seal the most?", options: ["Compression", "Exhaust", "Intake"], answer: 0,
         why: "On the compression stroke the piston squeezes the mix. Leaky rings let it escape, so the bang is weaker." } },

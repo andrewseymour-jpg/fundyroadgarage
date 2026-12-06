@@ -158,7 +158,7 @@ window.FRG = window.FRG || {};
         repair: { title: "Rebuild the leaking caliper", tip: "Car on stands before the wheel comes off. Brake fluid eats paint: wipe spills right away.",
           steps: ["Lift the car and put it on stands", "Take off the wheel", "Clamp the brake hose", "Take off the caliper", "Put in the new seals", "Put it back and unclamp the hose", "Bleed the brakes and top up"] },
         writeup: { part: "caliper", cond: "leaking", action: "replaced it" },
-        question: { outcome: "6.6", q: "What do you do with the old brake fluid?", options: ["Put it in the waste fluid drum for recycling. Never down a drain.", "Pour it on the gravel.", "Put it in the garbage."],
+        question: { outcome: "6.6", pic: "recycle", q: "What do you do with the old brake fluid?", options: ["Put it in the waste fluid drum for recycling. Never down a drain.", "Pour it on the gravel.", "Put it in the garbage."],
           why: "Brake fluid poisons water and soil. It goes to a hazardous waste depot with the used oil." } }
     ],
     words: { part: ["caliper"] }
@@ -198,7 +198,7 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the leaking hose", tip: "Ram in, engine off, then move the lever back and forth to let off the pressure before you loosen anything.",
           steps: ["Retract the ram and turn off the engine", "Move the lever to let off the pressure", "Put a pan under the hose", "Unscrew the old hose", "Screw on the new hose", "Fill the tank and test for leaks with cardboard"] },
         writeup: { part: "hose", cond: "leaking", action: "replaced it" },
-        question: { outcome: "6.6", q: "What about all the oil on the trailer?", options: ["Soak it up with absorbent, and take it with the used oil for recycling.", "Hose it into the ditch.", "Leave it. It'll dry."],
+        question: { outcome: "6.6", pic: "recycle", q: "What about all the oil on the trailer?", options: ["Soak it up with absorbent, and take it with the used oil for recycling.", "Hose it into the ditch.", "Leave it. It'll dry."],
           why: "Hydraulic oil hurts water and soil. Clean it up and send it with the used oil." } }
     ],
     words: { part: ["hydraulic fluid", "hose"] }
