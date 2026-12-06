@@ -402,10 +402,11 @@ FRG.Game = (function () {
     const v0 = player.v;
     const turn = Math.min(1, Math.abs(player.v) / 2) * (2.4 - 0.9 * Math.min(1, Math.abs(player.v) / 12));
     steer(s, I.steer * (player.v < 0 ? -1 : 1), turn);
-    // lane help: on a road, with the wheel straight, the car settles back in line with the road (roads run along
-    // x or y), so a small wobble doesn't end in the ditch
+    // lane help: on a road, with the wheel straight, the car settles back in line with the road (in town roads run
+    // along x or y; out of town it follows the curve), so a small wobble doesn't end in the ditch
     if (!I.steer && Math.abs(player.v) > 1.5 && ASSIST[surf]) {
-      const q = Math.PI / 2, want = Math.round(player.h / q) * q;
+      const q = Math.PI / 2, M = FRG.World.map(), t = M.tangent ? M.tangent(player.x, player.y, player.h) : null;
+      const want = t != null ? t : Math.round(player.h / q) * q;
       let d = want - player.h; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) < 0.5) player.h += d * Math.min(1, s * 3);
     }

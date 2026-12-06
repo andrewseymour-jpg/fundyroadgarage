@@ -10,13 +10,14 @@ FRG.Maps = FRG.Maps || {};
  *           A creek runs down to the bay under two bridges.
  *   log     The old logging road to the back country: the dirt bike only. Mud holes, rock and three stream crossings.
  *
- * Each map is built from a spec by corridor(): ways (straight pieces along x or y, so cars and signs line up with the
- * tiles), water, fields and scenery. Map fields used elsewhere:
+ * Each map is built from a spec by corridor(): ways (smooth winding curves through control points, see smooth()),
+ * water, fields and scenery. Map fields used elsewhere:
  *   transit: true             no getting off (FRG.Game) and exits you ride into carry you through
  *   rides                     what can use the road
  *   scale                     real km per km you ride here: gas, charge (FRG.EV) go by the real distance
  *   minPerTile                extra game minutes per tile, so the whole trip takes about as long as the real one
  *   starts[from][ride]        where you start: [x, y, heading]
+ *   tangent(x, y, h)          the road's direction near (x, y), the way closest to heading h (the car's lane help)
  */
 (function () {
   const I = FRG.Iso, A = FRG.Art;
@@ -28,21 +29,41 @@ FRG.Maps = FRG.Maps || {};
   }
   const lineDist = (x, y, pts) => { let d = 99; for (let i = 1; i < pts.length; i++) d = Math.min(d, distSeg(x, y, pts[i - 1], pts[i])); return d; };
   const length = (pts) => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
-  // the lane on the right of a path along x and y: each corner moves by both segments' sideways step
-  function lane(pts, off, ext) {
-    const n = pts.length, dir = (a, b) => [Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1])];
-    const out = pts.map((p, i) => {
-      const d1 = i > 0 ? dir(pts[i - 1], p) : null, d2 = i < n - 1 ? dir(p, pts[i + 1]) : null;
-      let x = p[0], y = p[1];
-      for (const d of [d1, d2]) if (d) { x += -d[1] * off; y += d[0] * off; }
-      if (d1 && d2 && d1[0] === d2[0] && d1[1] === d2[1]) { x -= -d1[1] * off; y -= d1[0] * off; }
-      return [x, y];
-    });
-    // run on past both ends, off the map, so cars come and go out of sight
-    const d0 = dir(pts[0], pts[1]), dn = dir(pts[n - 2], pts[n - 1]);
-    out[0] = [out[0][0] - d0[0] * ext, out[0][1] - d0[1] * ext];
-    out[n - 1] = [out[n - 1][0] + dn[0] * ext, out[n - 1][1] + dn[1] * ext];
+  // a smooth winding line through control points (Catmull-Rom), as short straight pieces. The first and last
+  // control points only set the direction at the ends (put them off the map, in line with the road's ends).
+  function smooth(C, step) {
+    const out = [];
+    for (let i = 1; i < C.length - 2; i++) {
+      const [p0, p1, p2, p3] = [C[i - 1], C[i], C[i + 1], C[i + 2]];
+      const n = Math.max(2, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / (step || 0.6)));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    out.push(C[C.length - 2].slice());
     return out;
+  }
+  // the lane on the right of a path (off tiles to the side), run on past both ends so cars come and go out of sight
+  function lane(pts, off, ext) {
+    const n = pts.length;
+    const out = pts.map((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      return [p[0] - dy / l * off, p[1] + dx / l * off];
+    });
+    const e = (p, q, k) => { const dx = p[0] - q[0], dy = p[1] - q[1], l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * k, p[1] + dy / l * k]; };
+    out.unshift(e(out[0], out[1], ext)); out.push(e(out[n], out[n - 1], ext));
+    return out;
+  }
+  // dashed centre line along a path
+  function centre(c, pts, dash, col) {
+    let run = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let t = 0; t < l; t += 0.1) { const s = (run + t) % 2; if (s < 0.1 && run + t > 1.5) { const f0 = t / l, f1 = Math.min(1, (t + 0.6) / l); dash(c, a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0, a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1, col); } }
+      run += l;
+    }
   }
 
   // a green road sign with white words (flat to the screen, so the words read)
@@ -98,95 +119,94 @@ FRG.Maps = FRG.Maps || {};
       return out;
     }
     const main = S.ways[0].pts, L = length(main);
+    // the direction of the nearest piece of road, turned to be closest to heading h
+    function tangent(x, y, h) {
+      let best = 99, ang = null;
+      for (const w of S.ways) for (let i = 1; i < w.pts.length; i++) {
+        const d = distSeg(x, y, w.pts[i - 1], w.pts[i]);
+        if (d < best) { best = d; ang = Math.atan2(w.pts[i][1] - w.pts[i - 1][1], w.pts[i][0] - w.pts[i - 1][0]); }
+      }
+      if (ang == null || best > 3) return null;
+      let dd = Math.atan2(Math.sin(ang - h), Math.cos(ang - h));
+      return Math.abs(dd) > Math.PI / 2 ? ang + Math.PI : ang;
+    }
     const M = {
       id: S.id, name: S.name, W: N, H: N, outdoor: true, bg: S.bg || "#3f6b39",
       ground, edge: S.edge || (() => "woods"), paint: S.paint ? (c, P, dash) => S.paint(c, P, dash, lane) : null,
       buildings: [], decor, life: S.life || {}, looks: S.looks,
       spots: [], npcs: [], exits: S.exits, spawn: S.spawn,
-      transit: true, rides: S.rides, scale: S.km / (L * 0.05), minPerTile: S.minutes / L, starts: S.starts,
-      stopMsg: S.stopMsg, waterDist: S.waterDist
+      transit: true, rides: S.rides, scale: S.km / (L * 0.05), minPerTile: S.minutes / L, starts: {},
+      stopMsg: S.stopMsg, waterDist: S.waterDist, tangent
     };
+    // where you start: [way, "a" (its first end) or "b", tiles in from the end, sideways (+ = the right lane)]
+    for (const [from, rides] of Object.entries(S.starts)) {
+      M.starts[from] = {};
+      for (const [ride, [wi, end, dist, off]] of Object.entries(rides)) {
+        const pts = end === "a" ? S.ways[wi].pts : S.ways[wi].pts.slice().reverse();
+        let k = 1, left = dist;
+        while (k < pts.length - 1 && Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) < left) { left -= Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); k++; }
+        const a = pts[k - 1], b = pts[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l;
+        M.starts[from][ride] = [a[0] + ux * left - uy * off, a[1] + uy * left + ux * off, Math.atan2(uy, ux)];
+      }
+    }
+    const first = Object.values(Object.values(M.starts)[0])[0];
+    M.spawn = [first[0], first[1]];
     FRG.Maps[S.id] = M;
     return M;
   }
 
   /* ------------------------------------------------------------------ Route 2 */
-  // the centre line runs on tile edges; the road is four tiles wide (a wide lane each way) with a gravel shoulder
-  const HWY = [[0, 48], [14, 48], [14, 36], [6, 36], [6, 20], [20, 20], [20, 8], [36, 8], [36, 26], [48, 26], [48, 44], [56, 44]];
+  // a four-tile road (a wide lane each way) with a gravel shoulder, winding past fields, a farm and a lake
+  const HWY = smooth([[-4, 48], [0, 48], [7, 48], [14, 44], [16, 37], [11, 31], [7, 24], [9, 16], [16, 10], [25, 8], [33, 10], [37, 16], [37, 23], [42, 28], [48, 32], [50, 38], [53, 43], [56, 44], [60, 44]]);
   const LAKE = (x, y) => Math.hypot((x + 0.5 - 27) / 6.5, (y + 0.5 - 36) / 5);
   corridor({
     id: "hwy", name: "Route 2", N: 56, seed: 4040, trees: 0.42, pine: 0.5, bg: "#47723e",
     ways: [{ pts: HWY, half: 1.6, g: "road", shoulder: "gravel" }],
     base: (x, y) => { const k = LAKE(x, y); return k < 1 ? "water" : k < 1.18 ? "sand" : null; },
-    fields: [[24, 12, 31, 17, "lawn"], [1, 38, 10, 44, "hay"], [39, 29, 44, 40, "hay"], [9, 23, 16, 32, "lawn"]],
+    fields: [[22, 15, 31, 21, "lawn"], [1, 36, 8, 42, "hay"], [38, 35, 44, 42, "hay"], [15, 19, 20, 27, "hay"]],
     decor: (put) => {
       // fences round the pasture, and the herd
-      for (let x = 23; x <= 32; x++) { put("fenceX", x, 11, 1, 1); put("fenceX", x, 18, 1, 1); }
-      for (let y = 12; y <= 17; y++) { put("fenceY", 23, y, 1, 1); put("fenceY", 32, y, 1, 1); }
-      for (const [x, y] of [[24, 13], [27, 14], [30, 13], [25, 16], [29, 16]]) put("cow" + (x % 2 ? "" : "@y"), x, y);
-      for (const [x, y] of [[3, 40], [7, 39], [5, 42], [9, 41], [41, 31], [43, 34], [42, 38]]) put("hayBale", x, y);
+      for (let x = 21; x <= 32; x++) { put("fenceX", x, 14, 1, 1); put("fenceX", x, 22, 1, 1); }
+      for (let y = 15; y <= 21; y++) { put("fenceY", 21, y, 1, 1); put("fenceY", 32, y, 1, 1); }
+      for (const [x, y] of [[23, 16], [26, 18], [29, 16], [24, 20], [30, 20]]) put("cow" + (x % 2 ? "" : "@y"), x, y);
+      for (const [x, y] of [[2, 37], [6, 38], [3, 41], [40, 36], [43, 38], [41, 41], [16, 21], [19, 25]]) put("hayBale", x, y);
       // a farm by the road, and a lake with reeds
-      put("barn", 39, 18, 4, 3); put("silo", 43, 18); put("tractor", 39, 21, 2, 1);
+      put("barn", 41, 14, 4, 3); put("silo", 45, 14); put("tractor", 41, 18, 2, 1);
       for (const [x, y] of [[21, 34], [21, 37], [33, 33], [32, 39], [26, 41]]) put("reeds", x, y, 1, 1, false);
-      // power poles along the road past the farm, and the signs
-      for (const x of [41, 45]) put("pole@y", x, 22, 1, 1);
-      put("signCity", 2, 44); put("signFundy", 52, 47);
+      put("signCity", 3, 44); put("signFundy", 52, 47);
     },
-    paint: (c, P, dash) => {
-      // the yellow centre line, broken at the corners
-      for (let i = 1; i < HWY.length; i++) {
-        const a = HWY[i - 1], b = HWY[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        for (let t = 1.6; t < L - 1.6; t += 2) { const f0 = t / L, f1 = (t + 0.6) / L; dash(c, a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0, a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1, "#e9c84a"); }
-      }
-    },
-    life: {
-      cars: [
-        { route: lane(HWY, 1, 3), look: 2, start: 0.1, speed: 6 },
-        { route: lane(HWY, 1, 3), look: 4, start: 0.6, speed: 6, day: true },
-        { route: lane(HWY.slice().reverse(), 1, 3), look: 0, start: 0.3, speed: 6 },
-        { route: lane(HWY.slice().reverse(), 1, 3), look: 3, start: 0.8, speed: 6, day: true }
-      ],
-      birds: true
-    },
+    paint: (c, P, dash) => centre(c, HWY, dash, "#e9c84a"),
+    life: { birds: true },
     rides: ["ev"], km: 40, minutes: 22,
     stopMsg: "No stopping on the highway. Drive on to Mercer Falls or back to Fundy Road.",
     exits: [
       { x: 0.6, y: 48, r: 1.8, to: "fundy", at: [44.5, 20], h: Math.PI, label: "Fundy Road", verb: "drive into town" },
-      { x: 55.4, y: 44, r: 1.8, to: "city", at: [3, 25.2], h: 0, label: "Mercer Falls", verb: "drive into the city" }
+      { x: 55.4, y: 43.9, r: 1.8, to: "city", at: [3, 25.2], h: 0, label: "Mercer Falls", verb: "drive into the city" }
     ],
-    starts: { fundy: { ev: [2.6, 49, 0] }, city: { ev: [53.4, 43, Math.PI] } },
-    spawn: [2.6, 49]
+    starts: { fundy: { ev: [0, "a", 2.6, 1] }, city: { ev: [0, "b", 2.6, 1] } }
   });
 
   /* ------------------------------------------------------------------ Shore Road and the shore trail */
-  const SROAD = [[44, 29], [34, 29], [34, 19], [24, 19], [24, 11], [12, 11], [12, 25], [0, 25]];
-  const STRAIL = [[44, 34.5], [20.5, 34.5], [20.5, 32.5], [6.5, 32.5], [6.5, 29.5], [0, 29.5]];
+  const SROAD = smooth([[48, 29], [44, 29], [38, 28], [34, 24], [33, 18], [28, 15], [22, 12], [16, 11], [12, 14], [11, 20], [7, 24], [2, 25], [0, 25], [-4, 25]]);
+  const STRAIL = smooth([[48, 34.5], [44, 34.5], [36, 33.8], [28, 34.5], [20, 33.5], [12, 32.8], [6, 31], [2, 29.5], [0, 29.5], [-4, 29.5]]);
   corridor({
     id: "shore", name: "Shore Road", N: 44, seed: 606, trees: 0.4, pine: 0.45, bg: "#47723e",
     ways: [{ pts: SROAD, half: 1.6, g: "road", shoulder: "gravel" }, { pts: STRAIL, half: 1.05, g: "gravel" }],
     base: (x, y) => (y >= 39 ? "water" : y >= 37 ? "mud" : y === 36 ? "sand" : x === 28 ? "water" : null),
     edge: (x, y) => (y >= 39 ? "water" : "woods"),
-    fields: [[15, 15, 20, 21, "hay"], [37, 8, 42, 16, "lawn"], [26, 22, 30, 26, "hay"]],
+    fields: [[16, 16, 21, 22, "hay"], [37, 8, 42, 16, "lawn"], [26, 22, 30, 26, "hay"]],
     decor: (put) => {
       for (let x = 37; x <= 42; x++) { put("fenceX", x, 7, 1, 1); put("fenceX", x, 17, 1, 1); }
       for (let y = 8; y <= 16; y++) put("fenceY", 36, y, 1, 1);
       for (const [x, y] of [[37, 9], [40, 11], [38, 14], [41, 15]]) put("cow" + (x % 2 ? "" : "@y"), x, y);
-      for (const [x, y] of [[16, 16], [18, 19], [19, 16], [27, 23], [29, 25]]) put("hayBale", x, y);
-      put("houseC", 38, 21, 3, 3); put("appleTree", 42, 21); put("appleTree", 42, 24);
+      for (const [x, y] of [[17, 17], [19, 20], [20, 17], [27, 23], [29, 25]]) put("hayBale", x, y);
+      put("houseC", 39, 19, 3, 3); put("appleTree", 43, 20); put("appleTree", 43, 23);
       for (let x = 1; x < 43; x += 3) if (x !== 28) put("reeds", x, 36, 1, 1, false);
       put("bench", 24, 36, 1, 1, false); put("rock", 12, 36, 1, 1, false); put("rock", 36, 36, 1, 1, false);
       put("signDairy", 40, 25); put("signTown", 2, 21); put("trailSign", 41, 32);
     },
-    paint: (c, P, dash) => {
-      for (let i = 1; i < SROAD.length; i++) {
-        const a = SROAD[i - 1], b = SROAD[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        for (let t = 1.6; t < L - 1.6; t += 2) { const f0 = t / L, f1 = (t + 0.6) / L; dash(c, a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0, a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1, "#e9c84a"); }
-      }
-    },
-    life: {
-      cars: [{ route: lane(SROAD, 1, 3), look: 1, start: 0.4, speed: 4.5, day: true }],
-      gulls: [[10, 41, 3], [24, 42, 2.6], [36, 40, 2.2]], boats: [{ sprite: "boat@y", y: 42.5, x0: -4, x1: 48, speed: 0.5 }], birds: true
-    },
+    paint: (c, P, dash) => centre(c, SROAD, dash, "#e9c84a"),
+    life: { gulls: [[10, 41, 3], [24, 42, 2.6], [36, 40, 2.2]], boats: [{ sprite: "boat@y", y: 42.5, x0: -4, x1: 48, speed: 0.5 }], birds: true },
     rides: ["ev", "bike", "dirt"], km: 6, minutes: 6,
     stopMsg: "Keep going. You can stop at the farm or back in town.",
     exits: [
@@ -196,33 +216,32 @@ FRG.Maps = FRG.Maps || {};
       { x: 0.6, y: 29.5, r: 1.4, to: "farm", at: [32.6, 22.5], h: Math.PI, label: "Coldwell Dairy", verb: "ride to the farm" }
     ],
     starts: {
-      fundy: { ev: [41.2, 28, Math.PI], bike: [41.4, 34.5, Math.PI], dirt: [41.4, 34.5, Math.PI] },
-      farm: { ev: [2.8, 26, 0], bike: [2.6, 29.5, 0], dirt: [2.6, 29.5, 0] }
+      fundy: { ev: [0, "a", 2.6, 1], bike: [1, "a", 2.4, 0], dirt: [1, "a", 2.4, 0] },
+      farm: { ev: [0, "b", 2.6, 1], bike: [1, "b", 2.4, 0], dirt: [1, "b", 2.4, 0] }
     },
-    spawn: [41.4, 34.5],
     waterDist: (p) => Math.max(0, 39 - p.y)
   });
 
   /* ------------------------------------------------------------------ the old logging road */
-  const LOG = [[22.5, 44], [22.5, 36.5], [14.5, 36.5], [14.5, 26.5], [6.5, 26.5], [6.5, 16.5], [18.5, 16.5], [18.5, 8.5], [30.5, 8.5], [30.5, 20.5], [38.5, 20.5], [38.5, 0]];
-  const MUDS = [[14.5, 31, 1.3], [6.5, 21, 1.2], [24, 8.5, 1.1], [34, 20.5, 1.2]];
+  const LOG = smooth([[22.5, 48], [22.5, 44], [21, 38], [16, 34], [13, 28], [8, 25], [6, 19], [9, 15], [16, 14.5], [19, 8], [25, 6], [30, 9], [31, 15], [35, 19], [39, 14], [38.5, 6], [38.5, 0], [38.5, -4]]);
+  const MUDS = [[13, 28, 1.3], [6.2, 19, 1.2], [25, 6.2, 1.1], [35, 19, 1.2]];
   corridor({
     id: "log", name: "The Old Logging Road", N: 44, seed: 1901, trees: 0.66, pine: 0.62,
     ways: [{ pts: LOG, half: 1.1, g: "dirt", rough: (x, y) => {
       for (const [mx, my, r] of MUDS) if (Math.hypot(x + 0.5 - mx, y + 0.5 - my) < r) return "mud";
       return (x * 7 + y * 13) % 9 === 0 ? "rock" : null;
     } }],
-    base: (x, y) => (y === 12 ? "water" : null),
+    base: (x, y) => (y === 11 ? "water" : null),
     decor: (put, ground) => {
       put("signBack", 24, 41);
-      for (const [x, y] of [[16, 33], [9, 24], [21, 14], [33, 17]]) put("logPile", x, y, 2, 1);
-      for (const [x, y] of [[12, 30], [4, 19], [27, 6], [36, 23], [20, 39]]) put("boulder", x, y);
-      for (let x = 0; x < 44; x += 2) if (ground(x, 11) === "grass") put("reeds", x, 11, 1, 1, false);
+      for (const [x, y] of [[19, 31], [3, 27], [21, 14], [26, 15]]) put("logPile", x, y, 2, 1);
+      for (const [x, y] of [[17, 27], [2, 17], [27, 2], [36, 23], [25, 37]]) put("boulder", x, y);
+      for (let x = 0; x < 44; x += 2) if (ground(x, 10) === "grass") put("reeds", x, 10, 1, 1, false);
     },
-    // the stream crossings are fords: shallow, muddy, slow
+    // tire ruts along the road
     paint: (c, P) => {
       c.strokeStyle = "rgba(70,45,25,.25)"; c.lineWidth = 1.5;
-      for (const off of [-0.3, 0.3]) { c.beginPath(); LOG.forEach(([x, y], i) => { const a = LOG[Math.max(0, i - 1)], b = LOG[Math.min(LOG.length - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; const [px, py] = P(x - dy / l * off, y + dx / l * off); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); }
+      for (const off of [-0.35, 0.35]) { c.beginPath(); lane(LOG, off, 0).forEach(([x, y], i) => { const [px, py] = P(x, y); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.stroke(); }
     },
     life: { birds: true },
     rides: ["dirt"], km: 8, minutes: 10,
@@ -231,8 +250,7 @@ FRG.Maps = FRG.Maps || {};
       { x: 22.5, y: 43.4, r: 1.3, to: "fundy", at: [12.5, 3], h: Math.PI / 2, label: "Fundy Road", verb: "ride into town" },
       { x: 38.5, y: 0.6, r: 1.3, to: "back", at: [24.5, 45], h: -Math.PI / 2, label: "The back country", verb: "ride on" }
     ],
-    starts: { fundy: { dirt: [22.5, 41.8, -Math.PI / 2] }, back: { dirt: [38.5, 2.4, Math.PI / 2] } },
-    spawn: [22.5, 41.8]
+    starts: { fundy: { dirt: [0, "a", 2.4, 0] }, back: { dirt: [0, "b", 2.4, 0] } }
   });
   // the stream turns to a ford where the road crosses it (not a bridge)
   const LM = FRG.Maps.log, lg = LM.ground;
