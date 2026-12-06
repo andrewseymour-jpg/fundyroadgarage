@@ -197,7 +197,7 @@ FRG.World = (function () {
     (M.buildings || []).forEach((b) => consider(b.door[0], b.door[1], 0.95, { kind: "door", ref: b, label: b.name, verb: val(b.verb) || "go in" }));
     (M.spots || []).concat(extraSpots ? extraSpots(M.id) : []).forEach((s) => { if (!s.when || s.when()) consider(s.x, s.y, s.r || 1.1, { kind: "spot", ref: s, label: val(s.label), verb: val(s.verb) || "use" }); });
     (M.npcs || []).concat(FRG.Cast ? FRG.Cast.here(M.id) : []).forEach((n) => { if (!n.when || n.when()) consider(n.x, n.y, 1.3, { kind: "npc", ref: n, label: n.name, verb: "talk" }); });
-    (M.exits || []).forEach((e) => consider(e.x, e.y, e.r || 1, { kind: "exit", ref: e, label: e.label, verb: e.verb || "go" }));
+    (M.exits || []).forEach((e) => (!e.when || e.when()) && consider(e.x, e.y, e.r || 1, { kind: "exit", ref: e, label: e.label, verb: e.verb || "go" }));
     return best;
   }
   const groundAt = (p) => M.ground(Math.floor(p.x), Math.floor(p.y));

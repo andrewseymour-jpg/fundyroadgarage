@@ -77,7 +77,8 @@ FRG.Maps.city = (function () {
     spots: [],
     npcs: [],
     // Speedway Road: the east end of the north street leads out to Mercer Falls Speedway
-    exits: [{ x: 39.4, y: 10.5, r: 1.3, to: "speedway", at: [2.5, 59.5], label: "Mercer Falls Speedway", verb: "go to the speedway" }],
+    exits: [{ x: 39.4, y: 10.5, r: 1.3, to: "speedway", at: [2.5, 59.5], label: "Mercer Falls Speedway", verb: "go to the speedway" },
+      { x: 0.6, y: 23.6, r: 1.4, road: "hwy", from: "city", label: "Route 2", verb: "drive to Fundy Road", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "ev" }],
     spawn: [16.5, 31.6]
   };
 })();

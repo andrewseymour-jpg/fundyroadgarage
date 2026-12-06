@@ -233,8 +233,12 @@ FRG.Life = (function () {
       p.phase = ((p.phase < 0 ? 0 : p.phase) + step / (p.run ? FRG.People.RUN_STRIDE : FRG.People.STRIDE)) % 1;
     }
     // cars: drive, stop for the player and for the car in front
+    // from 8 pm to 6 am the streets go quiet: cars that go round the block stay home, and cars passing through
+    // come by a tenth as often (each pass, a long gap off the map). About 90% less traffic.
+    const late = hour >= 20 || hour < 6;
     for (const c of cars) {
-      c.on = day || !c.def.day;
+      if (c.rest > 0) { c.rest -= s; if (!late) c.rest = 0; c.on = false; continue; }
+      c.on = late ? !c.def.loop && !c.def.day : day || !c.def.day;
       if (!c.on) continue;
       Object.assign(c, carPos(c));
       const r = rect(c);
@@ -244,12 +248,13 @@ FRG.Life = (function () {
       if (stop) c.wait += s; else c.wait = 0;
       if (stop && c.wait > 5 && !c.overPlayer && !ahead(c, pl.x, pl.y, 2.3, 0.75)) stop = false;   // never stuck behind each other for long
       // slow down for corners
-      let d = ((c.d % c.total) + c.total) % c.total, toCorner = 99;
-      for (const sg of c.segs) { if (d <= sg.l) { toCorner = sg.l - d; break; } d -= sg.l; }
-      const want = stop ? 0 : c.def.loop && toCorner < 1.5 ? 1.6 : 3.4;
+      let d = ((c.d % c.total) + c.total) % c.total, toCorner = 99, last = false;
+      for (let k = 0; k < c.segs.length; k++) { const sg = c.segs[k]; if (d <= sg.l) { toCorner = sg.l - d; last = k === c.segs.length - 1; break; } d -= sg.l; }
+      const top = c.def.speed || 3.4;
+      const want = stop ? 0 : (c.def.loop || !last) && toCorner < 1 + top * 0.35 ? 1.6 : top;
       c.v += Math.max(-9 * s, Math.min(3 * s, want - c.v));
       c.d += c.v * s;
-      if (!c.def.loop && c.d >= c.total) c.d -= c.total;
+      if (!c.def.loop && c.d >= c.total) { c.d -= c.total; if (late) { c.rest = c.total / top * 9; c.on = false; continue; } }
       Object.assign(c, carPos(c));
     }
     updateGames(s, hour, ctx.weather === "Thunderstorm");
@@ -275,7 +280,7 @@ FRG.Life = (function () {
     for (const c of cars) {
       if (!c.on || c.x == null) continue;
       const sp = carSprite(c.def.look, c.dx, c.dy);
-      const fade = Math.min(1, Math.max(0, Math.min(c.x + 1, M.W + 1 - c.x)) / 2);
+      const fade = Math.min(1, Math.max(0, Math.min(c.x + 1, M.W + 1 - c.x, c.y + 1, M.H + 1 - c.y)) / 2);
       if (fade <= 0) continue;
       out.push({ s: sp, x: c.x - sp.w / 2, y: c.y - sp.d / 2, alpha: fade < 1 ? fade : null });
     }

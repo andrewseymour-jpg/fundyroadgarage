@@ -186,6 +186,10 @@ FRG.Tester = (function () {
       <div><button class="t-b" id="r-ev">Drive it now (full battery)</button><button class="t-b" id="r-evown">Own it, parked at the garage</button></div>
       <div><button class="t-b" id="r-evfull">Full battery</button><button class="t-b" id="r-evlow">Battery at 10%</button><button class="t-b" id="r-ev12">Weak 12 V battery</button></div>
       <div><button class="t-b" id="r-evstory">Start its story (the tow, Level 3)</button></div>
+      <h4>Roads and the town loop</h4>
+      <div><button class="t-b" id="r-hwy">Drive Route 2 (car)</button><button class="t-b" id="r-shore">Shore trail (bike)</button><button class="t-b" id="r-shoreev">Shore Road (car)</button><button class="t-b" id="r-log">Logging road (dirt bike)</button></div>
+      <div><button class="t-b" id="r-loop">Town loop at 8 pm (bike)</button><button class="t-b" id="r-loopd">Town loop at 8 pm (dirt bike)</button></div>
+      <div class="t-dim">Best laps: bicycle ${s.loop && s.loop.best && s.loop.best.bike ? s.loop.best.bike + " s" : "none"}, dirt bike ${s.loop && s.loop.best && s.loop.best.dirt ? s.loop.best.dirt + " s" : "none"}</div>
       <div><button class="t-b" id="r-off">Get off / out</button></div>`;
     const done = (msg) => { G().objectiveChanged(); FRG.World.refresh(); if (msg) G().toast(msg, "good"); render(); };
     const dirtOwned = () => { ["dirtFound", "dirtEngine", "dirtChassis", "dirtReady"].forEach((k) => (f[k] = true)); };
@@ -213,6 +217,26 @@ FRG.Tester = (function () {
       afterJump(); G().goMap("fundy", [9.05, 27.6]); G().goMap("garage", FRG.Maps.garage.spawn); render();
     };
     $("r-off").onclick = () => { getOff(); done(); };
+    // put you on a road with the right ride; the 8 pm loop starts by the garage, facing up the trunk road
+    const onRoad = (road, ride) => {
+      if (busy()) return; getOff(); afterJump();
+      if (ride === "ev") { evOwned(); G().goMap("fundy", [P[0], P[1] + 1.2]); G().enterCar(P[0], P[1], P[2]); }
+      else { if (ride === "dirt") { dirtOwned(); s.fuel = G().TANK; } else f.bikeFrame = f.bikeBuilt = true; delete bk[ride]; G().takeBikeOut(ride); }
+      FRG.Roads.go(road, "fundy"); render();
+    };
+    $("r-hwy").onclick = () => onRoad("hwy", "ev");
+    $("r-shore").onclick = () => onRoad("shore", "bike");
+    $("r-shoreev").onclick = () => onRoad("shore", "ev");
+    $("r-log").onclick = () => onRoad("log", "dirt");
+    const loop = (ride) => {
+      if (busy()) return; getOff(); afterJump();
+      if (ride === "dirt") { dirtOwned(); s.fuel = G().TANK; } else f.bikeFrame = f.bikeBuilt = true;
+      delete bk[ride]; G().takeBikeOut(ride);
+      s.timeMin = Math.floor(s.timeMin / 1440) * 1440 + 20 * 60 + 5;
+      G().goMap("fundy", [12.5, 28.5]); G().player.h = -Math.PI / 2; render();
+    };
+    $("r-loop").onclick = () => loop("bike");
+    $("r-loopd").onclick = () => loop("dirt");
   }
 
   /* ------------------------------------------------------------------ Progress */

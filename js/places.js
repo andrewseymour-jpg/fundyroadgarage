@@ -282,7 +282,7 @@ FRG.Places = (function () {
   }
   function trailhead() {
     const s = st(), f = flags();
-    if (s.riding && s.ride === "dirt") return G().goMap("back", FRG.Maps.back.spawn);
+    if (s.riding && s.ride === "dirt") return FRG.Roads.go("log", "fundy");
     if (f.dirtReady) return msg("Old logging road", `<p>Washed out and rough, but your dirt bike can handle it. Get on it (<span class="kbd">${esc(FRG.Settings.keyLabel("moto"))}</span>) and ride through the gap beside the gate.</p>`);
     return msg("Old logging road", `<p>The road past the gate is washed out and rough: rocks, mud and roots. Too far and too rough to walk or pedal.</p><p class="item-meta">You'd need something with an engine and knobby tires.</p>`);
   }

@@ -89,7 +89,7 @@ FRG.Maps.farm = (function () {
       { id: "shoreBench", x: 8.5, y: 21.7, r: 1.2, label: "Shore trail", verb: "look at the bay" }
     ],
     npcs: [],
-    exits: [{ x: 35.4, y: 22.5, r: 1.2, to: "fundy", at: [1.5, 35.5], label: "Fundy Road", verb: "go back to town" }],
+    exits: [{ x: 35.4, y: 22.5, r: 1.2, to: "fundy", at: [3, 35.5], h: 0, road: "shore", from: "farm", label: "Fundy Road", verb: "go back to town" }],
     spawn: [33.5, 22.5],
     waterDist: (p) => Math.max(0, 27 - p.y)
   };

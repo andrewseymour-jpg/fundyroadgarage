@@ -104,7 +104,7 @@ FRG.Maps.back = (function () {
       { id: "campfire", x: 14.6, y: 31.4, r: 1.2, label: "Old fire ring", verb: "rest" }
     ],
     npcs: [],
-    exits: [{ x: 24.5, y: 47.2, r: 1.2, to: "fundy", at: [12.5, 1.9], label: "Fundy Road", verb: "ride back to town" }],
+    exits: [{ x: 24.5, y: 47.2, r: 1.2, to: "fundy", at: [12.5, 3], h: Math.PI / 2, road: "log", from: "back", label: "Fundy Road", verb: "ride back to town" }],
     spawn: [24.5, 45.8],
     waterDist: (p) => Math.max(0, Math.hypot(p.x - 50, p.y - 46) - 9.5)
   };
