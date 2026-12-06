@@ -268,6 +268,7 @@ FRG.Audio = (function () {
         break;
       case "plant": thump(120, 0.14, 0.25); noiseBurst(0.12, 500, "lowpass", 0.22); break;
       case "click": tone(700, 0.05, 0.05); break;
+      case "phone": tone(1046, 0.07, 0.05); tone(1318, 0.07, 0.05, 0.09); tone(1046, 0.07, 0.04, 0.3); tone(1318, 0.07, 0.04, 0.39); break;
       case "good": tone(660, 0.12, 0.08); tone(880, 0.16, 0.08, 0.09); break;
       case "bad": tone(200, 0.2, 0.09, 0, "sawtooth"); break;
       case "coin": tone(1320, 0.08, 0.06, 0, "square"); tone(1760, 0.14, 0.06, 0.07, "square"); break;

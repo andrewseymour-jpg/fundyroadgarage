@@ -6,7 +6,7 @@
   <title>Fundy Road Garage</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
 <body>
   <div id="stage">
@@ -24,6 +24,7 @@
         <div class="hud-sub"><span id="hud-day"></span> · <span id="hud-weather"></span></div>
       </div>
       <div class="hud-card hud-cash" id="hud-cash"></div>
+      <button class="hud-card hud-menu hud-phone" id="btn-phone" aria-label="Phone" title="Phone (P)">Phone<b id="phone-badge" class="ph-badge hidden"></b></button>
       <button class="hud-card hud-menu" id="btn-log" aria-label="Logbook" title="Logbook (L)">Log</button>
       <button class="hud-card hud-menu" id="btn-menu" aria-label="Menu">☰</button>
       <div class="hud-card hud-bike hidden" id="hud-bike"></div>
@@ -37,6 +38,7 @@
 
     <div id="fade" class="fade"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="phone-pop" class="phone-pop hidden" role="status" aria-live="polite"></div>
 
     <div id="modal" class="modal-back hidden">
       <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -76,10 +78,10 @@
   </div>
 
   <script src="js/text.js?v=2"></script>
-  <script src="js/settings.js?v=5"></script>
+  <script src="js/settings.js?v=6"></script>
   <script src="js/login-memory.js?v=1"></script>
   <script src="js/cloud-sync.js?v=3"></script>
-  <script src="js/audio.js?v=4"></script>
+  <script src="js/audio.js?v=5"></script>
   <script src="js/iso.js?v=6"></script>
   <script src="js/art.js?v=7"></script>
   <script src="js/people.js?v=9"></script>
@@ -93,7 +95,7 @@
   <script src="js/map-speedway.js?v=3"></script>
   <script src="js/map-roads.js?v=4"></script>
   <script src="js/interiors.js?v=3"></script>
-  <script src="js/world.js?v=13"></script>
+  <script src="js/world.js?v=14"></script>
   <script src="js/life.js?v=4"></script>
   <script src="js/grades.js?v=3"></script>
   <script src="js/jobs-data.js?v=5"></script>
@@ -120,10 +122,12 @@
   <script src="js/errands.js?v=1"></script>
   <script src="js/flip.js?v=2"></script>
   <script src="js/loop.js?v=2"></script>
+  <script src="js/guide.js?v=1"></script>
+  <script src="js/phone.js?v=1"></script>
   <script src="js/race-sim.js?v=3"></script>
   <script src="js/race.js?v=5"></script>
-  <script src="js/game.js?v=20"></script>
-  <script src="js/tester.js?v=7"></script>
+  <script src="js/game.js?v=21"></script>
+  <script src="js/tester.js?v=8"></script>
   <script src="js/music.js?v=2"></script>
 </body>
 </html>

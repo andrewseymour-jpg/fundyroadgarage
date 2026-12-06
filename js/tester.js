@@ -47,7 +47,7 @@ FRG.Tester = (function () {
   /* ------------------------------------------------------------------ the panel */
   let el = null, tab = "go", mapSel = null, qSrc = "jobs", showAns = false;
   const panelOpen = () => el && !el.classList.contains("hidden");
-  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["questions", "Questions"], ["rides", "Rides"], ["race", "Racing"], ["state", "State"]];
+  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["race", "Racing"], ["state", "State"]];
   function build() {
     const btn = document.createElement("button");
     btn.id = "tester-btn"; btn.className = "tester-btn"; btn.textContent = "Tester";
@@ -86,7 +86,7 @@ FRG.Tester = (function () {
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
     renderLog();
     if (!playing && tab !== "questions") { $("t-body").innerHTML = `<p class="t-dim">Most tools need a game running. The Questions tab works now.</p>`; return; }
-    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, questions: tabQuestions, rides: tabRides, race: tabRace, state: tabState })[tab]($("t-body"));
+    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, questions: tabQuestions, rides: tabRides, phone: tabPhone, race: tabRace, state: tabState })[tab]($("t-body"));
   }
   function renderLog() {
     const L = $("t-log"); if (!L) return;
@@ -171,6 +171,18 @@ FRG.Tester = (function () {
 
   /* ------------------------------------------------------------------ Rides: the bicycle, the dirt bike, the electric car */
   function getOff() { const s = st(); if (!s.riding) return; if (s.ride === "ev") G().exitCar(true); else { s.riding = false; delete s.bikes[s.ride]; } }
+  // the phone: send any text now, clear them, and see where the goal arrow points
+  function tabPhone(b) {
+    const s = st(), p = s.phone || (s.phone = {}), got = (id) => (p.got || []).some((g) => g[0] === id), T = FRG.Guide.target();
+    b.innerHTML = `<p class="t-dim">Texts come one at a time, when their reason is true (about 25 s apart). Send any now to check the words.</p>
+      <div class="t-dim">Goal: ${esc(G().objective())}<br>Arrow: ${T ? `${esc(FRG.World.map().id)} at ${T.x.toFixed(1)}, ${T.y.toFixed(1)}${T.exit ? " (the way out)" : ""}` : "none"} &middot; ${p.arrows === false ? "arrows off" : "arrows on"}</div>
+      <h4>Texts</h4><div>${FRG.Phone.MSGS.map((m) => `<button class="t-b" data-ph="${m.id}">${got(m.id) ? "&#10003; " : ""}${esc(m.id)}</button>`).join("")}</div>
+      <div><button class="t-b" id="ph-open">Open the phone</button><button class="t-b" id="ph-clear">Clear all texts</button><button class="t-b" id="ph-arr">Arrows on / off</button></div>`;
+    b.querySelectorAll("[data-ph]").forEach((x) => (x.onclick = () => { FRG.Phone.send(x.dataset.ph); render(); }));
+    $("ph-open").onclick = () => { toggle(false); FRG.Phone.open(); };
+    $("ph-clear").onclick = () => { s.phone = { got: [], read: 0, init: 1, arrows: p.arrows }; FRG.Phone.badge(); render(); };
+    $("ph-arr").onclick = () => { p.arrows = p.arrows === false; render(); };
+  }
   function tabRides(b) {
     const s = st(), f = s.flags || (s.flags = {}), bk = s.bikes || (s.bikes = {}), S = FRG.Story.story(), e = S.ev, P = FRG.EV.PARK.fundy;
     const where = (k) => (s.riding && s.ride === k ? "riding it" : bk[k] ? `parked at ${FRG.Maps[bk[k].map] ? FRG.Maps[bk[k].map].name : bk[k].map}` : "in the garage");

@@ -241,6 +241,9 @@ FRG.World = (function () {
   }
 
   /** view: { people: [{x, y, frames, face, flip, step, img?, r?}], cam: {x, y}, hour, weather, gfx, dt } */
+  // where the last frame was drawn from: pix(x, y, lift) gives a tile's place on the canvas (FRG.Guide draws arrows)
+  const vp = { ox: 0, oy: 0, z: 1 };
+  function pix(x, y, lift) { const [sx, sy] = I.toScreen(x, y); return [(sx - vp.ox) * vp.z, (sy - (lift || 0) - vp.oy) * vp.z]; }
   function render(view) {
     // the season turned while you're out: rebuild the ground and the sprites once
     if (M.outdoor && seasonNow() !== builtSeason) { winter = isWinter(); builtSeason = seasonNow(); buildGround(); buildObjects(); }
@@ -253,6 +256,7 @@ FRG.World = (function () {
     ox = ground.width <= vw ? (ground.width - vw) / 2 : Math.max(0, Math.min(ground.width - vw, ox));
     oy = ground.height <= vh ? (ground.height - vh) / 2 : Math.max(0, Math.min(ground.height - vh, oy));
     ox = Math.round(ox * z) / z; oy = Math.round(oy * z) / z;
+    vp.ox = ox; vp.oy = oy; vp.z = z;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (ground.width <= vw || ground.height <= vh) { ctx.fillStyle = M.bg || "#1b2027"; ctx.fillRect(0, 0, VW, VH); }
     ctx.imageSmoothingEnabled = z !== 1;
@@ -380,5 +384,5 @@ FRG.World = (function () {
     return out;
   }
 
-  return { init, load, refresh, flash, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom };
+  return { init, load, refresh, flash, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
 })();

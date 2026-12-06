@@ -22,6 +22,7 @@ FRG.Settings = (function () {
     { id: "gearDown", label: "Bike: lower gear", def: "q" },
     { id: "gearUp", label: "Bike: higher gear", def: "r" },
     { id: "logbook", label: "Logbook", def: "l" },
+    { id: "phone", label: "Phone", def: "p" },
     { id: "mute", label: "Mute sound", def: "m" }
   ];
   const RESERVED = new Set(["escape", "tab", "enter", " ", "+", "=", "-", "_", "arrowup", "arrowdown", "arrowleft", "arrowright", "control", "alt", "meta", "capslock", "os"]);

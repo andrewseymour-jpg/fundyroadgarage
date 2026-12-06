@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {},
       savedAt: 0
     };
   }
@@ -741,6 +741,7 @@ FRG.Game = (function () {
       updateBanner();
       autoExit();
       if (FRG.Loop) FRG.Loop.update(dt, player);
+      if (FRG.Phone) FRG.Phone.update(dt);
     }
     const mapId = FRG.World.map().id;
     const raceCars = playing && FRG.Race ? FRG.Race.sprites(mapId) : [];
@@ -753,6 +754,7 @@ FRG.Game = (function () {
     if (cam.snap) { cam.x = tx; cam.y = ty; cam.snap = false; }
     else { const k = 1 - Math.exp(-dt / 140); cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; }
     FRG.World.render({ people, cam, hour: hour(), weather: state.weather, season: state.season, dark: playing && FRG.Storm ? FRG.Storm.dark(mapId) : 0, gfx: FRG.Settings.gfx(), dt });
+    if (playing && !racing && FRG.Guide) FRG.Guide.draw(dt);
     if (playing) { updateHUD(); updateObjective(); }
     if (FRG.Audio && FRG.Audio.squeal) FRG.Audio.squeal(racing && !modalOpen() ? FRG.Race.squeal() : 0);
     if (FRG.Audio && playing) FRG.Audio.engine(modalOpen() ? 0 : racing ? FRG.Race.rpm() * 2 : FRG.Race && FRG.Race.dynoRpm() ? FRG.Race.dynoRpm() * 2 : onMoto() ? player.rpm || 0 : 0);
@@ -782,6 +784,7 @@ FRG.Game = (function () {
     if (FRG.Settings.is("gearDown", e)) { shiftGear(-1); return; }
     if (FRG.Settings.is("gearUp", e)) { shiftGear(1); return; }
     if (FRG.Settings.is("logbook", e)) { FRG.Places.logbook(); return; }
+    if (FRG.Settings.is("phone", e) && FRG.Phone) { FRG.Phone.open(); return; }
     if (FRG.Settings.is("mute", e) && FRG.Audio) { FRG.Audio.setMuted(!FRG.Audio.isMuted()); toast(FRG.Audio.isMuted() ? "Sound off" : "Sound on"); return; }
     held.add(k);
     if (ARROWS[k] || FRG.Settings.actionFor(k)) e.preventDefault();
@@ -896,6 +899,7 @@ FRG.Game = (function () {
       $("hud").classList.remove("hidden");
       startBtn.disabled = false;
       hudKey = ""; updateHUD(); objectiveChanged();
+      if (FRG.Phone) FRG.Phone.reset();
       if (isNew) {
         openModal("Fundy Road Garage", `<p>Your great-uncle has left you his old garage on the Fundy shore. The bays are full of junk, the sign is peeling, and the town still needs someone to fix its cars.</p>
           <p>Walk with <span class="kbd">W A S D</span> or the arrow keys, hold <span class="kbd">Shift</span> to hurry, and press <span class="kbd">E</span> to go in, talk or use things.</p>
@@ -939,6 +943,7 @@ FRG.Game = (function () {
     FRG.World.load("fundy");
     placePlayer(null);
     setupInput();
+    if (FRG.Phone) FRG.Phone.init();
     setupLogin();
     FRG.Settings.onChange(() => { nearKey = ""; });
     requestAnimationFrame(frame);
