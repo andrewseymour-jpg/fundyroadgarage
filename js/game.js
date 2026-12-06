@@ -109,6 +109,9 @@ FRG.Game = (function () {
     for (const d of [0.55, -0.55, 0.8, -0.8]) { const x = player.x + nx * d, y = player.y + ny * d; if (!FRG.World.blocked(x, y)) { player.x = x; player.y = y; return; } }
   }
   const bikeInGarage = (kind) => !bikes()[kind] && !(state.riding && state.ride === kind);
+  // the bicycle never goes inside: it lives outside the garage's office door, next to the front of the building
+  const BIKE_HOME = { map: "fundy", x: 8.3, y: 26.9, h: Math.PI / 2 };
+  function bikeHome() { if (state.flags && state.flags.bikeBuilt && !bikes().bike && !(state.riding && state.ride === "bike")) bikes().bike = Object.assign({}, BIKE_HOME); }
   // parked bikes on this map: drawn like people, and you can get on with Use
   function parkedBikes(mapId) {
     const out = [];
@@ -131,7 +134,8 @@ FRG.Game = (function () {
     if (!FRG.Maps[id].outdoor && state.riding) {
       if (onCar()) exitCar(true);
       // ride into the garage and the bike goes in with you; anywhere else it stays outside the door
-      else if (id === "garage") delete bikes()[state.ride];
+      else if (id === "garage" && state.ride === "dirt") delete bikes()[state.ride];
+      else if (id === "garage") bikes().bike = Object.assign({}, BIKE_HOME);
       else {
         // leave it beside the door, not on it
         parkRide(state.ride);
@@ -141,6 +145,7 @@ FRG.Game = (function () {
       state.riding = false;
     }
     state.map = id;
+    bikeHome();
     FRG.World.load(id);
     placePlayer(at ? { x: at[0], y: at[1] } : null);
     player.vx = player.vy = player.v = 0; player.phase = -1; cam.snap = true;
@@ -838,6 +843,7 @@ FRG.Game = (function () {
       if (!state.inv) state.inv = {};
       if (!FRG.Maps[state.map].outdoor) state.riding = false;
       if (state.riding && state.ride === "ev" && !(FRG.EV && FRG.EV.owned())) state.riding = false;
+      bikeHome();
       FRG.World.load(state.map);
       refreshLook();
       placePlayer(state.pos);

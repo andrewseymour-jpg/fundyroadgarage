@@ -170,9 +170,10 @@ FRG.Places = (function () {
         FRG.Grades.record("3.14", right ? 1 : 0, 1, { job: "bike", step: "question" });
         inv.chainLube -= 1; if (!inv.chainLube) delete inv.chainLube;
         f.bikeBuilt = true;
+        if (!G().state.bikes) G().state.bikes = {};
         G().addMinutes(40);
         FRG.World.refresh();
-        msg("Your bicycle", `<p>It rolls! Take it outside from the garage, then press <span class="kbd">${esc(FRG.Settings.keyLabel("ride"))}</span> to get on and off.</p>
+        msg("Your bicycle", `<p>It rolls! It's parked outside, by the garage door. Walk up to it and press <span class="kbd">${esc(FRG.Settings.keyLabel("ride"))}</span> to get on and off.</p>
           <p>Gears: <span class="kbd">${esc(FRG.Settings.keyLabel("gearDown"))}</span> for a lower gear (easy starts, hills, grass) and <span class="kbd">${esc(FRG.Settings.keyLabel("gearUp"))}</span> for a higher gear (fast on the road).</p>
           <p>Pedalling uses your energy. Eat to refuel.</p>`, () => G().objectiveChanged());
       }, false, 5);

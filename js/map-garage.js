@@ -124,7 +124,7 @@ FRG.Maps.garage = (function () {
       ...bayMachine(j, carSprite),
       // back wall: workbench and tool chest behind bay 1, compressor
       { sprite: "workbench", x: 0.8, y: 0, w: 2, d: 1 },
-      { sprite: "toolChest", x: 3.2, y: 0, w: 1, d: 1 },
+      { sprite: "toolChest@y", x: 3.2, y: 0, w: 1, d: 1 },
       { sprite: "compressor", x: 4.4, y: 0.1, w: 1, d: 1 },
       { sprite: "bikeFrame", x: 1.4, y: 1.15, w: 1, d: 1, block: false, when: () => f.bikeFrame && !f.bikeBuilt },
       // left wall: parts shelf, oil drum, battery charger
@@ -141,10 +141,9 @@ FRG.Maps.garage = (function () {
       // the small-engine stand (Apprentice Level 1)
       { sprite: "engineStand", x: 9.6, y: 1.2, w: 1, d: 1 },
       // office corner
-      { sprite: "desk@y", x: 10.75, y: 4.8, w: 1, d: 2 },
-      { sprite: "fileCabinet", x: 10.75, y: 6.9, w: 1, d: 1 },
-      { sprite: "coffee", x: 10.75, y: 7.9, w: 1, d: 1 },
-      { sprite: "bicycle@y", x: 9.35, y: 4.75, w: 1, d: 1, block: false, when: () => f.bikeBuilt && FRG.Game.bikeInGarage("bike") }
+      { sprite: "deskW", x: 10.75, y: 4.8, w: 1, d: 2 },
+      { sprite: "fileCabinetW", x: 10.75, y: 6.9, w: 1, d: 1 },
+      { sprite: "coffee", x: 10.75, y: 7.9, w: 1, d: 1 }
     ];
     return pieces;
   }
@@ -163,8 +162,7 @@ FRG.Maps.garage = (function () {
       { id: "engineStand", x: 10.1, y: 2.75, r: 1.1, label: "Small-engine stand", verb: "work on the engine" },
       { id: "panel", x: 8.3, y: 0.85, r: 0.8, label: "Electrical panel", verb: () => (FRG.Shop.billDue() ? "pay the power bill" : "check the power use") },
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
-      { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" },
-      { id: "bike", x: 9.9, y: 5.4, r: 0.8, label: "Your bicycle", verb: "take it outside", when: () => !!S().flags && S().flags.bikeBuilt && FRG.Game.bikeInGarage("bike") }
+      { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" }
     ],
     npcs: [
       { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" } }

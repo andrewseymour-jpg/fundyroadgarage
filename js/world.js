@@ -144,12 +144,13 @@ FRG.World = (function () {
     const add = (sp, o) => {
       const s = winter ? FRG.Art.snowy(sp) : FRG.Art.get(seasonal(sp)); if (!s) { console.warn("no sprite", sp); return; }
       const w = o.w || s.w, d = o.d || s.d;
-      objs.push({ s, x: o.x, y: o.y, x1: o.x + w, y1: o.y + d, key: o.x + w / 2 + o.y + d / 2, name: sp });
+      // small things (a tree trunk, a lamp post) block only their middle, not the whole tile they stand on, and are
+      // sorted by that middle too, so you can walk round in front of or behind them; (dx, dy) is where the picture goes
+      const base = sp.replace("@y", ""), core = CORE[base];
+      let x0 = o.x, y0 = o.y, x1 = o.x + w, y1 = o.y + d;
+      if (core && w <= 1.01 && d <= 1.01) { const cx = o.x + w / 2, cy = o.y + d / 2; x0 = cx - core; x1 = cx + core; y0 = cy - core; y1 = cy + core; }
+      objs.push({ s, dx: o.x, dy: o.y, x: x0, y: y0, x1, y1, key: o.x + w / 2 + o.y + d / 2, name: sp });
       if (o.block !== false) {
-        // small things (a tree trunk, a lamp post) block only their middle, not the whole tile they stand on
-        const base = sp.replace("@y", ""), core = CORE[base];
-        let x0 = o.x, y0 = o.y, x1 = o.x + w, y1 = o.y + d;
-        if (core && w <= 1.01 && d <= 1.01) { const cx = o.x + w / 2, cy = o.y + d / 2; x0 = cx - core; x1 = cx + core; y0 = cy - core; y1 = cy + core; }
         const bx0 = Math.max(0, Math.floor(x0 * Q + 0.01)), by0 = Math.max(0, Math.floor(y0 * Q + 0.01));
         const bx1 = Math.min(M.W * Q, Math.ceil(x1 * Q - 0.01)), by1 = Math.min(M.H * Q, Math.ceil(y1 * Q - 0.01));
         for (let Y = by0; Y < by1; Y++) for (let X = bx0; X < bx1; X++) solid[Y * M.W * Q + X] = 1;
@@ -258,7 +259,7 @@ FRG.World = (function () {
     // visible objects + people, then back to front
     const list = [], x0 = ox - 40, y0 = oy - 40, x1 = ox + vw + 40, y1 = oy + vh + 160;
     for (const o of objs) {
-      const [sx, sy] = I.toScreen(o.x, o.y), X = sx - o.s.ax, Y = sy - o.s.ay;
+      const [sx, sy] = I.toScreen(o.dx, o.dy), X = sx - o.s.ax, Y = sy - o.s.ay;
       if (X > x1 || Y > y1 || X + o.s.cv.width < x0 || Y + o.s.cv.height < y0) continue;
       o.X = X; o.Y = Y; list.push(o);
     }
@@ -276,8 +277,8 @@ FRG.World = (function () {
       if (it.X > x1 || it.Y > y1 || it.X + it.img.width < x0 || it.Y + it.img.height < y0) continue;
       (p.top ? over : list).push(it);
     }
-    list.sort(order);
-    for (const it of list.concat(over)) {
+    const drawn = depthSort(list);
+    for (const it of drawn.concat(over)) {
       const p = it.person;
       if (p && p.alpha != null) ctx.globalAlpha = p.alpha;
       const k = it.k || 1;
@@ -341,6 +342,34 @@ FRG.World = (function () {
     if (ab && !ba) return -1;
     if (ba && !ab) return 1;
     return a.key - b.key;
+  }
+  // back to front. order() is only right for two things that overlap on screen, and it isn't transitive, so a plain
+  // sort can put a person in front of a sofa they are behind. Instead: start from the x + y order, link each pair whose
+  // pictures overlap by order(), and draw anything only after everything it must be drawn over.
+  function depthSort(list) {
+    const n = list.length; list.sort((a, b) => a.key - b.key);
+    const R = list.map((it) => { const k = it.k || 1, img = it.img || it.s.cv; return [it.X, it.Y, it.X + img.width * k, it.Y + img.height * k]; });
+    const after = list.map(() => []), need = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = R[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = R[j];
+        if (a[0] >= b[2] || b[0] >= a[2] || a[1] >= b[3] || b[1] >= a[3]) continue;
+        if (order(list[i], list[j]) <= 0) { after[i].push(j); need[j]++; } else { after[j].push(i); need[i]++; }
+      }
+    }
+    // take the earliest (in x + y order) item that is free to draw; a loop (rare) is broken the same way
+    const out = [], done = new Uint8Array(n);
+    let lo = 0;
+    while (out.length < n) {
+      while (done[lo]) lo++;
+      let i = lo;
+      while (i < n && (done[i] || need[i] > 0)) i++;
+      if (i >= n) i = lo;
+      done[i] = 1; out.push(list[i]);
+      for (const j of after[i]) need[j]--;
+    }
+    return out;
   }
 
   return { init, load, refresh, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom };

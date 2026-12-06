@@ -83,6 +83,16 @@ window.FRG = window.FRG || {};
       box(c, P, 0.1, 0.05, 29, 1.8, 0.06, 20, "#c8b48a");                                   // board
       for (let k = 0; k < 4; k++) box(c, P, 0.25 + k * 0.42, 0.1, 33 + (k % 2) * 4, 0.3, 0.02, 10, ["#f6d58e", "#f4efe4", "#9fd3b0", "#f4efe4"][k]);
     }),
+    // the desk turned to face -x (against a right-hand wall): you see the back of its board
+    deskW: () => I.sprite(1, 2, 50, (c, P) => {
+      box(c, P, 0.1, 0, 0, 0.8, 2, 26, "#6b737c");
+      box(c, P, 0.1, 0, 26, 0.8, 2, 3, "#8a929c");
+      box(c, P, 0.35, 0.2, 29, 0.35, 0.5, 4, "#f4efe4"); box(c, P, 0.38, 0.24, 33, 0.3, 0.42, 1, "#e9c84a");   // work orders
+      box(c, P, 0.4, 1.2, 29, 0.25, 0.35, 6, DARK);                                                            // phone
+      box(c, P, 0.89, 0.1, 29, 0.06, 1.8, 20, "#a99878");                                                      // the back of the board
+    }),
+    // a file cabinet turned to face -x: its drawers are on the far side
+    fileCabinetW: () => I.sprite(1, 1, 50, (c, P) => { box(c, P, 0.15, 0.15, 0, 0.7, 0.7, 40, "#6b7480"); box(c, P, 0.15, 0.15, 40, 0.7, 0.7, 1, "#7d8691"); }),
     tarpTruck: () => I.sprite(3, 2, 64, (c, P) => {
       const t = "#6f7f5a";
       poly(c, [P(0, 0.2, 0), P(3, 0.2, 0), P(3, 1.8, 0), P(0, 1.8, 0)], "rgba(0,0,0,.15)");
