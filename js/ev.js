@@ -28,7 +28,7 @@ FRG.EV = (function () {
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const CAP = 34, HOME_KW = 1.4, L2_KW = 7.2, FAST_KW = 50, FAST_PRICE = 0.45, L2_COST = 450, TOW = 90, BUY = 400;
   const COLOR = "#2f7d6d", OWNER = "Ines Boudreau";
-  const PARK = { fundy: [6.6, 27.1, 0], farm: [30.6, 22.6, Math.PI], city: [7.5, 17.5, Math.PI] };
+  const PARK = { fundy: [8.2, 28.8, 0], farm: [30.6, 22.6, Math.PI], city: [7.5, 17.5, Math.PI] };
   const CHARGERS = { city: [5.5, 17.5] };
   const SEASON = { Winter: 1.25, Autumn: 1.08, Spring: 1.08, Summer: 1 };
   const HEAT_KW = { Winter: 3, Autumn: 1.5, Spring: 1.5, Summer: 0.6 };
@@ -284,9 +284,9 @@ FRG.EV = (function () {
 
   /* ------------------------------------------------------------------ roadside calls */
   const CALLS = {
-    fundy: { x: 33.2, y: 33.2, where: "on Shore Road, past the arena" },
+    fundy: { x: 37.5, y: 34, where: "on Shore Road, past the salvage yard" },
     farm: { x: 22.5, y: 22.1, where: "by the Coldwell farm gate" },
-    city: { x: 19.6, y: 26.1, where: `on a side street in ${FRG.Maps.city.name}` }
+    city: { x: 19.6, y: 27.1, where: `on a side street in ${FRG.Maps.city.name}` }
   };
   const FAULTS = {
     flat: { say: "A flat tire. And I've never changed one.", steps: [

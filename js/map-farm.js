@@ -17,7 +17,7 @@ FRG.Maps.farm = (function () {
     if (y >= 27) return "water";
     if (y >= 25) return "mud";                                   // the red mud flats
     if (y === 24) return "sand";
-    if (inBox(x, y, 28, 22, 35, 23)) return "road";              // the end of Shore Road
+    if (inBox(x, y, 28, 21, 35, 23)) return "road";              // the end of Shore Road
     if (y === 22) return "gravel";                               // the shore trail
     if (inBox(x, y, 20, 14, 21, 21)) return "dirt";              // the farm lane
     if (inBox(x, y, 10, 5, 24, 13)) return "gravel";             // the farmyard
@@ -53,7 +53,7 @@ FRG.Maps.farm = (function () {
     put("bench", 8, 21, 1, 1, false); put("bench", 17, 21, 1, 1, false);
     put("trailSign", 21, 21); put("rock", 5, 24); put("rock", 13, 24); put("rock", 26, 24);
     for (let x = 0; x < 28; x += 3) put("reeds", x, 23, 1, 1, false);
-    put("pole@y", 30, 21); put("pole@y", 24, 21);
+    put("pole@y", 30, 20); put("pole@y", 24, 20);
     // woods along the top and left, and trees around the edges of the fields
     for (let y = 0; y < 22; y++) for (let x = 0; x < W; x++) {
       if (taken.has(key(x, y)) || ground(x, y) !== "grass") continue;
@@ -89,7 +89,7 @@ FRG.Maps.farm = (function () {
       { id: "shoreBench", x: 8.5, y: 21.7, r: 1.2, label: "Shore trail", verb: "look at the bay" }
     ],
     npcs: [],
-    exits: [{ x: 35.4, y: 22.5, r: 1.2, to: "fundy", at: [3, 35.5], h: 0, road: "shore", from: "farm", label: "Fundy Road", verb: "go back to town" }],
+    exits: [{ x: 35.4, y: 22.5, r: 1.2, to: "fundy", at: [3, 36.5], h: 0, road: "shore", from: "farm", label: "Fundy Road", verb: "go back to town" }],
     spawn: [33.5, 22.5],
     waterDist: (p) => Math.max(0, 27 - p.y)
   };

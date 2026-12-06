@@ -105,7 +105,7 @@ FRG.Cast = (function () {
     doucette: {
       name: "Remy Doucette", role: "Lobster fisher",
       look: { skin: "#c98e62", hair: "#1c1a1a", shirt: "#c9852b", pants: "#2a3440", hat: "#c8553d" },
-      where: [["fundy", 30.5, 39.6, 2, 5, 13], ["fundy", 27.6, 37.4, 1, 13, 18]],
+      where: [["fundy", 30.5, 39.6, 2, 5, 13], ["fundy", 27.6, 38.4, 1, 13, 18]],
       lines: [
         "Up at four, home by one. That's fishing.",
         "My boat has a diesel. Big, slow, and it never quits.",
@@ -124,7 +124,7 @@ FRG.Cast = (function () {
     pyke: {
       name: "Jordan Pyke", role: "Has a first car",
       look: { skin: "#f2c9a5", hair: "#c9a24e", shirt: "#8c2f2f", pants: "#4a5a6a" },
-      where: [["fundy", 16.2, 28.1, 1, 8, 15, WEEKDAYS], ["fundy", 8.6, 7.6, 1, 15, 20, WEEKDAYS], ["fundy", 7.6, 12.6, 1, 10, 18, WEEKEND]],
+      where: [["fundy", 16.2, 27.6, 1, 8, 15, WEEKDAYS], ["fundy", 8.6, 7.6, 1, 15, 20, WEEKDAYS], ["fundy", 7.6, 12.6, 1, 10, 18, WEEKEND]],
       lines: [
         "My car is older than me. It has character.",
         "Gas is so expensive. I try to drive less.",
@@ -143,7 +143,7 @@ FRG.Cast = (function () {
     melanson: {
       name: "Barb Melanson", role: "School bus driver",
       look: { skin: "#e8b48a", hair: "#8a8a8a", shirt: "#2f5d8c", pants: "#3a3a3a" },
-      where: [["fundy", 22.5, 25.4, 1, 7, 9, WEEKDAYS], ["fundy", 22.5, 25.4, 1, 14, 16, WEEKDAYS], ["fundy", 34.8, 28.2, 1, 10, 16, [5]]],
+      where: [["fundy", 22.5, 25.4, 1, 7, 9, WEEKDAYS], ["fundy", 22.5, 25.4, 1, 14, 16, WEEKDAYS], ["fundy", 34.8, 27.4, 1, 10, 16, [5]]],
       lines: [
         "Forty-two kids, one bus, zero excuses.",
         "The bus is a diesel. I walk around it every morning: lights, tires, brakes.",
@@ -162,7 +162,7 @@ FRG.Cast = (function () {
     hiltz: {
       name: "Stu Hiltz", role: "Retired stock-car racer",
       look: { skin: "#f2c9a5", hair: "#8a8a8a", shirt: "#3a3a42", pants: "#5a4a36", hat: "#e0b23b" },
-      where: [["speedway", 30.2, 39.4, 1, 10, 17, [5, 6]], ["fundy", 18.5, 18.5, 1, 9, 12, [0, 1, 2, 3, 4]], ["fundy", 11.2, 25.6, 3, 14, 17, [0, 1, 2, 3, 4]]],
+      where: [["speedway", 30.2, 39.4, 1, 10, 17, [5, 6]], ["fundy", 18.5, 18.5, 1, 9, 12, [0, 1, 2, 3, 4]], ["fundy", 10.3, 25.6, 3, 14, 17, [0, 1, 2, 3, 4]]],
       lines: [
         "In my day we raced on dirt, and we liked it.",
         "Low gear to pull, high gear to fly. That's all you need to know about gears.",

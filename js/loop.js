@@ -10,7 +10,7 @@ window.FRG = window.FRG || {};
 FRG.Loop = (function () {
   const G = () => FRG.Game, st = () => FRG.Game.state;
   // checkpoints around town, in order (tile centres; each is about a road wide)
-  const CP = [[12.5, 25], [12.5, 10], [28, 9.5], [44.5, 12], [45, 20.5], [46.5, 28], [40, 35.5], [22, 35.5], [12.5, 33.5]];
+  const CP = [[12.5, 25], [12.5, 10.5], [28, 10], [44.5, 13], [45, 20], [46.5, 28], [40, 36], [22, 36], [12.5, 33.5]];
   const R = 2.3;
   let run = null, inStart = false;
   const L = () => { const s = st(); if (!s.loop || typeof s.loop !== "object") s.loop = {}; if (!s.loop.best) s.loop.best = {}; return s.loop; };

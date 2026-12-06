@@ -187,7 +187,7 @@ FRG.Maps.speedway = (function () {
       { id: "grandstand", x: 28.5, y: 38.8, r: 2, label: "Grandstand", verb: "look", use: () => FRG.Race.look() }
     ],
     npcs: [],
-    exits: [{ x: 0.6, y: 59.5, r: 1.2, to: "city", at: [38.4, 10.5], label: "Mercer Falls", verb: "go back to the city" }],
+    exits: [{ x: 0.6, y: 59.5, r: 1.2, to: "city", at: [37.6, 11.5], label: "Mercer Falls", verb: "go back to the city" }],
     spawn: [2.5, 59.5],
     life: { walkers: [], gulls: [] }
   };

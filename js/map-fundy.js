@@ -24,36 +24,37 @@ FRG.Maps.fundy = (function () {
   const N = 48;
 
   function isRoad(x, y) {
-    if ((x === 12 || x === 13) && y <= 36) return true;                  // the trunk road
-    if (y === 20 || y === 21) return true;                               // Main Street
-    if ((y === 9 || y === 10) && x >= 14 && x <= 40) return true;        // the lane
-    if ((y === 28 || y === 29) && x >= 14 && x <= 36) return true;       // School Road (it ends at the salvage yard gate)
-    if ((x === 30 || x === 31) && y >= 21 && y <= 36) return true;       // Wharf Road
-    if ((y === 35 || y === 36) && x >= 0 && x <= 47) return true;        // Shore Road (west, it runs on to the farms)
+    // every road is three tiles wide, so a car has room
+    if (x >= 11 && x <= 13 && y <= 37) return true;                      // the trunk road
+    if (y >= 19 && y <= 21) return true;                                 // Main Street
+    if (y >= 9 && y <= 11 && x >= 14 && x <= 40) return true;            // the lane
+    if (y >= 28 && y <= 30 && x >= 14 && x <= 36) return true;           // School Road (it ends at the salvage yard gate)
+    if (x >= 29 && x <= 31 && y >= 21 && y <= 37) return true;           // Wharf Road
+    if (y >= 35 && y <= 37 && x >= 0 && x <= 47) return true;            // Shore Road (west, it runs on to the farms)
     return false;
   }
   const inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
   // dirt paths on the east side, where no road joins the streets: the end of the lane down to Main Street, and down
   // past the salvage yard to Shore Road. With the trunk road they make a loop around town.
-  const isPath = (x, y) => (inBox(x, y, 41, 9, 45, 10) || inBox(x, y, 44, 11, 45, 19) || inBox(x, y, 46, 22, 47, 34));
+  const isPath = (x, y) => (inBox(x, y, 41, 9, 45, 11) || inBox(x, y, 44, 11, 45, 19) || inBox(x, y, 46, 22, 47, 34));
   function ground(x, y) {
     if (x < 0 || y < 0 || x >= N || y >= N) return "water";
-    if ((x === 30 || x === 31) && y >= 37 && y <= 45) return "plank";            // the wharf
-    if (inBox(x, y, 40, 37, 45, 40)) return y === 37 || x === 40 || x === 45 ? "sand" : "grass";   // the lighthouse point
+    if ((x === 30 || x === 31) && y >= 38 && y <= 45) return "plank";            // the wharf
+    if (inBox(x, y, 40, 38, 45, 40)) return y === 38 || x === 40 || x === 45 ? "sand" : "grass";   // the lighthouse point
     if (y >= 41) return "water";
-    if (y >= 38) return "mud";                                                     // Fundy red mud at low tide
-    if (y === 37) return "sand";
     if (isRoad(x, y)) return "road";
+    if (y >= 39) return "mud";                                                     // Fundy red mud at low tide
+    if (y === 38) return "sand";
     if (isPath(x, y)) return "dirt";
     if (inBox(x, y, 3, 10, 5, 11)) return "water";                                 // the duck pond in the park
-    if (inBox(x, y, 3, 18, 44, 19) || inBox(x, y, 14, 22, 29, 22)) return "sidewalk";  // Main Street sidewalks
+    if (inBox(x, y, 3, 18, 44, 18) || inBox(x, y, 14, 22, 28, 22)) return "sidewalk";  // Main Street sidewalks
     if (x === 6 && inBox(x, y, 6, 10, 6, 17)) return "sidewalk";                   // park paths
     if (y === 13 && inBox(x, y, 7, 13, 11, 13)) return "sidewalk";
     if (inBox(x, y, 3, 22, 11, 30)) return "gravel";                               // the garage lot
     if (inBox(x, y, 36, 23, 45, 33)) return "gravel";                              // salvage yard
     if (inBox(x, y, 21, 23, 24, 27)) return "concrete";                            // school parking lot
-    if (inBox(x, y, 24, 30, 29, 34)) return inBox(x, y, 26, 31, 27, 33) ? "pool" : "concrete";   // the outdoor pool
-    if (inBox(x, y, 15, 30, 23, 34)) return "lawn";                                // the school field
+    if (inBox(x, y, 24, 31, 28, 34)) return inBox(x, y, 26, 32, 27, 33) ? "pool" : "concrete";   // the outdoor pool
+    if (inBox(x, y, 15, 31, 23, 34)) return "lawn";                                // the school field
     if (inBox(x, y, 3, 3, 10, 8)) return inBox(x, y, 4, 4, 7, 7) ? "clay" : "lawn";   // the ball field
     if (inBox(x, y, 3, 10, 11, 17)) return "lawn";                                 // the park
     return "grass";
@@ -78,7 +79,7 @@ FRG.Maps.fundy = (function () {
     { id: "houseA3", name: "Jean-Luc's house", sprite: "houseB", x: 26, y: 5, w: 3, d: 3 },
     { id: "houseA4", name: "The Arsenault house", sprite: "houseA", x: 31, y: 5, w: 3, d: 3 },
     { id: "houseA5", name: "Abby's house", sprite: "houseC", x: 36, y: 5, w: 3, d: 3 },
-    { id: "houseS2", name: "Mr. Nkemelu's house", sprite: "houseA", x: 32, y: 30, w: 3, d: 3 }
+    { id: "houseS2", name: "Mr. Nkemelu's house", sprite: "houseA", x: 32, y: 31, w: 3, d: 3 }
   ];
   BUILDINGS.forEach((b) => { if (!b.door) b.door = [b.x + b.w / 2, b.y + b.d + 0.55]; });
   const BUS_STOP = [17, 18], TRAILHEAD = [12.5, 0.9];
@@ -124,23 +125,23 @@ FRG.Maps.fundy = (function () {
 
     // the bus shelter on Main Street, and the end of the trunk road where the old logging road starts
     put("busStop", BUS_STOP[0], BUS_STOP[1]);
-    put("gateX", 12, 0, 2, 1);
+    put("gateX", 11.5, 0, 2, 1);
     put("trailSign", 1, 34);                     // the shore trail, out to the farms
     // the garage lot: pumps by the road, a parked pickup, tires and crates
-    put("pump", 10, 27); put("pump", 10, 29);
-    put("truckYellow", 7, 28, 2, 1); put("tires", 4, 27); put("crates", 4, 29); put("tires", 9, 22);
+    put("pump", 3, 27); put("pump", 3, 29);
+    put("truckYellow", 4.2, 29.4, 2, 1); put("tires", 3, 23); put("crates", 3, 24.6); put("tires", 9, 22);
     // street lamps and hydrants along Main Street
     for (let x = 15; x <= 43; x += 4) put("lamp", x, 18, 1, 1);
-    put("hydrant", 21, 19); put("hydrant", 33, 19); put("hydrant", 14, 22);
+    put("hydrant", 21, 18); put("hydrant", 33, 18); put("hydrant", 14, 22);
     put("bench", 18, 18, 1, 1, false); put("bench", 29, 18, 1, 1, false);
     put("flowers", 20, 18, 1, 1, false); put("flowers", 26, 18, 1, 1, false); put("flowers", 38, 17, 1, 1, false);
     // parked cars on Main Street
     put("carBlue", 24, 18, 2, 1); put("carRedF", 36, 18, 2, 1);
 
     // power poles and wires along the trunk road and Shore Road
-    const TRUNK = [2, 8, 14, 26, 32], SHORE = [8, 14, 21, 32, 38, 44];
-    TRUNK.forEach((y) => put("pole", 11, y, 1, 1));
-    for (const w of wires(TRUNK)) out.push({ sprite: w.sprite, x: 11, y: w.at, w: 1, d: 1, block: false });
+    const TRUNK = [2, 8, 14, 26, 32], SHORE = [8, 14, 21, 35, 43];
+    TRUNK.forEach((y) => put("pole", 10, y, 1, 1));
+    for (const w of wires(TRUNK)) out.push({ sprite: w.sprite, x: 10, y: w.at, w: 1, d: 1, block: false });
     SHORE.forEach((x) => put("pole@y", x, 34, 1, 1));
     for (const w of wires(SHORE)) out.push({ sprite: w.sprite + "@y", x: w.at, y: 34, w: 1, d: 1, block: false });
 
@@ -151,30 +152,30 @@ FRG.Maps.fundy = (function () {
     for (const [x, y] of [[3, 12], [5, 12], [4, 12]]) put("reeds", x, y, 1, 1, false);
     put("bench", 5, 13, 1, 1, false); put("bench", 9, 12, 1, 1, false);
     put("picnic", 9, 11); put("picnic", 10, 14); put("flowers", 7, 14, 1, 1, false); put("flowers", 7, 17, 1, 1, false);
-    put("lamp", 7, 13, 1, 1); put("signBoard", 11, 12, 1, 1);
+    put("lamp", 7, 13, 1, 1); put("signBoard", 10, 12, 1, 1);
     put("mapleRed", 3, 17); put("mapleOrange", 10, 10); put("birch", 4, 13, 1, 1, false);
     // the school: buses and cars in the lot, the field with its goals
     put("bus@y", 21, 23, 1, 3); put("carWhite@y", 23, 24, 1, 2); put("carTealF@y", 24, 23, 1, 2);
-    put("goalY", 15, 31, 1, 2); put("goalY", 23, 31, 1, 2); put("bleachersBack", 18, 34, 2, 1);
+    put("goalY", 15, 32, 1, 2); put("goalY", 23, 32, 1, 2); put("bleachersBack", 18, 34, 2, 1);
     put("flag", 14, 26); put("bench", 14, 24, 1, 1, false);
     // the pool: a low fence with a gate on School Road, and a lifeguard chair
-    for (let x = 24; x <= 29; x++) { if (x !== 25) put("fenceLowX", x, 30, 1, 1); put("fenceLowX", x, 34, 1, 1); }
-    for (let y = 31; y <= 33; y++) { put("fenceLowY", 24, y, 1, 1); put("fenceLowY", 29, y, 1, 1); }
-    put("lifeguard", 28, 32);
+    for (let x = 24; x <= 28; x++) { if (x !== 25) put("fenceLowX", x, 31, 1, 1); put("fenceLowX", x, 34, 1, 1); }
+    for (let y = 32; y <= 33; y++) { put("fenceLowY", 24, y, 1, 1); put("fenceLowY", 28, y, 1, 1); }
+    put("lifeguard", 25, 33);
     // the arena
     put("flowers", 36, 27, 1, 1, false);
     // salvage yard: a fence around it (the gate faces School Road) and rows of wrecks
     for (let x = 36; x <= 45; x++) { put("fenceX", x, 23, 1, 1); put("fenceX", x, 33, 1, 1); }
-    for (let y = 24; y <= 32; y++) { if (y !== 28 && y !== 29) put("fenceY", 36, y, 1, 1); put("fenceY", 45, y, 1, 1); }
+    for (let y = 24; y <= 32; y++) { if (y < 28 || y > 30) put("fenceY", 36, y, 1, 1); put("fenceY", 45, y, 1, 1); }
     const wrecks = ["wreckRust", "wreckBlue", "wreckGreen"];
     for (let y = 27; y <= 31; y += 2) for (let x = 39; x <= 44; x += 3) if (R() < 0.85) put(wrecks[Math.floor(R() * 3)], x, y, 2, 1);
     put("tires", 43, 25); put("tires", 44, 25); put("towTruck", 40, 25, 2, 1);
     // the shore: the wharf with a boat and traps, picnic tables, the lighthouse point
-    put("boat", 32, 41, 2, 3, true); put("traps", 29, 38); put("traps", 29, 39);
-    put("picnic", 20, 37); put("picnic", 24, 37); put("bench", 36, 37, 1, 1, false);
-    for (const [x, y] of [[41, 40], [44, 40], [45, 39], [40, 39]]) put("rock", x, y);
+    put("boat", 32, 41, 2, 3, true); put("traps", 29, 39); put("traps", 29, 40);
+    put("picnic", 20, 38); put("picnic", 24, 38); put("bench", 36, 38, 1, 1, false);
+    for (const [x, y] of [[44, 40], [45, 39], [40, 39]]) put("rock", x, y);
     // a forest along the top and left edges, and trees scattered on the grass
-    for (let y = 0; y < 37; y++) for (let x = 0; x < N; x++) {
+    for (let y = 0; y < 38; y++) for (let x = 0; x < N; x++) {
       if (!free(x, y) || isRoad(x, y)) continue;
       const edge = x < 3 || (y < 3 && x > 10) || x > 44;
       const p = edge ? 0.55 : 0.08;
@@ -192,31 +193,32 @@ FRG.Maps.fundy = (function () {
     const line = (x0, y0, x1, y1, col, w) => { const [a, b] = P(x0, y0), [e, f] = P(x1, y1); c.strokeStyle = col; c.lineWidth = w || 2; c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.stroke(); };
     const near = (v, lo, hi) => v >= lo && v <= hi;
     // centre lines, broken at the crossings
-    for (let y = 0; y <= 36; y += 2) if (!near(y, 19, 22) && !near(y, 27, 30) && y < 34) dash(c, 13, y + 0.2, 13, y + 0.8, Y);
-    for (let x = 0; x < N; x += 2) if (!near(x, 11, 14) && !near(x, 29, 32)) dash(c, x + 0.2, 21, x + 0.8, 21, Y);
-    for (let x = 1; x < 47; x += 2) if (!near(x, 11, 14) && !near(x, 29, 32)) dash(c, x + 0.2, 36, x + 0.8, 36);
-    for (let x = 15; x < 36; x += 2) if (!near(x, 29, 32)) dash(c, x + 0.2, 29, x + 0.8, 29);
-    for (let y = 22; y < 35; y += 2) if (!near(y, 27, 30)) dash(c, 31, y + 0.2, 31, y + 0.8, Y);
+    for (let y = 0; y <= 36; y += 2) if (!near(y, 18, 22) && !near(y, 27, 31) && y < 34) dash(c, 12.5, y + 0.2, 12.5, y + 0.8, Y);
+    for (let x = 0; x < N; x += 2) if (!near(x, 10, 14) && !near(x, 28, 32)) dash(c, x + 0.2, 20.5, x + 0.8, 20.5, Y);
+    for (let x = 1; x < 47; x += 2) if (!near(x, 10, 14) && !near(x, 28, 32)) dash(c, x + 0.2, 36.5, x + 0.8, 36.5);
+    for (let x = 15; x < 36; x += 2) if (!near(x, 28, 32)) dash(c, x + 0.2, 29.5, x + 0.8, 29.5);
+    for (let x = 15; x < 40; x += 2) dash(c, x + 0.2, 10.5, x + 0.8, 10.5);
+    for (let y = 22; y < 35; y += 2) if (!near(y, 27, 31)) dash(c, 30.5, y + 0.2, 30.5, y + 0.8, Y);
     // crosswalks at the corner of Main Street and the trunk road, and in front of the school
-    for (let k = 0.15; k < 2; k += 0.3) { line(14.15, 20 + k, 14.85, 20 + k, W, 3); line(12 + k, 19.15, 12 + k, 19.85, W, 3); line(17.6 + k * 0.6, 28.1, 17.6 + k * 0.6, 29.9, W, 3); }
+    for (let k = 0.15; k < 3; k += 0.3) { line(14.15, 19 + k, 14.85, 19 + k, W, 3); line(11 + k, 18.15, 11 + k, 18.85, W, 3); line(17.4 + k * 0.4, 28.1, 17.4 + k * 0.4, 30.9, W, 3); }
     // school parking stalls and the bus lane
     for (let x = 22; x <= 25; x++) line(x, 23.1, x, 25.6, W, 1.5);
     c.font = "800 14px Archivo, Arial"; c.fillStyle = "rgba(233,226,208,.8)"; c.save(); const [bx, by] = P(21.5, 26.6); c.setTransform(1, 0.5, -1, 0.5, bx, by); c.textAlign = "center"; c.fillText("BUS", 0, 0); c.restore();
     // the school field: border, half way line and centre circle
-    const fl = [[15.3, 30.3], [23.7, 30.3], [23.7, 34.7], [15.3, 34.7]];
+    const fl = [[15.3, 31.3], [23.7, 31.3], [23.7, 34.7], [15.3, 34.7]];
     for (let i = 0; i < 4; i++) line(fl[i][0], fl[i][1], fl[(i + 1) % 4][0], fl[(i + 1) % 4][1], "rgba(255,255,255,.75)", 2);
-    line(19.5, 30.3, 19.5, 34.7, "rgba(255,255,255,.75)", 2);
-    c.beginPath(); for (let a = 0; a <= 6.3; a += 0.2) { const [px, py] = P(19.5 + Math.cos(a) * 1.1, 32.5 + Math.sin(a) * 1.1); a ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
+    line(19.5, 31.3, 19.5, 34.7, "rgba(255,255,255,.75)", 2);
+    c.beginPath(); for (let a = 0; a <= 6.3; a += 0.2) { const [px, py] = P(19.5 + Math.cos(a) * 1.1, 33 + Math.sin(a) * 1.1); a ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
     // the ball field: base paths, foul lines and bases
     const home = [4.5, 4.5], b1 = [7.2, 4.5], b2 = [7.2, 7.2], b3 = [4.5, 7.2];
     line(home[0], home[1], 10.8, home[1], "rgba(255,255,255,.8)", 2); line(home[0], home[1], home[0], 8.8, "rgba(255,255,255,.8)", 2);
     c.fillStyle = "#86b86f"; c.beginPath(); [[5.3, 5.3], [6.6, 5.3], [6.6, 6.6], [5.3, 6.6]].forEach(([x, y], i) => { const [px, py] = P(x, y); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.fill();
     for (const [x, y] of [home, b1, b2, b3]) { const [px, py] = P(x, y); c.fillStyle = "#f4efe4"; c.fillRect(px - 4, py - 2, 8, 4); }
     // the pool: lane ropes and a darker deep end
-    c.fillStyle = "rgba(20,60,110,.18)"; c.beginPath(); [[26, 32.5], [28, 32.5], [28, 34], [26, 34]].forEach(([x, y], i) => { const [px, py] = P(x, y); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.fill();
-    for (const x of [26.67, 27.33]) line(x, 31.1, x, 33.9, "rgba(255,255,255,.6)", 1.5);
+    c.fillStyle = "rgba(20,60,110,.18)"; c.beginPath(); [[26, 33], [28, 33], [28, 34], [26, 34]].forEach(([x, y], i) => { const [px, py] = P(x, y); i ? c.lineTo(px, py) : c.moveTo(px, py); }); c.fill();
+    for (const x of [26.67, 27.33]) line(x, 32.1, x, 33.9, "rgba(255,255,255,.6)", 1.5);
     // the path out to the lighthouse
-    for (let k = 0; k < 4; k++) { const [px, py] = P(43 + (k % 2) * 0.3, 36.9 + k * 0.35); c.fillStyle = "#c9c3b5"; c.beginPath(); c.ellipse(px, py, 7, 3.5, 0, 0, 7); c.fill(); }
+    for (let k = 0; k < 4; k++) { const [px, py] = P(43 + (k % 2) * 0.3, 37.9 + k * 0.35); c.fillStyle = "#c9c3b5"; c.beginPath(); c.ellipse(px, py, 7, 3.5, 0, 0, 7); c.fill(); }
   }
 
   // looks for the townsfolk
@@ -234,29 +236,29 @@ FRG.Maps.fundy = (function () {
     walkers: [
       { look: 0, path: [[15, 18.55], [43.5, 18.55]], speed: 1.1 },
       { look: 1, path: [[43, 18.6], [15.5, 18.6]], speed: 1.0, start: 0.4 },
-      { look: 2, path: [[14.6, 27.55], [29.4, 27.55]], speed: 0.9 },
-      { look: 3, path: [[5, 37.5], [28.6, 37.5]], speed: 1.0 },
-      { look: 6, path: [[30.6, 37.4], [30.9, 44.2]], speed: 0.7, pause: 6 },
+      { look: 2, path: [[14.6, 27.6], [28.6, 27.6]], speed: 0.9 },
+      { look: 3, path: [[5, 38.5], [28.6, 38.5]], speed: 1.0 },
+      { look: 6, path: [[30.6, 38.4], [30.9, 44.2]], speed: 0.7, pause: 6 },
       { look: 4, path: [[6.5, 17.6], [6.5, 13.5], [11.5, 13.5]], speed: 1.0 },
       { look: 5, path: [[14.5, 8.55], [40, 8.55]], speed: 1.1, start: 0.6 },
       { look: 2, path: [[22.5, 22.5], [29.4, 22.5]], speed: 0.9, start: 0.2 },
       // a pick-up soccer game: two on each side, chasing the ball (see games)
-      { look: 1, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [8, 19], chase: 1 },
-      { look: 4, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [8, 19], chase: -1 },
-      { look: 6, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [15, 19], chase: 1, speed: 0.85 },
-      { look: 2, wander: [16, 30.6, 22.6, 34.4], run: true, hours: [15, 19], chase: -1, speed: 0.9 },
+      { look: 1, wander: [16, 31.6, 22.6, 34.4], run: true, hours: [8, 19], chase: 1 },
+      { look: 4, wander: [16, 31.6, 22.6, 34.4], run: true, hours: [8, 19], chase: -1 },
+      { look: 6, wander: [16, 31.6, 22.6, 34.4], run: true, hours: [15, 19], chase: 1, speed: 0.85 },
+      { look: 2, wander: [16, 31.6, 22.6, 34.4], run: true, hours: [15, 19], chase: -1, speed: 0.9 },
       { look: 0, wander: [3.4, 13.4, 5.6, 16.6], hours: [8, 20] }
     ],
     // cars drive in their lane (lane centres), turning at each corner; "wrap" cars drive off one edge and come back on the other
     cars: [
-      { route: [[13.5, 21.5], [30.5, 21.5], [30.5, 35.5], [13.5, 35.5]], loop: true, look: 0, start: 0 },
-      { route: [[13.5, 21.5], [30.5, 21.5], [30.5, 35.5], [13.5, 35.5]], loop: true, look: 4, start: 0.5 },
-      { route: [[49, 20.5], [-2, 20.5]], look: 2, start: 0.1 },
-      { route: [[-2, 21.5], [49, 21.5]], look: 3, start: 0.65 },
-      { route: [[49, 20.5], [-2, 20.5]], look: 1, start: 0.7, day: true }
+      { route: [[13.25, 21.25], [29.75, 21.25], [29.75, 35.75], [13.25, 35.75]], loop: true, look: 0, start: 0 },
+      { route: [[13.25, 21.25], [29.75, 21.25], [29.75, 35.75], [13.25, 35.75]], loop: true, look: 4, start: 0.5 },
+      { route: [[49, 19.75], [-2, 19.75]], look: 2, start: 0.1 },
+      { route: [[-2, 21.25], [49, 21.25]], look: 3, start: 0.65 },
+      { route: [[49, 19.75], [-2, 19.75]], look: 1, start: 0.7, day: true }
     ],
     // the soccer ball on the school field, and a game of catch on the ball diamond
-    games: [{ kind: "soccer", box: [15.8, 30.8, 22.8, 34.2], hours: [8, 19] },
+    games: [{ kind: "soccer", box: [15.8, 31.8, 22.8, 34.2], hours: [8, 19] },
       { kind: "catch", at: [[5.2, 6.6], [8.2, 4.4]], looks: [3, 7], hours: [9, 19] }],
     boats: [{ sprite: "boat@y", y: 44.2, x0: -4, x1: 52, speed: 0.55 }],
     gulls: [[22, 41, 3], [36, 39, 2.4], [8, 42, 3.5], [44, 43, 2.6], [28, 45, 2]],
@@ -272,14 +274,14 @@ FRG.Maps.fundy = (function () {
       { id: "busStop", x: BUS_STOP[0] + 0.5, y: BUS_STOP[1] + 1.2, r: 1.4, label: "Bus stop", verb: "check the bus times" },
       { id: "trailhead", x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, label: "Old logging road", verb: "look", when: () => !(FRG.Game.state.riding && FRG.Game.state.ride === "dirt") },
       { id: "swings", x: 4.5, y: 17.4, r: 1.2, label: "Playground", verb: "swing" },
-      { id: "pool", x: 25.5, y: 29.85, r: 1.1, label: "Outdoor pool", verb: "look" },
+      { id: "pool", x: 25.5, y: 30.6, r: 1.1, label: "Outdoor pool", verb: "look" },
       { id: "ballField", x: 8.5, y: 9.2, r: 1.4, label: "Ball field", verb: "look" }
     ],
     npcs: [],
     // west: Shore Road out to the farms (on foot, straight there; riding, along the road). East: Route 2, by car
-    exits: [{ x: 0.6, y: 35.5, r: 1.2, to: "farm", at: [32.6, 22.5], h: Math.PI, road: "shore", from: "fundy", label: "Shore Road", verb: "go out to the farms" },
+    exits: [{ x: 0.6, y: 36.5, r: 1.4, to: "farm", at: [32.6, 22.5], h: Math.PI, road: "shore", from: "fundy", label: "Shore Road", verb: "go out to the farms" },
       { x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, road: "log", from: "fundy", label: "Old logging road", verb: "ride up the logging road", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "dirt" },
-      { x: 47.4, y: 20.6, r: 1.4, road: "hwy", from: "fundy", label: "Route 2", verb: "drive to Mercer Falls", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "ev" }],
+      { x: 47.4, y: 20.5, r: 1.5, road: "hwy", from: "fundy", label: "Route 2", verb: "drive to Mercer Falls", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "ev" }],
     spawn: [12.5, 26.5],
     waterDist: (p) => Math.max(0, 41 - p.y)
   };

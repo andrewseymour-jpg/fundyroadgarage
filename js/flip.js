@@ -199,7 +199,7 @@ FRG.Flip = (function () {
   }
   const spot = { id: "flip", x: 3.1, y: 2.3, r: 0.9, when: () => !!project() && project().stage !== "listed",
     label: () => (project() ? KINDS[project().kind].name : ""), verb: () => { const p = project(); return !p ? "" : p.stage === "fixed" ? "look" : evening() ? "fix it" : "fix it after 5 pm"; }, use: bench };
-  const boardSpot = { id: "swap", x: 11.5, y: 13.3, r: 1.2, label: "Swap board", verb: () => (project() && project().stage === "fixed" ? "sell what you fixed" : "read"), use: board };
+  const boardSpot = { id: "swap", x: 10.5, y: 13.4, r: 1.2, label: "Swap board", verb: () => (project() && project().stage === "fixed" ? "sell what you fixed" : "read"), use: board };
 
   // small machines for the bench (the big ones in map-garage's BAY are for the lift)
   const I = FRG.Iso, A = FRG.Art;

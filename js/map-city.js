@@ -9,24 +9,24 @@ FRG.Maps = FRG.Maps || {};
 FRG.Maps.city = (function () {
   const W = 40, H = 36;
   const CITY_NAME = "Mercer Falls";
-  // avenues run along y (x = 10-11, 26-27), streets along x (y = 10-11, 23-24)
-  const road = (x, y) => x === 10 || x === 11 || x === 26 || x === 27 || y === 10 || y === 11 || y === 23 || y === 24;
-  const side = (x, y) => x === 9 || x === 12 || x === 25 || x === 28 || y === 9 || y === 12 || y === 22 || y === 25;
+  // avenues run along y (x = 10-12, 26-28), streets along x (y = 10-12, 23-25): three tiles wide, room for a car
+  const road = (x, y) => (x >= 10 && x <= 12) || (x >= 26 && x <= 28) || (y >= 10 && y <= 12) || (y >= 23 && y <= 25);
+  const side = (x, y) => x === 9 || x === 13 || x === 25 || x === 29 || y === 9 || y === 13 || y === 22 || y === 26;
   function ground(x, y) {
     if (road(x, y)) return "road";
     if (side(x, y)) return "sidewalk";
-    if (x >= 14 && x <= 23 && y >= 14 && y <= 20) return "lawn";      // the college quad
-    if (x >= 13 && x <= 24 && y >= 13 && y <= 21) return "brick";
-    if (x >= 29 && x <= 38 && y >= 13 && y <= 21) return "concrete";   // dealership lot
-    if (x >= 29 && x <= 38 && y >= 26 && y <= 34) return "concrete";   // diesel shop yard
-    if (x >= 1 && x <= 8 && y >= 26 && y <= 34) return "concrete";     // warehouse yard
-    if (x >= 13 && x <= 24 && y >= 26 && y <= 33) return "concrete";   // bus terminal
-    if (x >= 1 && x <= 8 && y >= 13 && y <= 21) return "concrete";     // chargers
+    if (x >= 15 && x <= 23 && y >= 15 && y <= 20) return "lawn";      // the college quad
+    if (x >= 14 && x <= 24 && y >= 14 && y <= 21) return "brick";
+    if (x >= 30 && x <= 38 && y >= 14 && y <= 21) return "concrete";   // dealership lot
+    if (x >= 30 && x <= 38 && y >= 27 && y <= 34) return "concrete";   // diesel shop yard
+    if (x >= 1 && x <= 8 && y >= 27 && y <= 34) return "concrete";     // warehouse yard
+    if (x >= 14 && x <= 24 && y >= 27 && y <= 33) return "concrete";   // bus terminal
+    if (x >= 1 && x <= 8 && y >= 14 && y <= 21) return "concrete";     // chargers
     return "grass";
   }
   function paint(c, P, dash) {
-    for (let y = 0; y < H; y += 2) for (const x of [11, 27]) if (!(y >= 9 && y <= 12) && !(y >= 22 && y <= 25)) dash(c, x, y + 0.2, x, y + 0.8);
-    for (let x = 0; x < W; x += 2) for (const y of [11, 24]) if (!(x >= 9 && x <= 12) && !(x >= 25 && x <= 28)) dash(c, x + 0.2, y, x + 0.8, y);
+    for (let y = 0; y < H; y += 2) for (const x of [11.5, 27.5]) if (!(y >= 8 && y <= 13) && !(y >= 21 && y <= 26)) dash(c, x, y + 0.2, x, y + 0.8);
+    for (let x = 0; x < W; x += 2) for (const y of [11.5, 24.5]) if (!(x >= 8 && x <= 13) && !(x >= 24 && x <= 29)) dash(c, x + 0.2, y, x + 0.8, y);
     // parking bays at the terminal and the charger lot
     for (let x = 14; x <= 23; x += 3) dash(c, x, 31, x, 33, "#f2f0ea");
     for (let y = 14; y <= 20; y += 2) dash(c, 6, y, 8, y, "#7fd0a0");
@@ -63,8 +63,8 @@ FRG.Maps.city = (function () {
     // warehouse pallets
     put("crates", 3, 32); put("crates", 5, 32); put("crates", 7, 33);
     // street lamps
-    for (const x of [3, 7, 15, 19, 23, 31, 35]) { put("lamp", x, 9); put("lamp", x, 25); }
-    for (const y of [3, 7, 15, 19, 29, 33]) { put("lamp", 12, y); put("lamp", 28, y); }
+    for (const x of [3, 7, 15, 19, 23, 31, 35]) { put("lamp", x, 9); put("lamp", x, 26); }
+    for (const y of [3, 7, 16, 19, 29, 33]) { put("lamp", 13, y); put("lamp", 29, y); }
     // trees along the edges
     for (let x = 0; x < W; x += 3) { if (!road(x, 0) && !side(x, 0)) put(x % 2 ? "pine" : "mapleOrange", x, 0); if (!road(x, H - 1) && !side(x, H - 1)) put("pine", x, H - 1); }
     for (let y = 2; y < H - 1; y += 3) { if (!road(0, y) && !side(0, y) && ground(0, y) === "grass") put("pine", 0, y); if (!road(W - 1, y) && !side(W - 1, y) && ground(W - 1, y) === "grass") put("birch", W - 1, y); }
@@ -77,8 +77,8 @@ FRG.Maps.city = (function () {
     spots: [],
     npcs: [],
     // Speedway Road: the east end of the north street leads out to Mercer Falls Speedway
-    exits: [{ x: 39.4, y: 10.5, r: 1.3, to: "speedway", at: [2.5, 59.5], label: "Mercer Falls Speedway", verb: "go to the speedway" },
-      { x: 0.6, y: 23.6, r: 1.4, road: "hwy", from: "city", label: "Route 2", verb: "drive to Fundy Road", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "ev" }],
+    exits: [{ x: 39.4, y: 11.5, r: 1.4, to: "speedway", at: [2.5, 59.5], label: "Mercer Falls Speedway", verb: "go to the speedway" },
+      { x: 0.6, y: 24.5, r: 1.5, road: "hwy", from: "city", label: "Route 2", verb: "drive to Fundy Road", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "ev" }],
     spawn: [16.5, 31.6]
   };
 })();

@@ -393,6 +393,7 @@ FRG.Game = (function () {
      braking slows you hard and puts more back in the battery (FRG.EV.drive does the energy). It can't turn standing still. */
   const CROLL = { road: [0.3, 1], concrete: [0.3, 1], sidewalk: [0.4, 0.8], tile: [0.3, 1], floor: [0.3, 1], brick: [0.5, 0.85], plank: [0.6, 0.6],
     gravel: [0.8, 0.7], dirt: [0.9, 0.6], grass: [1.6, 0.45], lawn: [1.6, 0.45], rock: [2.4, 0.35], mud: [3, 0.3], sand: [3, 0.3] };
+  const ASSIST = { road: 1, concrete: 1, gravel: 1, dirt: 1, plank: 1, brick: 1 };
   function rideCar(s) {
     const I = vehicleInput();
     const surf = FRG.World.groundAt(player) || "road";
@@ -401,6 +402,13 @@ FRG.Game = (function () {
     const v0 = player.v;
     const turn = Math.min(1, Math.abs(player.v) / 2) * (2.4 - 0.9 * Math.min(1, Math.abs(player.v) / 12));
     steer(s, I.steer * (player.v < 0 ? -1 : 1), turn);
+    // lane help: on a road, with the wheel straight, the car settles back in line with the road (roads run along
+    // x or y), so a small wobble doesn't end in the ditch
+    if (!I.steer && Math.abs(player.v) > 1.5 && ASSIST[surf]) {
+      const q = Math.PI / 2, want = Math.round(player.h / q) * q;
+      let d = want - player.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+      if (Math.abs(d) < 0.5) player.h += d * Math.min(1, s * 3);
+    }
     let go = false;
     if (I.brake) { if (player.v > 0.05) player.v = Math.max(0, player.v - 14 * s); else player.v = Math.max(-2.5, player.v - 4 * s); }
     else if (I.go) {
