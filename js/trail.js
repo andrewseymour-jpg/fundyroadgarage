@@ -133,5 +133,5 @@ FRG.Trail = (function () {
     if (first && FRG.Audio) FRG.Audio.sfx(all ? "heart" : "good");
   }
 
-  return { update, place, FAULTS };
+  return { update, place, breakdown, FAULTS };
 })();

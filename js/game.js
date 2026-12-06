@@ -169,7 +169,7 @@ FRG.Game = (function () {
   function takeBikeOut(kind) {
     closeModal();
     goMap("fundy", [9.05, 27]);
-    state.riding = true; state.ride = kind === "dirt" ? "dirt" : "bike"; player.gear = 0; refreshLook();
+    state.riding = true; state.ride = kind === "dirt" ? "dirt" : "bike"; delete bikes()[state.ride]; player.gear = 0; refreshLook();
     const key = FRG.Settings.keyLabel(kind === "dirt" ? "moto" : "ride");
     toast(`${kind === "dirt" ? "On the dirt bike" : "On the bike"}. Up to go, down to brake, left and right to steer. ${key} to get off.`, "good");
   }

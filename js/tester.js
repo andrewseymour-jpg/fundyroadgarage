@@ -47,7 +47,7 @@ FRG.Tester = (function () {
   /* ------------------------------------------------------------------ the panel */
   let el = null, tab = "go", mapSel = null, qSrc = "jobs", showAns = false;
   const panelOpen = () => el && !el.classList.contains("hidden");
-  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["questions", "Questions"], ["race", "Racing"], ["state", "State"]];
+  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["questions", "Questions"], ["rides", "Rides"], ["race", "Racing"], ["state", "State"]];
   function build() {
     const btn = document.createElement("button");
     btn.id = "tester-btn"; btn.className = "tester-btn"; btn.textContent = "Tester";
@@ -86,7 +86,7 @@ FRG.Tester = (function () {
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
     renderLog();
     if (!playing && tab !== "questions") { $("t-body").innerHTML = `<p class="t-dim">Most tools need a game running. The Questions tab works now.</p>`; return; }
-    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, questions: tabQuestions, race: tabRace, state: tabState })[tab]($("t-body"));
+    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, questions: tabQuestions, rides: tabRides, race: tabRace, state: tabState })[tab]($("t-body"));
   }
   function renderLog() {
     const L = $("t-log"); if (!L) return;
@@ -167,6 +167,52 @@ FRG.Tester = (function () {
     $("t-energy").onclick = () => { s.energy = 100; };
     $("t-owed").onclick = () => { s.owed = 0; };
     $("t-block").onclick = () => { if (s.level >= 5) return; s.blockDue = s.level + 1; G().objectiveChanged(); G().toast(`Training block ${s.blockDue} is due. The trades college is in the city.`); };
+  }
+
+  /* ------------------------------------------------------------------ Rides: the bicycle, the dirt bike, the electric car */
+  function getOff() { const s = st(); if (!s.riding) return; if (s.ride === "ev") G().exitCar(true); else { s.riding = false; delete s.bikes[s.ride]; } }
+  function tabRides(b) {
+    const s = st(), f = s.flags || (s.flags = {}), bk = s.bikes || (s.bikes = {}), S = FRG.Story.story(), e = S.ev, P = FRG.EV.PARK.fundy;
+    const where = (k) => (s.riding && s.ride === k ? "riding it" : bk[k] ? `parked at ${FRG.Maps[bk[k].map] ? FRG.Maps[bk[k].map].name : bk[k].map}` : "in the garage");
+    const evLine = !e ? "not in the game yet (comes at Level 3)" : !e.owned ? `Ines's car, stage "${esc(e.stage)}"` : `yours, ${Math.round((e.kwh / FRG.EV.CAP) * 100)}%${s.riding && s.ride === "ev" ? ", driving" : ""}${e.weak12 ? ", weak 12 V battery" : ""}`;
+    b.innerHTML = `<p class="t-dim">Get each ride without playing the story, then test it. Keys: bicycle ${esc(FRG.Settings.keyLabel("ride"))}, dirt bike ${esc(FRG.Settings.keyLabel("moto"))}, car: Use to get in and out.</p>
+      <h4>Bicycle</h4><div class="t-dim">${f.bikeBuilt ? where("bike") : "not built yet"}</div>
+      <div><button class="t-b" id="r-bike">Ride the bicycle now</button></div>
+      <h4>Dirt bike</h4><div class="t-dim">${f.dirtReady ? `${where("dirt")}, gas ${(s.fuel || 0).toFixed(1)} of ${G().TANK} L` : "not fixed yet"}</div>
+      <div><button class="t-b" id="r-dirt">Ride it now (full tank)</button><button class="t-b" id="r-back">Ride it in the back country</button><button class="t-b" id="r-fuel">Fill the tank</button><button class="t-b" id="r-empty">Almost empty tank</button></div>
+      <div><button class="t-b" id="r-break" ${s.riding && s.ride === "dirt" ? "" : "disabled"}>Break down now</button> <span class="t-dim">(while riding it)</span></div>
+      <div><button class="t-b" id="r-dirtgarage">Put it back in the garage</button><button class="t-b" id="r-dirtstory">Reset to the start of its story</button></div>
+      <h4>Electric car</h4><div class="t-dim">${evLine}</div>
+      <div><button class="t-b" id="r-ev">Drive it now (full battery)</button><button class="t-b" id="r-evown">Own it, parked at the garage</button></div>
+      <div><button class="t-b" id="r-evfull">Full battery</button><button class="t-b" id="r-evlow">Battery at 10%</button><button class="t-b" id="r-ev12">Weak 12 V battery</button></div>
+      <div><button class="t-b" id="r-evstory">Start its story (the tow, Level 3)</button></div>
+      <div><button class="t-b" id="r-off">Get off / out</button></div>`;
+    const done = (msg) => { G().objectiveChanged(); FRG.World.refresh(); if (msg) G().toast(msg, "good"); render(); };
+    const dirtOwned = () => { ["dirtFound", "dirtEngine", "dirtChassis", "dirtReady"].forEach((k) => (f[k] = true)); };
+    const evOwned = () => {
+      if (!S.ev) S.ev = { heater: s.season === "Winter", l2: false };
+      Object.assign(S.ev, { stage: "owned", owned: true, kwh: FRG.EV.CAP, weak12: false });
+      if (!(s.riding && s.ride === "ev")) Object.assign(S.ev, { map: "fundy", x: P[0], y: P[1], h: P[2] });
+    };
+    $("r-bike").onclick = () => { if (busy()) return; getOff(); f.bikeFrame = f.bikeBuilt = true; delete bk.bike; afterJump(); G().takeBikeOut("bike"); render(); };
+    $("r-dirt").onclick = () => { if (busy()) return; getOff(); dirtOwned(); delete bk.dirt; s.fuel = G().TANK; afterJump(); G().takeBikeOut("dirt"); render(); };
+    $("r-back").onclick = () => { if (busy()) return; getOff(); dirtOwned(); delete bk.dirt; s.fuel = G().TANK; afterJump(); G().takeBikeOut("dirt"); G().goMap("back", FRG.Maps.back.spawn); render(); };
+    $("r-fuel").onclick = () => { s.fuel = G().TANK; done("Tank full."); };
+    $("r-empty").onclick = () => { s.fuel = 0.2; done("Tank almost empty."); };
+    $("r-break").onclick = () => { if (s.riding && s.ride === "dirt") FRG.Trail.breakdown(G().player); };
+    $("r-dirtgarage").onclick = () => { if (s.riding && s.ride === "dirt") getOff(); delete bk.dirt; done("The dirt bike is back in bay 2."); };
+    $("r-dirtstory").onclick = () => { if (s.riding && s.ride === "dirt") getOff(); delete bk.dirt; ["dirtFound", "dirtEngine", "dirtChassis", "dirtReady"].forEach((k) => delete f[k]); if (f.rebuild && f.rebuild.engine === "dirtBike") delete f.rebuild; done("The dirt bike is under its tarp again."); };
+    $("r-ev").onclick = () => { if (busy()) return; getOff(); evOwned(); afterJump(); G().goMap("fundy", [P[0], P[1] + 1.2]); G().enterCar(P[0], P[1], P[2]); render(); };
+    $("r-evown").onclick = () => { if (s.riding && s.ride === "ev") getOff(); evOwned(); done("The electric car is yours. It's in front of the garage."); };
+    $("r-evfull").onclick = () => { if (S.ev) { S.ev.kwh = FRG.EV.CAP; done("Battery full."); } };
+    $("r-evlow").onclick = () => { if (S.ev) { S.ev.kwh = FRG.EV.CAP * 0.1; done("Battery at 10%."); } };
+    $("r-ev12").onclick = () => { if (S.ev && S.ev.owned) { if (s.riding && s.ride === "ev") getOff(); S.ev.weak12 = true; done("Weak 12 V battery: use the car to start that scene."); } };
+    $("r-evstory").onclick = () => {
+      if (busy()) return; getOff(); delete S.ev; delete S.prog.ev_weak12;
+      if (s.level < 3) { s.level = 3; s.levelTitle = G().LEVELS[3]; }
+      afterJump(); G().goMap("fundy", [9.05, 27.6]); G().goMap("garage", FRG.Maps.garage.spawn); render();
+    };
+    $("r-off").onclick = () => { getOff(); done(); };
   }
 
   /* ------------------------------------------------------------------ Progress */
