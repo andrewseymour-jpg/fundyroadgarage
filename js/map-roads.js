@@ -163,7 +163,7 @@ FRG.Maps = FRG.Maps || {};
     id: "hwy", name: "Route 2", N: 56, seed: 4040, trees: 0.42, pine: 0.5, bg: "#47723e",
     ways: [{ pts: HWY, half: 1.6, g: "road", shoulder: "gravel" }],
     base: (x, y) => { const k = LAKE(x, y); return k < 1 ? "water" : k < 1.18 ? "sand" : null; },
-    fields: [[22, 15, 31, 21, "lawn"], [1, 36, 8, 42, "hay"], [38, 35, 44, 42, "hay"], [15, 19, 20, 27, "hay"]],
+    fields: [[22, 15, 31, 21, "lawn"], [1, 36, 8, 42, "hay"], [38, 35, 44, 42, "hay"], [15, 19, 20, 27, "hay"], [40, 13, 46, 19, "gravel"]],
     decor: (put) => {
       // fences round the pasture, and the herd
       for (let x = 21; x <= 32; x++) { put("fenceX", x, 14, 1, 1); put("fenceX", x, 22, 1, 1); }
@@ -194,7 +194,7 @@ FRG.Maps = FRG.Maps || {};
     ways: [{ pts: SROAD, half: 1.6, g: "road", shoulder: "gravel" }, { pts: STRAIL, half: 1.05, g: "gravel" }],
     base: (x, y) => (y >= 39 ? "water" : y >= 37 ? "mud" : y === 36 ? "sand" : x === 28 ? "water" : null),
     edge: (x, y) => (y >= 39 ? "water" : "woods"),
-    fields: [[16, 16, 21, 22, "hay"], [37, 8, 42, 16, "lawn"], [26, 22, 30, 26, "hay"]],
+    fields: [[16, 16, 21, 22, "hay"], [37, 8, 42, 16, "lawn"], [26, 22, 30, 26, "hay"], [38, 18, 43, 24, "lawn"]],
     decor: (put) => {
       for (let x = 37; x <= 42; x++) { put("fenceX", x, 7, 1, 1); put("fenceX", x, 17, 1, 1); }
       for (let y = 8; y <= 16; y++) put("fenceY", 36, y, 1, 1);

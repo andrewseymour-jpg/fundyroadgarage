@@ -11,6 +11,14 @@ window.FRG = window.FRG || {};
  * so a frame only copies pictures. Cars stop for the player and for the car ahead, and block the player like a wall.
  */
 FRG.Life = (function () {
+  // a place to wander to inside box [x0, y0, x1, y1]: open ground, reached in a straight line without walking
+  // through a bench, a tree or the swings (from p, if given). Gives up and stays put after a few tries.
+  function pick(box, p) {
+    const [x0, y0, x1, y1] = box, W = FRG.World;
+    const clear = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay); for (let t = 0; t <= l; t += 0.2) if (W.blocked(ax + (bx - ax) * t / (l || 1), ay + (by - ay) * t / (l || 1))) return false; return !W.blocked(bx, by); };
+    for (let k = 0; k < 16; k++) { const x = rnd(x0, x1), y = rnd(y0, y1); if (p ? clear(p.x, p.y, x, y) : !W.blocked(x, y)) return [x, y]; }
+    return p ? [p.x, p.y] : [(x0 + x1) / 2, (y0 + y1) / 2];
+  }
   let M = null, walkers = [], cars = [], boats = [], gulls = [], puffs = [], chimneys = [], games = [], birds = [], out = [], smokeT = 0;
   const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -82,7 +90,7 @@ FRG.Life = (function () {
         while (k < lens.length - 1 && d > lens[k]) { d -= lens[k]; k++; }
         const a = w.path[k], b = w.path[k + 1], f = lens[k] ? d / lens[k] : 0;
         p.x = a[0] + (b[0] - a[0]) * f; p.y = a[1] + (b[1] - a[1]) * f; p.seg = k + 1;
-      } else { const [x0, y0, x1, y1] = w.wander; p.x = rnd(x0, x1); p.y = rnd(y0, y1); p.tx = p.x; p.ty = p.y; }
+      } else { const t = pick(w.wander, null); p.x = t[0]; p.y = t[1]; p.tx = p.x; p.ty = p.y; }
       walkers.push(p);
     });
     (L.cars || []).forEach((c) => {
@@ -221,7 +229,7 @@ FRG.Life = (function () {
           else if (!p.fwd && p.seg === 0) { p.fwd = true; p.seg++; p.wait = w.pause != null ? w.pause : rnd(1, 4); }
           else p.seg += p.fwd ? 1 : -1;
         } else {
-          const [x0, y0, x1, y1] = w.wander; p.tx = rnd(x0, x1); p.ty = rnd(y0, y1);
+          const t = pick(w.wander, p); p.tx = t[0]; p.ty = t[1];
           p.wait = w.run ? rnd(0, 1.2) : rnd(1, 5);
         }
         continue;

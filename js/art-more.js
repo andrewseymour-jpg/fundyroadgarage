@@ -442,15 +442,70 @@ window.FRG = window.FRG || {};
       // a ladder
       for (let z = 6; z < 80; z += 8) box(c, P, 0.7, 2.0, z, 0.6, 0.04, 1.5, "#6b4a2e");
     }),
-    stump: () => I.sprite(1, 1, 14, (c, P) => { box(c, P, 0.32, 0.32, 0, 0.36, 0.36, 9, "#8a5a3a"); poly(c, [P(0.32, 0.32, 9), P(0.68, 0.32, 9), P(0.68, 0.68, 9), P(0.32, 0.68, 9)], "#d9b98a"); }),
-    logPile: () => I.sprite(2, 1, 26, (c, P) => {
-      for (let r = 0; r < 3; r++) for (let k = 0; k < 3 - r; k++) { const [a, b] = P(0.05, 0.25 + k * 0.25 + r * 0.12, 5 + r * 8); c.fillStyle = "#8a5a3a"; c.beginPath(); c.ellipse(a + 30, b - 14, 30, 5, 0.46, 0, 7); c.fill(); c.fillStyle = "#d9b98a"; c.beginPath(); c.ellipse(a, b, 4.5, 4.5, 0, 0, 7); c.fill(); }
+    // a cut stump: a short round trunk, the pale cut face on top with rings, a couple of roots
+    stump: () => I.sprite(1, 1, 16, (c, P) => {
+      const [x, y] = P(0.5, 0.5, 0), r = 7, h = 9;
+      c.fillStyle = "#6b4a2e"; c.beginPath(); c.ellipse(x, y, r, r * 0.5, 0, 0, Math.PI); c.lineTo(x - r, y - h); c.ellipse(x, y - h, r, r * 0.5, 0, Math.PI, 0, true); c.closePath(); c.fill();
+      c.fillStyle = "#7d5838"; c.fillRect(x - r, y - h, r * 0.6, h);
+      for (const [dx, dy] of [[-8, 2], [7, 3]]) { c.fillStyle = "#6b4a2e"; c.beginPath(); c.ellipse(x + dx * 0.8, y + dy * 0.5, 4, 1.8, dx < 0 ? -0.4 : 0.4, 0, 7); c.fill(); }
+      c.fillStyle = "#d9b98a"; c.beginPath(); c.ellipse(x, y - h, r, r * 0.5, 0, 0, 7); c.fill();
+      c.strokeStyle = "rgba(138,90,58,.6)"; c.lineWidth = 0.8; for (const k of [0.65, 0.35]) { c.beginPath(); c.ellipse(x, y - h, r * k, r * 0.5 * k, 0, 0, 7); c.stroke(); }
     }),
-    boulder: () => I.sprite(1, 1, 30, (c, P) => { box(c, P, 0.1, 0.15, 0, 0.8, 0.7, 18, "#8f8b82"); box(c, P, 0.25, 0.25, 18, 0.5, 0.45, 8, "#a29e95"); }),
-    wreckBoat: () => I.sprite(3, 2, 34, (c, P) => {
-      poly(c, [P(0.2, 0.4, 0), P(2.7, 0.2, 0), P(3, 1, 0), P(2.7, 1.8, 0), P(0.2, 1.6, 0)], "#6b5040");
-      poly(c, [P(0.2, 1.6, 0), P(2.7, 1.8, 0), P(2.7, 1.8, 14), P(0.2, 1.6, 10)], "#7a5c48");
-      for (let k = 0.5; k < 2.6; k += 0.45) box(c, P, k, 0.5, 4, 0.08, 1.1, 14, "#5e4436");
+    // cut logs stacked along x: three on the bottom, two, then one; the cut ends face the camera (+x)
+    logPile: () => I.sprite(2, 1, 30, (c, P) => {
+      const R = 5.2;
+      const log = (y, z) => {
+        const a = P(0.12, y, z + R), b = P(1.86, y, z + R);
+        c.lineCap = "butt"; c.strokeStyle = "#5e3f28"; c.lineWidth = R * 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+        c.strokeStyle = "#7d5838"; c.lineWidth = R * 0.9; c.beginPath(); c.moveTo(a[0], a[1] - R * 0.45); c.lineTo(b[0], b[1] - R * 0.45); c.stroke();
+        c.fillStyle = "#d9b98a"; c.beginPath(); c.ellipse(b[0], b[1], R * 0.62, R, 0.5, 0, 7); c.fill();
+        c.strokeStyle = "rgba(138,90,58,.7)"; c.lineWidth = 0.8; c.beginPath(); c.ellipse(b[0], b[1], R * 0.3, R * 0.5, 0.5, 0, 7); c.stroke();
+      };
+      // far rows first: small y, then low z
+      const L = [[0.22, 0], [0.5, 0], [0.78, 0], [0.36, R * 1.7], [0.64, R * 1.7], [0.5, R * 3.4]];
+      L.sort((p, q) => p[1] - q[1] || p[0] - q[0]).forEach(([y, z]) => log(y, z));
+    }),
+    // a rounded grey boulder: lit top, shaded right side, a crack
+    boulder: () => I.sprite(1, 1, 30, (c, P) => {
+      const [x, y] = P(0.5, 0.5, 0);
+      const shape = (k, dy) => { c.beginPath(); c.moveTo(x - 15 * k, y + dy); c.bezierCurveTo(x - 17 * k, y - 10 * k + dy, x - 8 * k, y - 22 * k + dy, x + 2 * k, y - 21 * k + dy); c.bezierCurveTo(x + 13 * k, y - 20 * k + dy, x + 17 * k, y - 8 * k + dy, x + 15 * k, y + dy); c.bezierCurveTo(x + 8 * k, y + 6 * k + dy, x - 8 * k, y + 6 * k + dy, x - 15 * k, y + dy); c.closePath(); };
+      shape(1, 0); c.fillStyle = "#7e7a72"; c.fill();
+      c.save(); shape(1, 0); c.clip(); c.fillStyle = "#9a968d"; c.beginPath(); c.ellipse(x - 4, y - 14, 13, 9, -0.3, 0, 7); c.fill(); c.fillStyle = "#6c6860"; c.beginPath(); c.ellipse(x + 13, y + 1, 9, 12, 0, 0, 7); c.fill(); c.restore();
+      c.strokeStyle = "rgba(60,58,54,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x + 3, y - 18); c.lineTo(x + 1, y - 11); c.lineTo(x + 5, y - 6); c.stroke();
+    }),
+    // an old wooden fishing boat left on the beach: a deep hull, weathered paint, planks stove in so the ribs show,
+    // the stem post up at the bow and a broken mast in the sand. The bow points at +x.
+    wreckBoat: () => I.sprite(3, 2, 46, (c, P) => {
+      const N = 14, X0 = 0.25, X1 = 2.95;
+      // u = 0 (stern) .. 1 (bow): half-beam narrows to the bow; the rail rises at the bow (sheer)
+      const beam = (u) => 0.5 * (u < 0.7 ? 1 : Math.sqrt(Math.max(0, 1 - ((u - 0.7) / 0.3) ** 2)));
+      const xs = (u) => X0 + (X1 - X0) * u, zr = (u) => 22 + 10 * u * u, zk = (u) => (u > 0.85 ? (u - 0.85) / 0.15 * 22 : 0);
+      const rail = (side, f) => { const out = []; for (let k = 0; k <= N; k++) { const u = k / N; out.push(P(xs(u), 1 + side * beam(u) * (f || 1), zr(u))); } return out; };
+      const keel = () => { const out = []; for (let k = 0; k <= N; k++) { const u = k / N; out.push(P(xs(u), 1, zk(u))); } return out; };
+      const path = (pts) => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); };
+      // shadow on the sand
+      c.globalAlpha = 0.2; poly(c, [P(0.2, 0.55, 0), P(2.4, 0.5, 0), P(3.1, 1.1, 0), P(2.4, 1.85, 0), P(0.2, 1.8, 0)], "#000"); c.globalAlpha = 1;
+      // the inside, seen over the near rail: dark wood, ribs, a thwart (seat)
+      path(rail(-1).concat(rail(1).reverse())); c.closePath(); c.fillStyle = "#3e3128"; c.fill();
+      for (let k = 1; k < 10; k++) { const u = k / 11, a = P(xs(u), 1 - beam(u), zr(u)), m = P(xs(u), 1, 4), b = P(xs(u), 1 + beam(u), zr(u)); c.strokeStyle = "#6b5442"; c.lineWidth = 2; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.stroke(); }
+      box(c, P, xs(0.45), 0.55, 14, 0.12, 0.9, 3, "#7a6450");
+      // the stern board (transom), the end you can see at the back
+      poly(c, [P(X0, 0.5, 22), P(X0, 1.5, 22), P(X0, 1, 0)], "#9aa3a8");
+      // the near side, outside: weathered blue-grey planks, red bottom paint at the keel
+      const top = rail(1), bot = keel();
+      path(top.concat(bot.slice().reverse())); c.closePath(); c.fillStyle = "#8d9ba3"; c.fill();
+      const mid = (t) => { const out = []; for (let k = 0; k <= N; k++) { const u = k / N; const zz = zk(u) + (zr(u) - zk(u)) * t; out.push(P(xs(u), 1 + beam(u) * t, zz)); } return out; };
+      path(mid(0.3).concat(bot.slice().reverse())); c.closePath(); c.fillStyle = "#9c4a38"; c.fill();
+      c.strokeStyle = "rgba(40,40,45,.35)"; c.lineWidth = 1; for (const t of [0.3, 0.5, 0.7, 0.85]) { path(mid(t)); c.stroke(); }
+      // planks stove in: a hole with ribs behind it
+      const q = (u, t) => P(xs(u), 1 + beam(u) * t, zk(u) + (zr(u) - zk(u)) * t);
+      poly(c, [q(0.32, 0.42), q(0.5, 0.36), q(0.55, 0.72), q(0.4, 0.86), q(0.3, 0.7)], "#2c231c");
+      for (const u of [0.38, 0.47]) { const a = q(u, 0.4), b = q(u, 0.82); c.strokeStyle = "#6b5442"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+      // the rail cap and the stem post at the bow
+      c.strokeStyle = "#5e4a3a"; c.lineWidth = 2.5; path(rail(1)); c.stroke(); path(rail(-1)); c.stroke();
+      const s0 = P(X1, 1, 22), s1 = P(X1 + 0.04, 1, 40); c.lineWidth = 3; c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke();
+      // the broken mast in the sand beside it
+      const m0 = P(1.0, 1.75, 4), m1 = P(2.3, 1.95, 0); c.strokeStyle = "#7a6450"; c.lineWidth = 3.5; c.lineCap = "round"; c.beginPath(); c.moveTo(m0[0], m0[1]); c.lineTo(m1[0], m1[1]); c.stroke(); c.lineCap = "butt";
     }, { noShadow: true }),
     campfire: () => I.sprite(1, 1, 16, (c, P) => {
       for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; box(c, P, 0.45 + Math.cos(a) * 0.3, 0.45 + Math.sin(a) * 0.3, 0, 0.1, 0.1, 4, "#8f8b82"); }

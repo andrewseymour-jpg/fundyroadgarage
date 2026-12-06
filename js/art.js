@@ -285,14 +285,17 @@ FRG.Art = (function () {
   function vehicle(c, P, col, truck) { auto(c, P, col, truck ? "truck" : "car", false); }
   function pickup(col) { return I.sprite(2, 1, 40, (c, P) => vehicle(c, P, col, true)); }
   function car(col) { return I.sprite(2, 1, 36, (c, P) => vehicle(c, P, col, false)); }
+  // a junked car in the salvage yard: the same car shape, faded, rusted, the glass gone, sitting low on one flat tire
   function wreck(col) {
-    return I.sprite(2, 1, 32, (c, P) => {
-      box(c, P, 0.05, 0.1, 2, 1.9, 0.8, 12, shade(col, 0.85));
-      box(c, P, 0.4, 0.15, 14, 1, 0.7, 10, shade(col, 0.75));
-      wall(c, P, 0.855, 0.5, 1.3, 15, 22, "#3d4852");
-      c.globalAlpha = 0.35; wall(c, P, 0.91, 0.2, 0.9, 4, 12, "#7a3e1e"); c.globalAlpha = 1;
+    return I.sprite(2, 1, 36, (c, P) => {
+      auto(c, P, shade(col, 0.82), "car", false);
+      // rust patches on the near side, the hood and the roof
+      c.save(); c.globalAlpha = 0.7; c.fillStyle = "#7a3e1e";
+      for (const [x, y, z, r] of [[0.3, 0.905, 6, 4.5], [0.95, 0.905, 4, 3.5], [1.6, 0.905, 8, 5], [1.25, 0.905, 11, 3], [0.55, 0.5, 18, 4], [1.15, 0.45, 27, 3.5]]) { const [a, b] = P(x, y, z); c.beginPath(); c.ellipse(a, b, r * 1.5, r, 0.45, 0, 7); c.fill(); }
+      c.restore();
     });
   }
+
 
   // name + "@y" gives the same object turned to run along y instead of x (mirrored across the x = y line), e.g. a car
   // driving into a garage bay. Makers draw with FRG.Iso.sprite, so swapping its x and y while one is made is enough.

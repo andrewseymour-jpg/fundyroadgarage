@@ -136,7 +136,6 @@ FRG.Maps.fundy = (function () {
     put("bench", 18, 18, 1, 1, false); put("bench", 29, 18, 1, 1, false);
     put("flowers", 20, 18, 1, 1, false); put("flowers", 26, 18, 1, 1, false); put("flowers", 38, 17, 1, 1, false);
     // parked cars on Main Street
-    put("carBlue", 24, 18, 2, 1); put("carRedF", 36, 18, 2, 1);
 
     // power poles and wires along the trunk road and Shore Road
     const TRUNK = [2, 8, 14, 26, 32], SHORE = [8, 14, 21, 35, 43];
@@ -146,7 +145,7 @@ FRG.Maps.fundy = (function () {
     for (const w of wires(SHORE)) out.push({ sprite: w.sprite + "@y", x: w.at, y: 34, w: 1, d: 1, block: false });
 
     // the ball field: backstop, bleachers, a bench for the dugout
-    put("backstop", 3, 3, 2, 2, false); put("bleachers", 6, 2, 2, 1); put("bench", 3, 6, 1, 1, false);
+    put("backstop", 3, 3, 2, 2, false); out[out.length - 1].walls = [[0, 0, 0.25, 2], [0, 0, 2, 0.25]]; put("bleachers", 6, 2, 2, 1); put("bench", 3, 6, 1, 1, false);
     // the park: duck pond, playground, gazebo, picnic tables, benches, flowers, lamps
     put("playground", 3, 14, 3, 3); put("gazebo", 7, 10, 2, 2);
     for (const [x, y] of [[3, 12], [5, 12], [4, 12]]) put("reeds", x, y, 1, 1, false);
@@ -234,12 +233,12 @@ FRG.Maps.fundy = (function () {
   const LIFE = {
     // ping-pong walks along paths, or wandering inside a box; hours: when they are out
     walkers: [
-      { look: 0, path: [[15, 18.55], [43.5, 18.55]], speed: 1.1 },
-      { look: 1, path: [[43, 18.6], [15.5, 18.6]], speed: 1.0, start: 0.4 },
+      { look: 0, path: [[19.5, 18.9], [43.5, 18.9]], speed: 1.1 },
+      { look: 1, path: [[43, 18.1], [19.5, 18.1]], speed: 1.0, start: 0.4 },
       { look: 2, path: [[14.6, 27.6], [28.6, 27.6]], speed: 0.9 },
-      { look: 3, path: [[5, 38.5], [28.6, 38.5]], speed: 1.0 },
+      { look: 3, path: [[5, 38.5], [19.4, 38.5]], speed: 1.0 },
       { look: 6, path: [[30.6, 38.4], [30.9, 44.2]], speed: 0.7, pause: 6 },
-      { look: 4, path: [[6.5, 17.6], [6.5, 13.5], [11.5, 13.5]], speed: 1.0 },
+      { look: 4, path: [[6.5, 17.6], [6.5, 13.85], [11.5, 13.85]], speed: 1.0 },
       { look: 5, path: [[14.5, 8.55], [40, 8.55]], speed: 1.1, start: 0.6 },
       { look: 2, path: [[22.5, 22.5], [29.4, 22.5]], speed: 0.9, start: 0.2 },
       // a pick-up soccer game: two on each side, chasing the ball (see games)
@@ -247,7 +246,7 @@ FRG.Maps.fundy = (function () {
       { look: 4, wander: [16, 31.6, 22.6, 34.4], run: true, hours: [8, 19], chase: -1 },
       { look: 6, wander: [16, 31.6, 22.6, 34.4], run: true, hours: [15, 19], chase: 1, speed: 0.85 },
       { look: 2, wander: [16, 31.6, 22.6, 34.4], run: true, hours: [15, 19], chase: -1, speed: 0.9 },
-      { look: 0, wander: [3.4, 13.4, 5.6, 16.6], hours: [8, 20] }
+      { look: 0, wander: [2.6, 13.2, 7.2, 17.2], hours: [8, 20] }
     ],
     // cars drive in their lane (lane centres), turning at each corner; "wrap" cars drive off one edge and come back on the other
     cars: [

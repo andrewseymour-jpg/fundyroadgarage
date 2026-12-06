@@ -153,7 +153,11 @@ FRG.World = (function () {
       // flat things on the floor (a rolling road) go under anything that stands on them
       if (FLAT[base]) objs.push({ s, dx: o.x, dy: o.y, x: o.x, y: o.y, x1: o.x, y1: o.y, key: -1e6, name: sp });
       else objs.push({ s, dx: o.x, dy: o.y, x: x0, y: y0, x1, y1, key: o.x + w / 2 + o.y + d / 2, name: sp });
-      if (o.block !== false) {
+      // o.walls: thin boxes [x0, y0, x1, y1] (from the object's corner) that block instead of the whole box: an L of fence
+      if (o.walls) o.walls.forEach(([a, b, e, f]) => {
+        for (let Y = Math.floor((o.y + b) * Q); Y < Math.ceil((o.y + f) * Q); Y++) for (let X = Math.floor((o.x + a) * Q); X < Math.ceil((o.x + e) * Q); X++) if (X >= 0 && Y >= 0 && X < M.W * Q && Y < M.H * Q) solid[Y * M.W * Q + X] = 1;
+      });
+      else if (o.block !== false) {
         const bx0 = Math.max(0, Math.floor(x0 * Q + 0.01)), by0 = Math.max(0, Math.floor(y0 * Q + 0.01));
         const bx1 = Math.min(M.W * Q, Math.ceil(x1 * Q - 0.01)), by1 = Math.min(M.H * Q, Math.ceil(y1 * Q - 0.01));
         for (let Y = by0; Y < by1; Y++) for (let X = bx0; X < bx1; X++) solid[Y * M.W * Q + X] = 1;

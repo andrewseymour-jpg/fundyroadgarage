@@ -389,10 +389,12 @@ FRG.Game = (function () {
     updateBikeHud();
     return dist > 0;
   }
-  /* the electric car: one gear, quick off the line. Letting off slows you gently (regen, like engine braking);
+  /* the electric car: one gear, quick off the line. Letting off slows you down on its own (regen braking: the motor
+     turns the car's motion back into charge);
      braking slows you hard and puts more back in the battery (FRG.EV.drive does the energy). It can't turn standing still. */
   const CROLL = { road: [0.3, 1], concrete: [0.3, 1], sidewalk: [0.4, 0.8], tile: [0.3, 1], floor: [0.3, 1], brick: [0.5, 0.85], plank: [0.6, 0.6],
     gravel: [0.8, 0.7], dirt: [0.9, 0.6], grass: [1.6, 0.45], lawn: [1.6, 0.45], rock: [2.4, 0.35], mud: [3, 0.3], sand: [3, 0.3] };
+  const REGEN = 3.2;   // speed lost each second when you let off: 3.2 tiles/s, about 13 km/h a second
   const ASSIST = { road: 1, concrete: 1, gravel: 1, dirt: 1, plank: 1, brick: 1 };
   function rideCar(s) {
     const I = vehicleInput();
@@ -416,7 +418,10 @@ FRG.Game = (function () {
       if (player.v < 0) player.v = Math.min(0, player.v + 10 * s);
       else { go = true; if (player.v < top) player.v = Math.min(top, player.v + 7 * (1 - player.v / (top + 1)) * s); }
     }
-    if (player.v > 0) player.v = Math.max(0, player.v - (roll + 0.012 * player.v * player.v + (go ? 0 : 1.6)) * s * (go ? 0.4 : 1));
+    // off the accelerator the motor works as a generator (regen): it pulls the car down steadily, about as hard as
+    // a light brake, and fades out at a crawl so you roll gently to a stop. (The brake pedal is harder still.)
+    const regen = go || I.brake ? 0 : REGEN * Math.min(1, player.v / 1.5);
+    if (player.v > 0) player.v = Math.max(0, player.v - (roll + 0.012 * player.v * player.v) * s * (go ? 0.4 : 1) - regen * s);
     else if (player.v < 0 && !I.brake) player.v = Math.min(0, player.v + 4 * s);
     if (player.v > top && go) player.v = Math.max(top, player.v - 3 * s);
     const vx = Math.cos(player.h) * player.v, vy = Math.sin(player.h) * player.v;

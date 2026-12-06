@@ -62,11 +62,11 @@ FRG.Maps.back = (function () {
     const key = (x, y) => x + "," + y;
     const put = (sprite, x, y, w, d, block) => { out.push({ sprite, x, y, w: w || 1, d: d || 1, block: block !== false }); for (let i = 0; i < (w || 1); i++) for (let j = 0; j < (d || 1); j++) taken.add(key(Math.floor(x) + i, Math.floor(y) + j)); };
     // keep clear: the roads' edges, the clearings, the spots
-    const clear = (x, y) => roadDist(x + 0.5, y + 0.5) < 1.9 || near(x, y, 8, 8, 3.5) || near(x, y, 38.5, 11, 3.5) || near(x, y, 40, 39.5, 3) || near(x, y, 24.5, 45, 2.5) || near(x, y, 14.5, 32.5, 2.5);
+    const clear = (x, y) => roadDist(x + 0.5, y + 0.5) < 1.9 || near(x, y, 8, 8, 3.5) || near(x, y, 7, 5, 2.3) || near(x, y, 38.5, 11, 3.5) || near(x, y, 40, 39.5, 3) || near(x, y, 24.5, 45, 2.5) || near(x, y, 14.5, 32.5, 2.5);
     PLACES.forEach(([sp, x, y, w, d]) => put(sp, x, y, w, d));
     put("oreCart", 35, 10); put("boulder", 41, 11); put("boulder", 42, 9); put("logPile", 34, 12, 2, 1);
     put("trailSign", 22, 23); put("trailSign", 25, 36); put("trailSign", 23, 44);
-    put("wreckBoat", 41, 40, 3, 2, false);
+    put("wreckBoat", 40.6, 40, 3, 2);
     put("campfire", 14, 32, 1, 1, false); put("logPile", 15, 33, 2, 1); put("stump", 13, 31);
     for (const [x, y] of [[5, 9], [11, 4], [11, 6], [4, 6]]) put("boulder", x, y);
     for (const [x, y] of [[12, 22], [14, 24], [13, 25]]) put("boulder", x, y);
@@ -95,7 +95,7 @@ FRG.Maps.back = (function () {
 
   return {
     id: "back", name: "The Back Country", W: N, H: N, outdoor: true, bg: "#3f6b39",
-    ground, edge: () => "woods", paint, buildings: [], decor,
+    ground, edge: (x, y) => { const b = Math.hypot(x + 0.5 - 50, y + 0.5 - 46); return b < 9.5 ? "water" : b < 12 ? "sand" : "woods"; }, paint, buildings: [], decor,
     life: { gulls: [[44, 42, 2.6], [40, 45, 2]] },
     spots: [
       { id: "lookout", x: 8.2, y: 8.2, r: 1.4, label: "Fire lookout", verb: "climb up" },
