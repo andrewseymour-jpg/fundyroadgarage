@@ -137,7 +137,12 @@ FRG.ArtIn = (function () {
     coffeeMaker: () => I.sprite(1, 1, 40, (c, P) => { box(c, P, 0.25, 0.3, 0, 0.45, 0.4, 20, DARK); box(c, P, 0.33, 0.36, 4, 0.22, 0.22, 8, "#7a4d3a"); }),
     crate: () => I.sprite(1, 1, 30, (c, P) => { box(c, P, 0.12, 0.12, 0, 0.76, 0.76, 22, "#c9a46a"); wall(c, P, 0.882, 0.15, 0.85, 10, 12, "#a5844f"); }),
     tireStack: () => I.sprite(1, 1, 40, (c, P) => FRG.Art.h.tireStack(c, P, 4)),
-    dynoRollers: () => I.sprite(2, 3, 20, (c, P) => { box(c, P, 0.1, 0.2, 0, 1.8, 2.6, 4, "#4c525a"); for (const y of [0.6, 2.2]) box(c, P, 0.3, y - 0.18, 4, 1.4, 0.36, 4, "#c9ced3"); }),
+    // a rolling road: two pairs of steel rollers, as far apart as a car's wheels, set in a pit with yellow edges
+    dynoRollers: () => I.sprite(2, 3, 20, (c, P) => {
+      box(c, P, 0.1, 0.2, 0, 1.8, 2.6, 4, "#4c525a");
+      for (const y of [0.7, 2.1]) { box(c, P, 0.12, y - 0.26, 0.5, 1.76, 0.52, 3, "#22262b"); box(c, P, 0.15, y - 0.2, 4, 1.7, 0.18, 2.5, "#c9ced3"); box(c, P, 0.15, y + 0.02, 4, 1.7, 0.18, 2.5, "#aeb4bb"); }
+      for (const x of [0.1, 1.86]) box(c, P, x, 0.2, 4, 0.04, 2.6, 0.6, "#e0b23b");
+    }),
     spiralStair: () => I.sprite(2, 2, 110, (c, P) => {
       box(c, P, 0.92, 0.92, 0, 0.16, 0.16, 104, STEEL);
       for (let k = 0; k < 14; k++) { const a = k * 0.55, x = 1 + Math.cos(a) * 0.55, y = 1 + Math.sin(a) * 0.55; box(c, P, x - 0.25, y - 0.25, 6 + k * 7, 0.5, 0.5, 2, "#9aa1a8"); }

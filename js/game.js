@@ -728,7 +728,7 @@ FRG.Game = (function () {
     FRG.World.render({ people, cam, hour: hour(), weather: state.weather, season: state.season, dark: playing && FRG.Storm ? FRG.Storm.dark(mapId) : 0, gfx: FRG.Settings.gfx(), dt });
     if (playing) { updateHUD(); updateObjective(); }
     if (FRG.Audio && FRG.Audio.squeal) FRG.Audio.squeal(racing && !modalOpen() ? FRG.Race.squeal() : 0);
-    if (FRG.Audio && playing) FRG.Audio.engine(modalOpen() ? 0 : racing ? FRG.Race.rpm() * 2 : onMoto() ? player.rpm || 0 : 0);
+    if (FRG.Audio && playing) FRG.Audio.engine(modalOpen() ? 0 : racing ? FRG.Race.rpm() * 2 : FRG.Race && FRG.Race.dynoRpm() ? FRG.Race.dynoRpm() * 2 : onMoto() ? player.rpm || 0 : 0);
     if (FRG.Audio && playing) FRG.Audio.update({ hour: hour(), season: state.season, weather: state.weather, waterDist: FRG.World.waterDist(player), inside: !FRG.World.map().outdoor });
     fpsN++; if (t - fpsT > 1000) { fps = fpsN; fpsN = 0; fpsT = t; }
     requestAnimationFrame(frame);

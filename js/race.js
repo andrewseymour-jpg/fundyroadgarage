@@ -272,6 +272,21 @@ FRG.Race = (function () {
     const sp = mySpec(), pts = [];
     for (let rpm = 1500; rpm <= Sim().REDLINE; rpm += 100) pts.push([rpm, Sim().powerAt(sp, rpm)]);
     const peak = pts.reduce((a, b) => (b[1] > a[1] ? b : a));
+    // the run: the car on the rollers, flat out up to the redline for a few seconds, then the chart
+    const runThen = (next) => {
+      G().closeModal();
+      const t0 = performance.now(), DUR = 3600;
+      dynoRun = { rpm: 1100 };
+      const tick = () => {
+        const t = (performance.now() - t0) / DUR;
+        if (t >= 1) { dynoRun = null; next(); return; }
+        // three gears: the revs climb, drop at each shift, and climb again
+        const g = Math.min(2, Math.floor(t * 3)), k = t * 3 - g;
+        dynoRun.rpm = 1500 + (Sim().REDLINE - 1500) * (g === 0 ? k : 0.45 + 0.55 * k);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
     const show = () => {
       G().openModal("Dyno shed", `<div class="wo"><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div>
         <div class="wo-side"><p>Car ${NUMBER} on the rollers, flat out through the gears.</p>
@@ -281,11 +296,11 @@ FRG.Race = (function () {
       FRG.Blueprint.draw($("bp"), "dyno", { power: sp.power, redline: Sim().REDLINE, pts });
       $("r-ok").onclick = G().closeModal;
     };
-    if (r.qs.dyno) { G().addMinutes(15); show(); return; }
+    if (r.qs.dyno) { G().addMinutes(15); runThen(show); return; }
     // the first run: read the chart yourself
     const near = Math.round(peak[0] / 500) * 500;
-    ask("Dyno shed", { outcome: "3.4", q: "Read the power line. At about what rpm is the power highest?", options: [`About ${near} rpm`, `About ${Sim().REDLINE} rpm (the redline)`, "About 2000 rpm"], answer: 0,
-      why: "The power line peaks before the redline and drops after. Shift and gear the car to stay near the peak.", picOpts: { power: sp.power, redline: Sim().REDLINE, pts, noPeak: true } }, "dyno", "dyno", () => { G().addMinutes(15); show(); }, G().closeModal);
+    runThen(() => ask("Dyno shed", { outcome: "3.4", q: "Read the power line. At about what rpm is the power highest?", options: [`About ${near} rpm`, `About ${Sim().REDLINE} rpm (the redline)`, "About 2000 rpm"], answer: 0,
+      why: "The power line peaks before the redline and drops after. Shift and gear the car to stay near the peak.", picOpts: { power: sp.power, redline: Sim().REDLINE, pts, noPeak: true } }, "dyno", "dyno", () => { G().addMinutes(15); show(); }, G().closeModal));
   }
 
   /* ------------------------------------------------------------------ the office: series, sponsors, lap times */
@@ -517,7 +532,16 @@ FRG.Race = (function () {
   /* ------------------------------------------------------------------ drawing and the camera */
   const PARK = { x: 7.4, y: 57.6, h: Math.PI * 0.5 };   // in the stall, clear of the garage wall
   function carImg(col, opt, h) { return FRG.People.car(col, opt).frame(FRG.People.dirOf(Math.cos(h), Math.sin(h), 16)); }
+  // the dyno shed: your car sits on the rollers (and shakes while it runs)
+  let dynoRun = null;
+  const DYNO_AT = { x: 3.4, y: 1.8, h: Math.PI * 0.5 };
   function sprites(map) {
+    if (map === "in_dyno") {
+      const r = race();
+      if (!r.car) return [];
+      const j = dynoRun ? (Math.random() - 0.5) * 0.03 : 0;
+      return [{ x: DYNO_AT.x + j, y: DYNO_AT.y - j, img: carImg(MY_COL, { stripe: MY_STRIPE, spoiler: !!(r.parts.wing && r.wing), num: NUMBER }, DYNO_AT.h), footY: FRG.People.CAR_FOOT_Y, r: 0.6, lift: 4 }];
+    }
     if (map !== "speedway") return [];
     if (live) return live.sim.cars.map((c) => ({ x: c.x, y: c.y, img: carImg(c.col, c.opt, c.h), footY: FRG.People.CAR_FOOT_Y, r: 0.6 }));
     const r = race();
@@ -551,5 +575,5 @@ FRG.Race = (function () {
     const me = live.me;
     return me && Math.abs(me.v) > 4 ? Math.max(0, (Math.abs(me.slip || 0) - 0.1) * 2.5) : 0;
   }
-  return { squeal, offerRow, offer, carRow, buyCar, pit, office, dyno, look, carLabel, active, update, retire, sprites, focus, rpm, objective, started, setup, PARTS, SERIES, _live: () => live };
+  return { dynoRpm: () => (dynoRun ? dynoRun.rpm : 0), squeal, offerRow, offer, carRow, buyCar, pit, office, dyno, look, carLabel, active, update, retire, sprites, focus, rpm, objective, started, setup, PARTS, SERIES, _live: () => live };
 })();

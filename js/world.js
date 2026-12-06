@@ -137,6 +137,7 @@ FRG.World = (function () {
   const CORE = { pine: 0.25, mapleRed: 0.25, mapleOrange: 0.25, birch: 0.25, appleTree: 0.25, bush: 0.375, rock: 0.375, boulder: 0.375,
     stump: 0.25, lamp: 0.125, pole: 0.125, hydrant: 0.125, flag: 0.125, trailSign: 0.125, signBoard: 0.25, pump: 0.25, oilDrum: 0.25,
     tires: 0.375, crates: 0.375, traps: 0.375, evCharger: 0.25, charger: 0.25, busStop: 0.375, campfire: 0.25, hayBale: 0.375, liftPost: 0.125 };
+  const FLAT = { dynoRollers: 1 };
   function buildObjects() {
     objs = [];
     // collisions are kept on a grid 4 times finer than the tiles, so thin walls and doorways work
@@ -149,7 +150,9 @@ FRG.World = (function () {
       const base = sp.replace("@y", ""), core = CORE[base];
       let x0 = o.x, y0 = o.y, x1 = o.x + w, y1 = o.y + d;
       if (core && w <= 1.01 && d <= 1.01) { const cx = o.x + w / 2, cy = o.y + d / 2; x0 = cx - core; x1 = cx + core; y0 = cy - core; y1 = cy + core; }
-      objs.push({ s, dx: o.x, dy: o.y, x: x0, y: y0, x1, y1, key: o.x + w / 2 + o.y + d / 2, name: sp });
+      // flat things on the floor (a rolling road) go under anything that stands on them
+      if (FLAT[base]) objs.push({ s, dx: o.x, dy: o.y, x: o.x, y: o.y, x1: o.x, y1: o.y, key: -1e6, name: sp });
+      else objs.push({ s, dx: o.x, dy: o.y, x: x0, y: y0, x1, y1, key: o.x + w / 2 + o.y + d / 2, name: sp });
       if (o.block !== false) {
         const bx0 = Math.max(0, Math.floor(x0 * Q + 0.01)), by0 = Math.max(0, Math.floor(y0 * Q + 0.01));
         const bx1 = Math.min(M.W * Q, Math.ceil(x1 * Q - 0.01)), by1 = Math.min(M.H * Q, Math.ceil(y1 * Q - 0.01));
