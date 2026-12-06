@@ -229,14 +229,60 @@ FRG.Art = (function () {
   function wheels(c, P, xs) {
     xs.forEach((x) => { I.disc(c, P, x, 0.93, 7, 7.5, "#1b1e22"); I.disc(c, P, x, 0.94, 7, 7, "#22262b"); I.disc(c, P, x, 0.95, 7, 3.6, "#9aa1a8"); I.disc(c, P, x, 0.955, 7, 1.4, "#5d646c"); });
   }
-  function vehicle(c, P, col, truck) {
-    box(c, P, 0, 0.08, 7, 2, 0.84, 13, col);
-    box(c, P, 0, 0.12, 20, truck ? 0.85 : 1.25, 0.76, 12, col);
-    wall(c, P, 0.885, 0.08, truck ? 0.75 : 1.15, 22, 30, GLASS);
-    wallR(c, P, truck ? 0.855 : 1.255, 0.2, 0.8, 22, 30, GLASS);
-    wall(c, P, 0.925, 0, 0.12, 12, 16, "#f6d58e");
-    wheels(c, P, [0.4, 1.6]);
+  // a car or pickup seen side-on: a profile (u = 0 back .. 2 front, z px) pushed across the 1-tile width.
+  // fwd: the front is at x = 2 (else at x = 0). Long hood, raked windshield, lights front and back, so the
+  // way it faces is clear. Faces toward the camera only, far ones first.
+  const AUTO = {
+    car: { p: [[0.04, 6], [1.96, 6], [2, 12], [1.97, 18], [1.4, 20.5], [1.08, 31], [0.6, 31], [0.32, 21.5], [0.03, 20], [0, 13]],
+      glass: [4, 6], head: 2, grille: 1, tail: 8, bump: 9, win: [[1.36, 22], [1.08, 29.5], [0.62, 29.5], [0.38, 22]], pillar: 0.86 },
+    truck: { p: [[0.03, 6], [1.96, 6], [2, 13], [1.97, 20], [1.5, 22], [1.4, 34], [0.98, 34], [0.95, 21], [0.02, 21], [0, 13]],
+      glass: [4, 6], head: 2, grille: 1, tail: 8, bump: 9, win: [[1.46, 23.5], [1.39, 32.5], [1.01, 32.5], [0.99, 23.5]], bed: [0.06, 0.9] }
+  };
+  function auto(c, P, col, kind, fwd) {
+    const K = AUTO[kind], X = (u) => (fwd ? u : 2 - u), y0 = 0.1, y1 = 0.9, pts = K.p, n = pts.length;
+    const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    // far wheels, then the faces of the profile strip, far (small x) to near
+    for (const u of [0.42, 1.58]) I.disc(c, P, X(u), 0.07, 7, 7.5, "#15181b");
+    const faces = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n], dX = X(b[0]) - X(a[0]), dZ = (b[1] - a[1]) / 45.25;
+      // the profile runs counter-clockwise in (u, z); mirrored when the car faces -x
+      let nx = fwd ? dZ : -dZ, nz = fwd ? -dX : dX; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
+      if (nx + nz * 0.707 <= 0.01) continue;
+      faces.push({ i, a, b, f: 0.78 * nx * nx + 1.07 * nz * nz + (nx < 0 ? 0.1 : 0), m: (X(a[0]) + X(b[0])) / 2 });
+    }
+    faces.sort((p, q) => p.m - q.m);
+    for (const F of faces) {
+      const { a, b, i } = F, Q = [P(X(a[0]), y0, a[1]), P(X(b[0]), y0, b[1]), P(X(b[0]), y1, b[1]), P(X(a[0]), y1, a[1])];
+      poly(c, Q, shade(col, F.f));
+      const at = (s, t) => { const lo = lerp(Q[0], Q[1], s), hi = lerp(Q[3], Q[2], s); return lerp(lo, hi, t); };
+      if (K.glass.includes(i)) poly(c, [at(0.12, 0.07), at(0.88, 0.07), at(0.88, 0.93), at(0.12, 0.93)], i === K.glass[0] ? "#9cc0d2" : "#7fa3b8");
+      if (i === K.head) for (const t of [0.08, 0.72]) poly(c, [at(0.15, t), at(0.65, t), at(0.65, t + 0.2), at(0.15, t + 0.2)], "#fbf0c4");
+      if (i === K.grille) poly(c, [at(0.15, 0.3), at(0.85, 0.3), at(0.85, 0.7), at(0.15, 0.7)], "#2a2f36");
+      if (i === K.tail) for (const t of [0.06, 0.76]) poly(c, [at(0.15, t), at(0.75, t), at(0.75, t + 0.18), at(0.15, t + 0.18)], "#c8553d");
+      if (i === K.bump) poly(c, [at(0.2, 0.0), at(0.75, 0.0), at(0.75, 1), at(0.2, 1)], "#3a4048");
+    }
+    if (K.bed) {   // the open bed of a pickup: dark inside, with the far inner wall and the wall facing the camera
+      const [u0, u1] = K.bed, a = X(u0), b = X(u1), xs = Math.min(a, b), xe = Math.max(a, b), yi = y0 + 0.07, yo = y1 - 0.07;
+      poly(c, [P(xs, yi, 21), P(xe, yi, 21), P(xe, yo, 21), P(xs, yo, 21)], shade(col, 0.45));
+      poly(c, [P(xs, yi, 21), P(xe, yi, 21), P(xe, yi, 14), P(xs, yi, 14)], shade(col, 0.72));
+      poly(c, [P(xs, yi, 21), P(xs, yo, 21), P(xs, yo, 14), P(xs, yi, 14)], shade(col, 0.62));
+      poly(c, [P(xs, yi, 14), P(xe, yi, 14), P(xe, yo, 14), P(xs, yo, 14)], shade(col, 0.5));
+    }
+    // the near side: the whole profile, then windows, a door line, the lights at the corners, wheels in dark arches
+    poly(c, pts.map(([u, z]) => P(X(u), y1, z)), shade(col, 0.93));
+    poly(c, K.win.map(([u, z]) => P(X(u), y1 + 0.001, z)), "#7fa3b8");
+    if (K.pillar) wall(c, P, y1 + 0.002, Math.min(X(K.pillar), X(K.pillar + 0.06)), Math.max(X(K.pillar), X(K.pillar + 0.06)), 21, 31, shade(col, 0.93));
+    c.strokeStyle = shade(col, 0.7); c.lineWidth = 1; c.beginPath();
+    for (const u of K.pillar ? [0.9, 1.4] : [1.0, 1.45]) { const q0 = P(X(u), y1, 8), q1 = P(X(u), y1, 21); c.moveTo(q0[0], q0[1]); c.lineTo(q1[0], q1[1]); }
+    c.stroke();
+    const xf = X(2), xb = X(0), sf = fwd ? -1 : 1;
+    wall(c, P, y1 + 0.003, Math.min(xf, xf + sf * 0.12), Math.max(xf, xf + sf * 0.12), 13, 17, "#fbf0c4");
+    wall(c, P, y1 + 0.003, Math.min(xb, xb - sf * 0.08), Math.max(xb, xb - sf * 0.08), 14, 18, "#c8553d");
+    for (const u of [0.42, 1.58]) I.disc(c, P, X(u), y1 + 0.004, 7, 9, shade(col, 0.45));
+    wheels(c, P, [X(0.42), X(1.58)]);
   }
+  function vehicle(c, P, col, truck) { auto(c, P, col, truck ? "truck" : "car", false); }
   function pickup(col) { return I.sprite(2, 1, 40, (c, P) => vehicle(c, P, col, true)); }
   function car(col) { return I.sprite(2, 1, 36, (c, P) => vehicle(c, P, col, false)); }
   function wreck(col) {
@@ -297,5 +343,5 @@ FRG.Art = (function () {
     return (cache[key] = s);
   }
 
-  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, wheels, tireStack, blob, cone, FONT, GLASS, DARK } };
+  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, auto, wheels, tireStack, blob, cone, FONT, GLASS, DARK } };
 })();

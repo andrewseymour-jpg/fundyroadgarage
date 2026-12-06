@@ -213,17 +213,7 @@ window.FRG = window.FRG || {};
 
   /* ---------------------------------------------------- the town: community places, life, details */
   // a car or pickup facing +x (the parked ones in art.js face -x); "@y" turns either one to run along y
-  function carFwd(col, truck) {
-    return () => I.sprite(2, 1, truck ? 40 : 36, (c, P) => {
-      box(c, P, 0, 0.08, 7, 2, 0.84, 13, col);
-      const a = truck ? 1.15 : 0.75;
-      box(c, P, a, 0.12, 20, 2 - a - (truck ? 0 : 0.05), 0.76, 12, col);
-      wall(c, P, 0.885, a + 0.05, a + (truck ? 0.75 : 1.1), 22, 30, GLASS);
-      wallR(c, P, truck ? 2.005 : 1.955, 0.2, 0.8, 22, 30, GLASS);
-      wall(c, P, 0.925, 1.88, 2, 12, 16, "#f6d58e"); wall(c, P, 0.925, 0, 0.08, 12, 16, "#c8553d");
-      wheels(c, P, [0.4, 1.6]);
-    });
-  }
+  function carFwd(col, truck) { return () => I.sprite(2, 1, truck ? 40 : 36, (c, P) => A.h.auto(c, P, col, truck ? "truck" : "car", true)); }
   // a pointed spire or steeple
   function spire(c, P, x, y, s, z0, z1, col) {
     poly(c, [P(x - s, y + s, z0), P(x + s, y + s, z0), P(x, y, z1)], shade(col, 0.95));

@@ -351,7 +351,7 @@ FRG.People = (function () {
           const lo0 = m(q[0], q[3], 0.18), lo1 = m(q[1], q[2], 0.18), hi0 = m(q[0], q[3], 0.85), hi1 = m(q[1], q[2], 0.85);
           poly([m(lo0, lo1, 0.08), m(lo0, lo1, 0.92), m(hi0, hi1, 0.92), m(hi0, hi1, 0.08)], kind === "side" ? "#7fa3b8" : "#9cc0d2");
         }
-        if (kind === "front" && !glass && !plain) { poly([P(u1, v0 + 3, z0 + 6), P(u1, v0 + 9, z0 + 6), P(u1, v0 + 9, z0 + 10), P(u1, v0 + 3, z0 + 10)], "#f6e7b0"); poly([P(u1, v1 - 9, z0 + 6), P(u1, v1 - 3, z0 + 6), P(u1, v1 - 3, z0 + 10), P(u1, v1 - 9, z0 + 10)], "#f6e7b0"); }
+        if (kind === "front" && !glass && !plain) { poly([P(u1, v0 + 11, z0 + 3), P(u1, v1 - 11, z0 + 3), P(u1, v1 - 11, z0 + 9), P(u1, v0 + 11, z0 + 9)], "#2a2f36"); poly([P(u1, v0 + 3, z0 + 6), P(u1, v0 + 9, z0 + 6), P(u1, v0 + 9, z0 + 10), P(u1, v0 + 3, z0 + 10)], "#f6e7b0"); poly([P(u1, v1 - 9, z0 + 6), P(u1, v1 - 3, z0 + 6), P(u1, v1 - 3, z0 + 10), P(u1, v1 - 9, z0 + 10)], "#f6e7b0"); }
         if (kind === "back" && !glass && plain !== "all") { poly([P(u0, v0 + 3, z0 + 7), P(u0, v0 + 9, z0 + 7), P(u0, v0 + 9, z0 + 10), P(u0, v0 + 3, z0 + 10)], "#c8553d"); poly([P(u0, v1 - 9, z0 + 7), P(u0, v1 - 3, z0 + 7), P(u0, v1 - 3, z0 + 10), P(u0, v1 - 9, z0 + 10)], "#c8553d"); }
       }
       poly(Tp.map(([u, v]) => P(u, v, z1)), shade(colr, 1.06));
@@ -363,7 +363,7 @@ FRG.People = (function () {
     // wheels: dark blocks at the corners, mostly hidden by the body
     for (const u of [-L + 11, L - 11]) for (const v of [-Wd + 1, Wd - 5]) box(u - 7, u + 7, v, v + 4, 0, 13, "#1e2226");
     box(-L, L, -Wd, Wd, 5, 18, col);                                   // body
-    box(-L + 10, L - 14, -Wd + 1, Wd - 1, 18, 31, col, 4, true);      // cabin with windows
+    box(-L + 4, L - 20, -Wd + 1, Wd - 1, 18, 30, col, 5, true);       // cabin with windows, set back behind a hood
     return cv;
   }
 
