@@ -144,7 +144,7 @@ FRG.Interiors = (function () {
       ice: (s.zones || []).some((z) => z[0] === "ice") ? (x, y) => (s.zones || []).some(([k, x0, y0, x1, y1]) => k === "ice" && x >= x0 && x < x1 && y >= y0 && y < y1) : null,
       spots: s.spots || [],
       npcs: (s.npcs || []).map((n) => Object.assign({ dir: 1, look: LOOK.a }, n)),
-      exits: [{ x: dx, y: H - 0.4, r: 0.9, to: s.from, at: [door[0], door[1] + 0.3], label: from.name === b.name ? "Outside" : "Outside", verb: "go outside" }],
+      exits: [{ x: dx, y: H - 0.4, r: 0.9, to: s.from, at: b.out || [door[0], door[1] + 0.3], label: from.name === b.name ? "Outside" : "Outside", verb: "go outside" }],
       spawn: [dx, H - 1.1]
     };
   }

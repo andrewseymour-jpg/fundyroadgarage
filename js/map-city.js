@@ -57,9 +57,9 @@ FRG.Maps.city = (function () {
     for (const y of [14, 16, 18, 20]) put("evCharger", 5, y);
     put("carWhite", 6.2, 15, 2, 1); put("carTeal", 6.2, 19, 2, 1);
     // dealership lot
-    for (const [x, y, s] of [[31, 19, "carRed"], [34, 19, "carBlue"], [37, 15, "carWhite"], [37, 17, "carTeal"]]) put(s, x, y, 2, 1);
+    for (const [x, y, s] of [[30.4, 19, "carRed"], [34.5, 19, "carBlue"], [37, 15, "carWhite"], [37, 17, "carTeal"]]) put(s, x, y, 2, 1);
     // diesel yard: a bus in for service and a tractor
-    put("bus", 31, 32, 3, 1); put("tractor", 36, 33, 2, 1);
+    put("bus@y", 36.6, 27.6, 1, 3); put("tractor", 35.4, 33, 2, 1);
     // warehouse pallets
     put("crates", 3, 32); put("crates", 5, 32); put("crates", 7, 33);
     // street lamps
