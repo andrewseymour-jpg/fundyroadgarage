@@ -101,6 +101,8 @@ html, body { margin: 0; height: 100%; background: #10161d; color: var(--ink); fo
 .hud-goal-card { flex: 0 1 420px; min-width: 0; }
 .hud-place { font-size: 11px; color: var(--amber); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .hud-goal { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.hud-feat { font-size: 12px; color: #f6cf86; margin-top: 3px; line-height: 1.2; }
+.hud-feat::before { content: "\2605  "; color: var(--amber); }
 .hud-menu { font-size: 15px; font-weight: 800; }
 .dpad [data-pad="ride"] { grid-area: 3 / 3; font-size: 13px; font-weight: 800; }
 .fade { position: absolute; inset: 0; background: #10161d; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 5; }
@@ -120,6 +122,8 @@ html, body { margin: 0; height: 100%; background: #10161d; color: var(--ink); fo
 .wo-quote { font-style: italic; color: #3b4652; margin: 6px 0; }
 .wo-quote.big { font-size: 18px; line-height: 1.4; }
 .wo-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
+.wo-card.feat { border-color: var(--amber); background: #fff8ea; box-shadow: 0 0 0 2px rgba(232,162,58,.35); }
+.wo-feat { font-weight: 700; color: var(--warn); font-size: 13px; margin: 2px 0 4px; }
 .wo-active { background: #fbecd2; border-radius: 8px; padding: 8px 12px; }
 .wo-reg { font-size: 13px; color: #3b4652; margin-top: 4px; }
 .wo-reg .tag { margin-left: 0; }

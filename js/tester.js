@@ -10,7 +10,7 @@ window.FRG = window.FRG || {};
  *   Go to:      every map, with its doors, spots, people and exits. "Go" stands you there; "Open" uses it.
  *   World:      time of day, next day, weather, season, level, cash, energy.
  *   Progress:   presets (new game, Level 1, Level 2, racing ready, Red Seal) and every flag as a checkbox.
- *   Jobs:       every job and fault: put it in bay 1 and open it.
+ *   Jobs:       every job and fault: put it in bay 1 and open it. Today's featured job: force each twist, start it.
  *   Regulars:   the regulars' machines (FRG.Regulars): next visit, what's due, history. Book a visit or a comeback now,
  *     put it straight in bay 1, or clear a machine's history.
  *   Questions:  every job, training block, townsfolk and racing question. Try one (with its picture), or show the
@@ -333,23 +333,52 @@ FRG.Tester = (function () {
     b.innerHTML = `${a ? `<p>In bay 1: <b>${esc(a.title)}</b> (${esc(a.v.id)}), step ${esc(a.step)}. <button class="t-b" id="t-work">Open it</button><button class="t-b" id="t-clear">Clear bay 1</button></p>` : ""}
       <p class="t-dim">Start puts the job in bay 1 (replacing what's there), takes you to the garage and opens it. A new job also needs its part from Bayside Parts: tick "free parts" to have it on the shelf.</p>
       <label><input type="checkbox" id="t-parts" checked> Free parts (put the job's part on the shelf)</label>
+      ${featBox()}
       <div class="t-list">${T.map((t) => `<div class="t-row t-job"><span class="t-name"><b>${esc(t.title)}</b> <span class="t-dim">L${t.level || 0} ${esc(t.machine || "")}</span></span>
         <span class="t-acts">${t.variants.map((v) => `<button class="t-b" data-job="${t.id}|${v.id}" title="${esc(v.diag || v.id)}">${esc(v.id)}</button>`).join("")}</span></div>`).join("")}</div>`;
     if ($("t-work")) $("t-work").onclick = () => { afterJump(); FRG.Jobs.work(); };
     if ($("t-clear")) $("t-clear").onclick = () => { FRG.Jobs.state().active = null; if (FRG.World.map().id === "garage") FRG.World.refresh(); G().objectiveChanged(); render(); };
+    featWire(b);
     b.querySelectorAll("[data-job]").forEach((x) => (x.onclick = () => {
       if (busy()) return;
       const [tid, vid] = x.dataset.job.split("|");
-      const J = FRG.Jobs.state();
-      J.active = FRG.Jobs.makeOrder(tid, vid);
-      const job = FRG.Jobs.current();
-      if ($("t-parts").checked && job.v.part) { const inv = st().inv || (st().inv = {}); inv[job.v.part] = Math.max(1, inv[job.v.part] || 0); }
-      afterJump();
-      if (st().map !== "garage") G().goMap("garage");
-      else FRG.World.refresh();
-      setTimeout(() => FRG.Jobs.work(), 150);
-      render();
+      startJob(FRG.Jobs.makeOrder(tid, vid));
     }));
+  }
+  // put an order in bay 1, go to the garage and open it
+  function startJob(order) {
+    const J = FRG.Jobs.state();
+    J.board = J.board.filter((o) => o.id !== order.id);
+    J.active = order;
+    const job = FRG.Jobs.current();
+    if ($("t-parts").checked && job.v.part) { const inv = st().inv || (st().inv = {}); inv[job.v.part] = Math.max(1, inv[job.v.part] || 0); }
+    afterJump();
+    if (st().map !== "garage") G().goMap("garage");
+    else FRG.World.refresh();
+    setTimeout(() => FRG.Jobs.work(), 150);
+    render();
+  }
+  // today's featured job (FRG.Featured)
+  function featBox() {
+    const Fe = FRG.Featured; if (!Fe) return "";
+    const o = Fe.todayOrder(), f = Fe.state();
+    return `<h4>Today's featured job</h4>
+      <div class="t-dim">${o ? `${esc(o.id)}: <b>${esc(FRG.JobData.get(o.tpl).title)}</b> (${esc(Fe.tag(o))}, variant ${esc(o.variant)}${o.due ? `, by ${o.due}:00` : ""}), ${FRG.Jobs.state().active === o ? "in bay 1" : "on the desk"}` : f.done && f.day === st().dayCount ? "Done today." : "None today (it starts after the first job)."}</div>
+      <div>${Object.entries(Fe.TWISTS).map(([k, T]) => `<button class="t-b" data-feat="${k}">${esc(T.name)}</button>`).join("")}<span class="t-dim"> puts a new one on the desk</span></div>
+      <div><button class="t-b" id="t-fstart" ${o && FRG.Jobs.state().active !== o ? "" : "disabled"}>Start it in bay 1</button><button class="t-b" id="t-ftext" ${o ? "" : "disabled"}>Text about it</button><button class="t-b" id="t-flate">Clock to 4 PM</button><button class="t-b" id="t-fday">Pick again (as a new morning)</button></div>`;
+  }
+  function featWire(b) {
+    const Fe = FRG.Featured; if (!Fe) return;
+    b.querySelectorAll("[data-feat]").forEach((x) => (x.onclick = () => {
+      const J = FRG.Jobs.state(); if (!J.done) J.done = 1;
+      const o = Fe.force(x.dataset.feat);
+      G().toast(o ? `Featured: ${Fe.tag(o)}, ${FRG.JobData.get(o.tpl).title}.` : "No job at this level fits that twist. Raise the level.");
+      G().objectiveChanged(); render();
+    }));
+    if ($("t-fstart")) $("t-fstart").onclick = () => { if (!busy()) { const o = Fe.todayOrder(); if (o) startJob(o); } };
+    if ($("t-ftext")) $("t-ftext").onclick = () => { FRG.Phone.send("featured"); };
+    $("t-flate").onclick = () => { const s = st(); s.timeMin = Math.floor(s.timeMin / 1440) * 1440 + 16 * 60; render(); };
+    $("t-fday").onclick = () => { const J = FRG.Jobs.state(); if (!J.done) J.done = 1; Fe.state().day = 0; Fe.morning(); G().objectiveChanged(); render(); };
   }
 
   /* ------------------------------------------------------------------ Regulars */

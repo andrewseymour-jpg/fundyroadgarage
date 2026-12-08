@@ -69,6 +69,8 @@ FRG.Phone = (function () {
     { id: "regulars", from: "ainsley", when: (c) => c.done >= 2, text: () => "Some folks bring the same machine back every year. Read its service history on the work order. It often tells you what's due." },
     { id: "skillWall", from: "ainsley", when: (c) => c.done >= 2, text: () => "See the tool outlines on the pegboard by the compressor? That's the skill wall. Do clean jobs, no hints, and you earn the tools." },
     { id: "skillTool", from: "ainsley", when: () => !!(FRG.Skills && FRG.Skills.any()), text: () => "Your first tool is on the skill wall! Customers hear about it, so they tip a bit more. Look at the wall to see what's next." },
+    // the featured job of the day (FRG.Featured): once each morning there is one
+    { id: "featured", from: "ainsley", repeat: true, when: (c) => !!(FRG.Featured && FRG.Featured.todayOrder()) && c.hr < 20, text: () => FRG.Featured.phoneText() },
     { id: "bill", from: "power", when: () => FRG.Shop.billDue(), repeat: true, text: () => "Your power bill is ready. Pay it from the panel in the garage." }
   ];
 

@@ -41,7 +41,8 @@ FRG.Jobs = (function () {
     const J = jobsState();
     const n = ++J.seq + st().dayCount * 31;
     const t = D.get(tplId);
-    const v = variantId ? t.variants.find((x) => x.id === variantId) : pick(t.variants, n);
+    // variants marked only (second opinion, old-timer) come up only as a featured job (FRG.Featured)
+    const v = variantId ? t.variants.find((x) => x.id === variantId) : pick(t.variants.filter((x) => !x.only), n);
     const order = { id: "WO" + (100 + J.seq), tpl: t.id, variant: v.id, customer: pick(t.customers, n + 3), sprite: t.sprites ? pick(t.sprites, n + 5) : null, step: "complaint", think: [], tests: [], hints: {}, tries: {}, day: st().dayCount };
     if (extra) for (const k of Object.keys(extra)) if (extra[k] != null) order[k] = extra[k];
     return order;
@@ -70,11 +71,16 @@ FRG.Jobs = (function () {
     // the story can ask for a job (the town's fleet work at Level 3)
     const want = FRG.Story && FRG.Story.wantJob();
     if (want && J.board.length < max && !J.board.some((o) => o.tpl === want) && !(J.active && J.active.tpl === want)) J.board.push(makeOrder(want));
-    while (J.board.length < max) {
+    while (J.board.filter((o) => !o.feat).length < max) {
       const t = chooseTemplate(J.board.map((o) => o.tpl).concat(J.active ? [J.active.tpl] : []));
       J.board.push(makeOrder(t.id));
     }
+    // the featured job of the day (one extra order on the desk)
+    if (FRG.Featured) FRG.Featured.morning();
   }
+  // what the customer says (a featured job can change it)
+  const said = (f) => (FRG.Featured ? FRG.Featured.complaint(f) : f.v.said || f.t.complaint(f.v));
+  const twist = (f) => (FRG.Featured && f.feat ? FRG.Featured : null);
   function full(o) {
     if (!o) return null;
     const t = D.get(o.tpl), v = t.variants.find((x) => x.id === o.variant);
@@ -85,10 +91,10 @@ FRG.Jobs = (function () {
   function openBoard() {
     refill();
     const J = jobsState();
-    const rows = J.board.map((o, i) => { const f = full(o); return `
-      <div class="wo-card">
-        <div><b>${esc(f.title)}</b><div class="item-meta">${esc(f.cust.name)}, ${esc(f.cust.who)} &middot; pays $${f.t.pay}</div>
-        <div class="wo-quote">"${esc(f.t.complaint(f.v))}"</div>${FRG.Regulars ? FRG.Regulars.boardLine(o) : ""}</div>
+    const rows = J.board.map((o, i) => { const f = full(o), X = twist(f); return `
+      <div class="wo-card ${X ? "feat" : ""}">
+        <div>${X ? `<div class="wo-feat">Today's job &middot; ${esc(X.badge(o))}</div>` : ""}<b>${esc(f.title)}</b><div class="item-meta">${esc(f.cust.name)}, ${esc(f.cust.who)} &middot; pays $${f.t.pay}</div>
+        <div class="wo-quote">"${esc(said(f))}"</div>${FRG.Regulars ? FRG.Regulars.boardLine(o) : ""}</div>
         <button class="btn btn-primary btn-sm" data-take="${i}" ${J.active ? "disabled" : ""}>Take this job</button>
       </div>`; }).join("");
     const act = current();
@@ -122,7 +128,7 @@ FRG.Jobs = (function () {
     const tip = opts.tip ? (tipShown() || o.hints[step]
       ? `<div class="mentor"><b>${MENTOR}:</b> ${esc(opts.tip)}</div>`
       : `<div class="mentor-hint"><button class="btn btn-sm" id="wo-hint">Ask ${MENTOR} for a hint</button></div>`) : "";
-    G().openModal(`${o.id}: ${o.title}`, `
+    G().openModal(`${o.id}: ${o.title}${twist(o) ? ` (${twist(o).tag(o)})` : ""}`, `
       <div class="wo">
         <div class="wo-steps">${stepper}</div>
         <div class="wo-main">
@@ -165,7 +171,8 @@ FRG.Jobs = (function () {
   function stepComplaint() {
     frame(`
       <p class="wo-who"><b>${esc(o.cust.name)}</b>, ${esc(o.cust.who)}</p>
-      <p class="wo-quote big">"${esc(o.t.complaint(o.v))}"</p>
+      <p class="wo-quote big">"${esc(said(o))}"</p>
+      ${twist(o) ? `<p class="wo-feat">${esc(twist(o).note(o))}</p>` : ""}
       <p class="item-meta">This is the <b>concern</b>: the problem in the customer's own words.</p>
       ${hist(false)}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Start the job</button></div>`, "complaint");
@@ -190,7 +197,7 @@ FRG.Jobs = (function () {
       const want = o.v.think || THINK_FOR[o.v.cause] || o.v.cause;
       const unlikely = o.think.filter((id) => (T.options.find((x) => x.id === id) || {}).likely === false).length;
       const score = Math.max(0, Math.min(1, (o.think.includes(want) ? 1 : 0.4) - 0.3 * unlikely));
-      rec(o.t.tags.think, score, 1, "think");
+      rec(o.t.tags.think, score, o.feat === "mystery" ? 0.5 : 1, "think");   // a mystery's complaint says little
       const bad = o.think.filter((id) => (T.options.find((x) => x.id === id) || {}).likely === false).map((id) => T.options.find((x) => x.id === id).label);
       G().toast(score >= 0.99 ? "Good thinking." : bad.length ? `${bad.join(" and ")} probably isn't it. ${T.tip}` : "Keep those in mind while you test.", score >= 0.99 ? "good" : "");
       go("test");
@@ -201,13 +208,15 @@ FRG.Jobs = (function () {
     const tests = o.t.tests;
     const done = new Set(o.tests);
     const log = o.tests.map((id) => { const t = tests.find((x) => x.id === id); return `<li><b>${esc(t.label)}:</b> ${esc(t.result(o.v))}</li>`; }).join("");
+    const need = FRG.Featured ? FRG.Featured.minTests(o) : 1;
     const lastPic = [...o.tests].reverse().map((id) => tests.find((x) => x.id === id)).find((t) => t && t.picture);
     frame(`
       <p><b>Run tests.</b> Each one takes shop time.</p>
       <div class="test-list">${tests.map((t) => `<button class="test-btn ${done.has(t.id) ? "done" : ""} ${o.hints.test && t.finds && t.finds.includes(o.v.cause) ? "hinted" : ""}" data-t="${t.id}" ${done.has(t.id) ? "disabled" : ""}><span>${esc(t.label)}</span><span class="mins">${t.min} min</span></button>`).join("")}</div>
       <ul class="test-log">${log || `<li class="item-meta">No tests yet.</li>`}</ul>
       ${hist(true)}
-      <div class="dialog-actions"><button class="btn btn-primary" id="s-next" ${o.tests.length ? "" : "disabled"}>I know what's wrong</button></div>`, "test",
+      ${need > 1 && o.tests.length < need ? `<p class="wo-feat">Mystery job: run at least ${need} tests before you decide.</p>` : ""}
+      <div class="dialog-actions"><button class="btn btn-primary" id="s-next" ${o.tests.length >= need ? "" : "disabled"}>I know what's wrong</button></div>`, "test",
       { tip: o.t.testTip, picture: lastPic ? lastPic.picture(o.v) : o.t.picture });
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
       const t = tests.find((x) => x.id === b.dataset.t);
@@ -233,8 +242,8 @@ FRG.Jobs = (function () {
     const tests = o.t.tests;
     const found = o.tests.some((id) => { const t = tests.find((x) => x.id === id); return t.finds && t.finds.includes(o.v.cause); });
     if (!found) return { score: 0.2, guessed: true };
-    let s = 1;
-    o.tests.forEach((id) => { const t = tests.find((x) => x.id === id); if (t.finds && t.finds.includes(o.v.cause)) return; s -= t.min >= 15 ? 0.3 : 0.1; });
+    let s = 1, free = FRG.Featured ? FRG.Featured.freeTests(o) : 0;   // a mystery job needs an extra test, so one is free
+    o.tests.forEach((id) => { const t = tests.find((x) => x.id === id); if (t.finds && t.finds.includes(o.v.cause)) return; if (free > 0) { free--; return; } s -= t.min >= 15 ? 0.3 : 0.1; });
     return { score: Math.max(0.4, s), guessed: false };
   }
 
@@ -316,7 +325,7 @@ FRG.Jobs = (function () {
     frame(`
       <p><b>Write it up</b> on the work order: the 3 Cs.</p>
       <div class="threec">
-        <div><span class="c">Concern</span> ${esc(o.t.complaint(o.v))}</div>
+        <div><span class="c">Concern</span> ${esc(said(o))}</div>
         <div><span class="c">Cause</span> The ${sel("w-part", W.part, ans.part)} was ${sel("w-cond", W.cond, ans.cond)}.</div>
         <div><span class="c">Correction</span> I ${sel("w-act", W.action, ans.action)}.</div>
       </div>
@@ -362,6 +371,8 @@ FRG.Jobs = (function () {
     const up = FRG.Skills ? FRG.Skills.check() : [];
     const tip = FRG.Skills && !a.guessed ? FRG.Skills.tip(o.tpl) : { amount: 0 };
     pay += tip.amount;
+    const fb = FRG.Featured ? FRG.Featured.finish(a) : null;   // today's job: bonus, friendship, reputation
+    if (fb) pay += fb.cash;
     s.cash += pay + (reg ? reg.tip : 0);
     let paid = 0;
     if (s.owed > 0) { paid = Math.min(s.owed, s.cash); s.cash -= paid; s.owed -= paid; }
@@ -383,10 +394,11 @@ FRG.Jobs = (function () {
     const lvl = G().checkLevel();
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
-      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${(billed && !(reg && a.back)) || tip.amount ? ` ($${o.t.pay} labour${billed && !(reg && a.back) ? ` + $${billed} parts` : ""}${tip.amount ? ` + $${tip.amount} tip` : ""})` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${(billed && !(reg && a.back)) || tip.amount || (fb && fb.cash) ? ` ($${o.t.pay} labour${billed && !(reg && a.back) ? ` + $${billed} parts` : ""}${tip.amount ? ` + $${tip.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
       ${reg ? reg.html : ""}
       ${tip.amount ? `<p class="item-meta">The tip is for your ${esc(FRG.Skills.tierName(FRG.Skills.tier(tip.sys.id)))} ${esc(tip.sys.name.toLowerCase())} skill.</p>` : ""}
       ${up.map((u) => `<p class="levelup">New on the skill wall: ${esc(u.sys.tool)}, ${esc(FRG.Grades.TIERS[u.tier - 1].name)} (${esc(u.sys.name)}).</p>`).join("")}
+      ${fb ? `<p class="wo-feat">${esc(fb.text)}</p>` : ""}
       ${paid ? `<p>You paid Bayside Parts $${paid} on the garage account.</p>` : ""}
       <p>${MENTOR} signs your logbook. Jobs done: <b>${J.done}</b>.</p>
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
