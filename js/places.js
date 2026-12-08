@@ -125,6 +125,7 @@ FRG.Places = (function () {
       inv[id] = (inv[id] || 0) + 1; s.owed = Math.round(((s.owed || 0) + cost(id)) * 100) / 100;
       if (FRG.Audio) FRG.Audio.sfx("coin");
       G().toast(`${D.PARTS[id].name}: on the account.`, "good");
+      if (FRG.Book) FRG.Book.saw("p:" + id);
       G().objectiveChanged();
       parts();
     }));

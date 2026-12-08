@@ -357,7 +357,7 @@ FRG.Jobs = (function () {
     s.log = s.log || [];
     const L = FRG.Library, libBefore = L ? L.ENTRIES.filter(L.unlocked).map((e) => e.id) : [];
     // the teacher's record of the job: real date, level, the write-up and how it scored, tests used, tested or guessed
-    s.log.push({ d: s.dayCount, rd: FRG.Grades.today(), lv: s.level || 0, wo: o.id, tpl: o.tpl, job: o.title, who: o.cust.name,
+    s.log.push({ d: s.dayCount, rd: FRG.Grades.today(), lv: s.level || 0, wo: o.id, tpl: o.tpl, v: o.variant, sp: o.sprite || undefined, job: o.title, who: o.cust.name,
       note: a.writeup || "", ws: a.wscore, out: o.t.tags.writeup, extra: a.extra || "", tests: (a.tests || []).length,
       guessed: !!a.guessed, hints: Object.keys(o.hints).length });
     if (s.log.length > 400) s.log.shift();
@@ -365,12 +365,14 @@ FRG.Jobs = (function () {
     refill();
     if (FRG.World.map().id === "garage") FRG.World.refresh();
     const lvl = G().checkLevel();
+    const bookNew = FRG.Book ? FRG.Book.jobDone(o) : [];
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
       <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed ? ` ($${o.t.pay} labour + $${billed} parts)` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
       ${paid ? `<p>You paid Bayside Parts $${paid} on the garage account.</p>` : ""}
       <p>${MENTOR} signs your logbook. Jobs done: <b>${J.done}</b>.</p>
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
+      ${bookNew.length ? `<p class="item-meta">New in your collection book: <b>${esc(bookNew.join(", "))}</b>.</p>` : ""}
       ${libNew.length ? `<p class="item-meta">New in the tech library (Fundy Shore Library): <b>${esc(libNew.join(", "))}</b>.</p>` : ""}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
     $("s-ok").onclick = () => { G().closeModal(); G().objectiveChanged(); };

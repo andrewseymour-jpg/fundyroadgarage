@@ -198,6 +198,7 @@ FRG.Library = (function () {
   function open() {
     const n = ENTRIES.filter(unlocked).length;
     G().openModal("Tech library", `
+      <div class="bk-tabs"><button class="chip on" id="bk-lib">Tech library</button><button class="chip" id="bk-book">Collection book</button></div>
       <p>Old repair manuals and how-it-works books. <b>${n} of ${ENTRIES.length}</b> books open. Jobs open more. Pick a book.</p>
       <div class="lib-shelf">${ENTRIES.map((e, i) => unlocked(e)
         ? `<button class="lib-book" data-e="${e.id}" style="--cover:${COVERS[i % COVERS.length]}"><canvas class="lib-thumb" data-pic="${e.id}" width="216" height="132"></canvas><b>${esc(e.name)}</b><i class="lib-band"></i></button>`
@@ -206,6 +207,7 @@ FRG.Library = (function () {
     document.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => show(b.dataset.e)));
     document.querySelectorAll("canvas[data-pic]").forEach((cv) => { const e = ENTRIES.find((x) => x.id === cv.dataset.pic); try { B.draw(cv, e.pic, e.picOpts || {}); } catch (err) { /* a drawing that needs options: leave the cover plain */ } });
     $("lib-ok").onclick = G().closeModal;
+    if (FRG.Book) $("bk-book").onclick = () => FRG.Book.open(); else $("bk-book").remove();
   }
 
   function show(id) {

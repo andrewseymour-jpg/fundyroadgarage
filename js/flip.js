@@ -157,6 +157,7 @@ FRG.Flip = (function () {
       FRG.Story.run(K.name, "flip", fl.steps, () => {
         p.stage = "fixed";
         if (FRG.Audio) FRG.Audio.sfx("good");
+        if (FRG.Book) FRG.Book.flipFixed(p.kind, p.fault);
         G().openModal(K.name, `<p class="wo-quote big">It runs!</p><p>Now post it on the swap board on Main Street, by the library. Right now ${esc(K.name.toLowerCase())}s are ${wantWord(p.kind)}.</p>
           <div class="dialog-actions"><button class="btn btn-primary" id="f-ok">OK</button></div>`);
         $("f-ok").onclick = G().closeModal;
