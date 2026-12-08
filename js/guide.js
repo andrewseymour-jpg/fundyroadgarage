@@ -21,6 +21,22 @@ FRG.Guide = (function () {
   const backNext = () => { const seen = f().backSeen || []; return ["lookout", "cove", "mine"].find((k) => seen.indexOf(k) < 0) || "lookout"; };
   const evAt = () => { const e = FRG.EV && FRG.EV.ev(); return e ? { map: e.map, spot: "evCar", at: [e.x + 1, e.y + 1.5] } : { map: "fundy", at: [8.2, 30] }; };
   const RULES = [
+    // the town events (FRG.Events): these come first, as their goals mention the fire hall, a generator, the barn
+    [/fix-off/i, () => ({ map: "fundy", spot: "ev_fixoff" })],
+    [/tractor pull/i, () => ({ map: "fundy", spot: "ev_pull" })],
+    [/Rosie's food tent/i, () => ({ map: "fundy", spot: "ev_food" })],
+    [/judges' stand/i, () => ({ map: "fundy", spot: "evJudge" })],
+    [/Remy's outboard/i, () => ({ map: "fundy", spot: "ev_mix" })],
+    [/Jean-Luc's outboard/i, () => ({ map: "fundy", spot: "ev_pump" })],
+    [/end of the wharf/i, () => ({ map: "fundy", spot: "ev_gear" })],
+    [/they leave at dawn|sleep it out/i, () => ({ map: "fundy", at: [6.5, 33.9] })],
+    [/loader won't lift/i, () => ({ map: "farm", spot: "ev_loader" })],
+    [/baler stopped/i, () => ({ map: "farm", spot: "ev_baler" })],
+    [/hay elevator/i, () => ({ map: "farm", spot: "ev_elevator" })],
+    [/See Gail at the barn/i, () => ({ map: "farm", spot: "barnLook" })],
+    [/snowblowers/i, () => ({ map: "fundy", spot: "ev_blowers" })],
+    [/plow truck/i, () => ({ map: "fundy", spot: "ev_plow" })],
+    [/standby generator/i, () => ({ map: "fundy", spot: "ev_standby" })],
     [/training block|trades college/i, () => ({ map: "in_college" })],
     [/bus back to Fundy Road|terminal/i, () => ({ map: "in_terminal" })],
     [/Bayside Parts|Dot at/i, () => ({ map: "in_parts", spot: "counter" })],
@@ -97,7 +113,7 @@ FRG.Guide = (function () {
     let t = rule ? rule[1]() : null;
     if (t && FRG.Maps[t.map]) {
       if (t.map === cur) {
-        const s1 = t.spot ? spotOn(cur, t.spot) : (FRG.Maps[cur].spots || [])[0];
+        const s1 = t.spot ? spotOn(cur, t.spot) : t.at ? null : (FRG.Maps[cur].spots || [])[0];
         cacheT = s1 ? { x: s1.x, y: s1.y, r: s1.r || 1.2, live: t.spot === "evCar" || t.spot === "evCall" } : t.at ? { x: t.at[0], y: t.at[1], r: 1.5 } : null;
         // a spot that comes and goes (the electric car): look again next frame
         if (!cacheT && (t.spot === "evCar" || t.spot === "evCall")) cacheT = t.at ? { x: t.at[0], y: t.at[1], r: 1.5, live: true } : null;

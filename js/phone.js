@@ -33,7 +33,7 @@ FRG.Phone = (function () {
     doucette: { name: "Remy Doucette", col: "#c9852b" },
     coldwell: { name: "Gail Coldwell", col: "#3d6b3a" },
     pyke: { name: "Jordan Pyke", col: "#8c2f2f" },
-    rosie: { name: "Rosie (diner)", col: "#c94f4f" },
+    rosie: { name: "Rosie (Tidewater Diner)", col: "#c94f4f" },
     melanson: { name: "Barb Melanson", col: "#2f5d8c" }
   };
 
@@ -43,6 +43,7 @@ FRG.Phone = (function () {
       bike: !!f.bikeBuilt, dirt: !!f.dirtReady, city: FRG.Maps.city.name };
   }
   const raceOpen = (c) => c.lvl >= 2 && !!c.f.classRebuild;
+  const evSoon = (id) => !!(FRG.Events && FRG.Events.soon(id));
 
   // in the order they're checked; one text at a time, a little apart
   const MSGS = [
@@ -72,6 +73,15 @@ FRG.Phone = (function () {
     { id: "skillTool", from: "ainsley", when: () => !!(FRG.Skills && FRG.Skills.any()), text: () => "Your first tool is on the skill wall! Customers hear about it, so they tip a bit more. Look at the wall to see what's next." },
     // the featured job of the day (FRG.Featured): once each morning there is one
     { id: "featured", from: "ainsley", repeat: true, when: (c) => !!(FRG.Featured && FRG.Featured.todayOrder()) && c.hr < 20, text: () => FRG.Featured.phoneText() },
+    // the town events (FRG.Events): a tease well ahead, and a text the day before
+    { id: "fairTease", from: "rosie", when: (c) => c.done >= 2 && c.lvl < 1, text: () => "The Fall Fair has a small-engine fix-off! Reach Apprentice Level 1 and you can enter. Fairs run in summer and fall." },
+    { id: "fairSoon", from: "rosie", when: () => evSoon("fair"), text: () => "The Fall Fair is tomorrow at the ball field! The fix-off, the tractor pull, and my chowder tent. Come early." },
+    { id: "lobsterTease", from: "doucette", when: (c) => c.lvl >= 1 && c.lvl < 2, text: () => "Lobster season opens in the fall. Every outboard on the wharf will need a look. Reach Level 2 and I'll call you." },
+    { id: "lobsterSoon", from: "doucette", when: () => evSoon("lobster"), text: () => "Season opens the day after tomorrow at dawn. Tomorrow every outboard has to be ready. Come to the wharf in the morning?" },
+    { id: "hayTease", from: "coldwell", when: (c) => c.lvl >= 3 && c.lvl < 4, text: () => "When the hay's ready in spring or summer, I'll need a mechanic for a long day. Reach Level 4 and that's you." },
+    { id: "haySoon", from: "coldwell", when: () => evSoon("hay"), text: () => "Hay's dry tomorrow and rain's coming after. Big day. Come out to the farm in the morning." },
+    { id: "blizzardTease", from: "chief", when: (c) => c.lvl >= 4 && c.lvl < 5, text: () => "Get your Red Seal and I'll call you first when a big storm is coming. Fall and winter are storm season." },
+    { id: "blizzardSoon", from: "chief", when: () => evSoon("blizzard"), text: () => "Blizzard warning for tomorrow night. Come by the fire hall in the morning. I have a list." },
     { id: "bill", from: "power", when: () => FRG.Shop.billDue(), repeat: true, text: () => "Your power bill is ready. Pay it from the panel in the garage." }
   ];
 
@@ -85,6 +95,12 @@ FRG.Phone = (function () {
     if (!raceOpen(c)) out.push(["Racing", "Reach Level 2 and rebuild the class engine."]);
     if (!(c.ev && c.ev.owned)) out.push(["Electric car", c.lvl < 3 ? "Reach Level 3." : "Help Ines with her car."]);
     if (FRG.Skills && FRG.Grades.SYSTEMS.some((y) => FRG.Skills.tier(y.id) < 3)) out.push(["Skill wall tools", "Do clean jobs, no hints. Look at the wall in the garage to see what each tool needs."]);
+    if (FRG.Events) FRG.Events.DEFS.forEach((d) => {
+      const s = FRG.Events.status(d.id);
+      if (s === "done" || s === "today") return;
+      const when = d.seasons.join(" or ").toLowerCase().replace("autumn", "fall");
+      out.push([d.title, s === "soon" ? "Tomorrow!" : c.lvl < d.level ? `Reach ${G().LEVELS[d.level]}. It happens in ${when}.` : `It happens in ${when}.`]);
+    });
     if (c.lvl < 5) out.push(["Red Seal", "Keep working and finish every training block."]);
     return out;
   }
@@ -107,7 +123,7 @@ FRG.Phone = (function () {
     if (!p.init) {
       p.init = 1;
       const c = ctx();
-      if (c.done > 0) for (const m of MSGS) if (!m.repeat && m.id !== "storm" && m.when(c)) deliver(m, c, true);
+      if (c.done > 0) for (const m of MSGS) if (!m.repeat && m.id !== "storm" && !/Soon$/.test(m.id) && m.when(c)) deliver(m, c, true);
     }
     if ((wait -= dt) > 0) return;
     wait = 1500;
