@@ -150,8 +150,8 @@ FRG.World = (function () {
       const base = sp.replace("@y", ""), core = CORE[base];
       let x0 = o.x, y0 = o.y, x1 = o.x + w, y1 = o.y + d;
       if (core && w <= 1.01 && d <= 1.01) { const cx = o.x + w / 2, cy = o.y + d / 2; x0 = cx - core; x1 = cx + core; y0 = cy - core; y1 = cy + core; }
-      // flat things on the floor (a rolling road) go under anything that stands on them
-      if (FLAT[base]) objs.push({ s, dx: o.x, dy: o.y, x: o.x, y: o.y, x1: o.x, y1: o.y, key: -1e6, name: sp });
+      // flat things on the floor (a rolling road) go under anything that stands on them; so does o.flat (a board on the back wall)
+      if (FLAT[base] || o.flat) objs.push({ s, dx: o.x, dy: o.y, x: o.x, y: o.y, x1: o.x, y1: o.y, key: -1e6, name: sp });
       else objs.push({ s, dx: o.x, dy: o.y, x: x0, y: y0, x1, y1, key: o.x + w / 2 + o.y + d / 2, name: sp });
       // o.walls: thin boxes [x0, y0, x1, y1] (from the object's corner) that block instead of the whole box: an L of fence
       if (o.walls) o.walls.forEach(([a, b, e, f]) => {

@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, skills: {},
       savedAt: 0
     };
   }
@@ -747,6 +747,7 @@ FRG.Game = (function () {
       autoExit();
       if (FRG.Loop) FRG.Loop.update(dt, player);
       if (FRG.Phone) FRG.Phone.update(dt);
+      if (FRG.Skills) FRG.Skills.update(dt);
     }
     const mapId = FRG.World.map().id;
     const raceCars = playing && FRG.Race ? FRG.Race.sprites(mapId) : [];

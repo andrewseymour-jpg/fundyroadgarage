@@ -10,7 +10,7 @@ FRG.Maps = FRG.Maps || {};
  *     Bay 1 (left, behind the blue roll-up door): today's customer machine, on the lift.
  *     Bay 2 (middle, the open door): the pickup and the dirt bike under tarps.
  *     The office corner (right, by the door): the work order desk, a filing cabinet, the coffee.
- *     Back wall: the workbench and tool chest behind bay 1, the air compressor. Left wall: the parts shelf.
+ *     Back wall: the workbench and tool chest behind bay 1, the air compressor, the skill wall. Left wall: the parts shelf.
  * What appears here depends on the game state (FRG.Game.state): the current job, the bike frame, the bike.
  */
 FRG.Maps.garage = (function () {
@@ -69,8 +69,8 @@ FRG.Maps.garage = (function () {
     fill([[0, 0, 0], [0, H, 0], [0, H, h], [0, 0, h]], "#e6dcc6");
     fill([[0, 0, 0], [W, 0, 0], [W, 0, 18], [0, 0, 18]], "#8f9aa5");
     fill([[0, 0, 0], [0, H, 0], [0, H, 18], [0, 0, 18]], "#9aa5b0");
-    // windows: two on the back wall, one on the left
-    for (const [a, b] of [[5.2, 7.2], [8.4, 10.4]]) { fill([[a, 0, 38], [b, 0, 38], [b, 0, 70], [a, 0, 70]], "#9fc6d6"); fill([[(a + b) / 2 - 0.05, 0, 38], [(a + b) / 2 + 0.05, 0, 38], [(a + b) / 2 + 0.05, 0, 70], [(a + b) / 2 - 0.05, 0, 70]], "#d9cfb8"); }
+    // windows: one on the back wall (the skill wall hangs where the other was, see FRG.Skills), one on the left
+    for (const [a, b] of [[8.4, 10.4]]) { fill([[a, 0, 38], [b, 0, 38], [b, 0, 70], [a, 0, 70]], "#9fc6d6"); fill([[(a + b) / 2 - 0.05, 0, 38], [(a + b) / 2 + 0.05, 0, 38], [(a + b) / 2 + 0.05, 0, 70], [(a + b) / 2 - 0.05, 0, 70]], "#d9cfb8"); }
     fill([[0, 5, 38], [0, 7, 38], [0, 7, 70], [0, 5, 70]], "#9fc6d6");
     // pegboard above the workbench, with tool outlines
     fill([[0.8, 0, 30], [3.4, 0, 30], [3.4, 0, 78], [0.8, 0, 78]], "#c8b48a");
@@ -126,6 +126,8 @@ FRG.Maps.garage = (function () {
       { sprite: "workbench", x: 0.8, y: 0, w: 2, d: 1 },
       { sprite: "toolChest@y", x: 3.2, y: 0, w: 1, d: 1 },
       { sprite: "compressor", x: 4.4, y: 0.1, w: 1, d: 1 },
+      // the skill wall: a pegboard with a tool for each skill you have earned (FRG.Skills)
+      ...(FRG.Skills ? [{ sprite: FRG.Skills.wallSprite(), x: 4.7, y: 0, w: 2.7, d: 0.08, block: false, flat: true }] : []),
       ...(FRG.Flip ? FRG.Flip.garageDecor() : []),
       { sprite: "bikeFrame", x: 1.4, y: 1.15, w: 1, d: 1, block: false, when: () => f.bikeFrame && !f.bikeBuilt },
       // left wall: parts shelf, oil drum, battery charger
@@ -163,6 +165,7 @@ FRG.Maps.garage = (function () {
       { id: "engineStand", x: 10.1, y: 2.75, r: 1.1, label: "Small-engine stand", verb: "work on the engine" },
       { id: "panel", x: 8.3, y: 0.85, r: 0.8, label: "Electrical panel", verb: () => (FRG.Shop.billDue() ? "pay the power bill" : "check the power use") },
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
+      { id: "skills", x: 6.05, y: 1.0, r: 0.9, label: "Skill wall", verb: "look", use: () => FRG.Skills.open() },
       { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" }
     ],
     npcs: [

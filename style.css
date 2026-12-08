@@ -335,3 +335,16 @@ body.tester-open .tester-btn { display: none; }
 .ph-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .ph-later { margin: 0; padding-left: 18px; font-size: 14px; } .ph-later li { margin-bottom: 5px; }
 .ph-set { display: block; margin-top: 12px; font-size: 14px; }
+
+/* the skill wall panel (FRG.Skills) */
+.sk-list { display: grid; gap: 10px; }
+.sk-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px; background: #f4efe4; border-radius: 8px; font-size: 14px; }
+.sk-tool { width: 64px; height: 76px; background: #c8b48a; border-radius: 6px; }
+.sk-tier { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 12px; font-weight: 700; background: #ddd6c8; color: #5a5040; }
+.sk-tier.t1 { background: #b0743a; color: #fff; }
+.sk-tier.t2 { background: #c3cad1; color: #2a2f36; }
+.sk-tier.t3 { background: #e0b23b; color: #2a2210; }
+.sk-next { margin: 3px 0; }
+.sk-jobs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.sk-job { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #e4ded1; }
+.sk-job.later { opacity: .55; }

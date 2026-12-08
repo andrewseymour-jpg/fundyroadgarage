@@ -13,6 +13,8 @@ window.FRG = window.FRG || {};
  *   Jobs:       every job and fault: put it in bay 1 and open it.
  *   Questions:  every job, training block, townsfolk and racing question. Try one (with its picture), or show the
  *     answers to review the content.
+ *   Skills:     the skill wall: each system's tier and progress; show a tier (not saved), or add a clean job's
+ *     events (only in this game, not saved unless saving is on) to earn tiers the real way.
  *   Racing:     add to the race fund, open the pit, office and dyno, and let the computer drive your car.
  *   State:      the whole save as JSON, to copy or edit.
  */
@@ -47,7 +49,7 @@ FRG.Tester = (function () {
   /* ------------------------------------------------------------------ the panel */
   let el = null, tab = "go", mapSel = null, qSrc = "jobs", showAns = false;
   const panelOpen = () => el && !el.classList.contains("hidden");
-  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["race", "Racing"], ["state", "State"]];
+  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["skills", "Skills"], ["race", "Racing"], ["state", "State"]];
   function build() {
     const btn = document.createElement("button");
     btn.id = "tester-btn"; btn.className = "tester-btn"; btn.textContent = "Tester";
@@ -86,7 +88,7 @@ FRG.Tester = (function () {
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
     renderLog();
     if (!playing && tab !== "questions") { $("t-body").innerHTML = `<p class="t-dim">Most tools need a game running. The Questions tab works now.</p>`; return; }
-    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, questions: tabQuestions, rides: tabRides, phone: tabPhone, race: tabRace, state: tabState })[tab]($("t-body"));
+    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, questions: tabQuestions, rides: tabRides, phone: tabPhone, skills: tabSkills, race: tabRace, state: tabState })[tab]($("t-body"));
   }
   function renderLog() {
     const L = $("t-log"); if (!L) return;
@@ -291,6 +293,35 @@ FRG.Tester = (function () {
     b.querySelectorAll("[data-friend]").forEach((x) => (x.onclick = () => {
       FRG.Cast.add(x.dataset.friend, 10);
       G().toast(`${FRG.Cast.PEOPLE[x.dataset.friend].name}: friendship up.`); render();
+    }));
+  }
+
+  /* ------------------------------------------------------------------ Skills (the skill wall) */
+  // the events of one clean work order of that system, as FRG.Jobs would record them
+  function fakeJob(sys, score) {
+    const s = st(), Gr = FRG.Grades, y = Gr.SYSTEMS.find((q) => q.id === sys);
+    const job = y.jobs ? y.jobs[0] : "recycling", out = y.jobs ? Object.values(FRG.JobData.get(job).tags) : y.outcomes;
+    const steps = y.jobs ? ["think", "test", "diagnose", "repair", "writeup", "question"] : ["sort"];
+    s.events = s.events || [];
+    steps.forEach((step, i) => s.events.push([Gr.today(), y.jobs ? s.dayCount : s.dayCount + s.events.length, s.level || 0, out[i % out.length], score, 1, 0, job, step]));
+  }
+  function tabSkills(b) {
+    const Gr = FRG.Grades, S = FRG.Skills;
+    b.innerHTML = `<p class="t-dim">Tiers come from the events (clean jobs: no hints). "Show" sets what the wall shows, not saved. "+ Job" adds one clean job's events at that score (the real way; saved only if saving is on).</p>
+      <p><button class="t-b" id="t-skwall">Go to the wall</button><button class="t-b" id="t-skopen">Open the panel</button><button class="t-b" id="t-skreal">Show real tiers</button></p>
+      <div class="t-list">${Gr.SYSTEMS.map((y) => { const inf = S.info(y.id);
+        return `<div class="t-row"><span class="t-name"><b>${esc(y.name)}</b> <span class="t-dim">${esc(S.tierName(S.tier(y.id)))}${S.tier(y.id) !== inf.tier ? ` (events give ${inf.tier}, saved ${st().skills[y.id] || 0})` : ""}<br>
+          ${inf.runs} runs; clean at 70/80/90%: ${inf.count.join(" / ")}. Next: ${esc(Gr.skillNext(inf, y))}</span></span>
+          <span class="t-acts">${[0, 1, 2, 3].map((n) => `<button class="t-b" data-skt="${y.id}|${n}">${n}</button>`).join("")}<button class="t-b" data-skj="${y.id}|95">+ Job 95</button><button class="t-b" data-skj="${y.id}|60">+ Job 60</button></span></div>`; }).join("")}</div>`;
+    $("t-skwall").onclick = () => { if (busy()) return; jump("garage", [6.05, 1.3]); };
+    $("t-skopen").onclick = () => { if (!busy()) S.open(); };
+    $("t-skreal").onclick = () => { S.clearTest(); render(); };
+    b.querySelectorAll("[data-skt]").forEach((x) => (x.onclick = () => { const [id, n] = x.dataset.skt.split("|"); S.setTest(id, Number(n)); render(); }));
+    b.querySelectorAll("[data-skj]").forEach((x) => (x.onclick = () => {
+      const [id, sc] = x.dataset.skj.split("|"); fakeJob(id, Number(sc));
+      const up = S.check(); if (up.length) G().toast(`New on the skill wall: ${up.map((u) => u.sys.tool + " " + Gr.TIERS[u.tier - 1].name).join(", ")}.`, "good");
+      if (FRG.World.map().id === "garage") FRG.World.refresh();
+      render();
     }));
   }
 

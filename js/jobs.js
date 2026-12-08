@@ -49,7 +49,7 @@ FRG.Jobs = (function () {
     const ev = s.evidence || {}, focus = FRG.Grades.settings().focus;
     let best = null, bestScore = -1e9;
     D.TEMPLATES.forEach((t, i) => {
-      if (exclude.includes(t.id) || (t.level || 0) > (s.level || 0)) return;
+      if (exclude.includes(t.id) || (t.level || 0) - (FRG.Skills ? FRG.Skills.early(t.id) : 0) > (s.level || 0)) return;
       const tags = Object.values(t.tags).concat(t.variants.map((v) => v.question.outcome));
       const n = tags.reduce((a, o) => a + (ev[o] ? ev[o].n : 0), 0) / tags.length;
       const avg = tags.reduce((a, o) => a + (ev[o] ? ev[o].avg : 0), 0) / tags.length;
@@ -346,6 +346,10 @@ FRG.Jobs = (function () {
     const billed = Math.round(partCost * 1.3);
     let pay = o.t.pay + billed;
     if (a.guessed) pay = Math.round(pay * 0.8);
+    // the skill wall: newly earned tiers, and a tip from customers who heard you're good at this kind of job
+    const up = FRG.Skills ? FRG.Skills.check() : [];
+    const tip = FRG.Skills && !a.guessed ? FRG.Skills.tip(o.tpl) : { amount: 0 };
+    pay += tip.amount;
     s.cash += pay;
     let paid = 0;
     if (s.owed > 0) { paid = Math.min(s.owed, s.cash); s.cash -= paid; s.owed -= paid; }
@@ -367,7 +371,9 @@ FRG.Jobs = (function () {
     const lvl = G().checkLevel();
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
-      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed ? ` ($${o.t.pay} labour + $${billed} parts)` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || tip.amount ? ` ($${o.t.pay} labour${billed ? ` + $${billed} parts` : ""}${tip.amount ? ` + $${tip.amount} tip` : ""})` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      ${tip.amount ? `<p class="item-meta">The tip is for your ${esc(FRG.Skills.tierName(FRG.Skills.tier(tip.sys.id)))} ${esc(tip.sys.name.toLowerCase())} skill.</p>` : ""}
+      ${up.map((u) => `<p class="levelup">New on the skill wall: ${esc(u.sys.tool)}, ${esc(FRG.Grades.TIERS[u.tier - 1].name)} (${esc(u.sys.name)}).</p>`).join("")}
       ${paid ? `<p>You paid Bayside Parts $${paid} on the garage account.</p>` : ""}
       <p>${MENTOR} signs your logbook. Jobs done: <b>${J.done}</b>.</p>
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
