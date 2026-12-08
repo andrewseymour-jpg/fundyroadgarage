@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, featured: {},
       savedAt: 0
     };
   }
@@ -565,7 +565,8 @@ FRG.Game = (function () {
   }
   let hudKey = "";
   function updateHUD() {
-    const k = [Math.floor(state.timeMin / 10), state.dayCount, state.weather, state.cash, state.level, state.shopName, Math.round(state.energy), state.map].join("|");
+    const feat = FRG.Featured ? FRG.Featured.hud() : "";
+    const k = [Math.floor(state.timeMin / 10), state.dayCount, state.weather, state.cash, state.level, state.shopName, Math.round(state.energy), state.map, feat].join("|");
     if (k === hudKey) return; hudKey = k;
     const dayIn = (state.dayCount - 1) % DAYS_PER_SEASON + 1;
     $("hud-time").textContent = clock(state.timeMin);
@@ -575,6 +576,7 @@ FRG.Game = (function () {
     $("hud-level").textContent = state.levelTitle;
     $("hud-name").textContent = state.shopName;
     $("hud-place").textContent = FRG.World.map().name;
+    $("hud-feat").textContent = feat; $("hud-feat").classList.toggle("hidden", !feat);
     const e = Math.round(state.energy);
     $("hud-energy-fill").style.width = e + "%";
     $("hud-energy-fill").className = e < 20 ? "low" : e < 45 ? "mid" : "";

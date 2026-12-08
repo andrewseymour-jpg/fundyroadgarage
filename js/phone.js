@@ -59,6 +59,8 @@ FRG.Phone = (function () {
     { id: "evSell", from: "ines", when: (c) => c.ev && c.ev.stage === "offer" && !c.ev.owned, text: () => "Thank you! I'm getting a new car. Do you want to buy mine? It's in front of the garage." },
     { id: "evOwn", from: "ainsley", when: (c) => c.ev && c.ev.owned, text: (c) => `Your own car! Take Route 2 to ${c.city}. Keep an eye on the battery.` },
     { id: "storm", from: "chief", when: () => !!(FRG.Storm && FRG.Storm.active()), text: () => "Big storm! The plow won't start and the ambulance is dead. Can you come to the fire hall?" },
+    // the featured job of the day (FRG.Featured): once each morning there is one
+    { id: "featured", from: "ainsley", repeat: true, when: (c) => !!(FRG.Featured && FRG.Featured.todayOrder()) && c.hr < 20, text: () => FRG.Featured.phoneText() },
     { id: "bill", from: "power", when: () => FRG.Shop.billDue(), repeat: true, text: () => "Your power bill is ready. Pay it from the panel in the garage." }
   ];
 
