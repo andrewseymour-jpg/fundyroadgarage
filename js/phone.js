@@ -52,6 +52,7 @@ FRG.Phone = (function () {
     { id: "bikeFrame", from: "wade", when: (c) => c.done >= 1 && !c.f.bikeFrame, text: () => "Hey, it's Wade at the salvage yard. I've got an old bike frame here. Fix it up and you can ride around town." },
     { id: "diner", from: "diner", when: (c) => c.s.energy < 30, text: () => "Running low? A hot meal gives you energy. We're on Main Street." },
     { id: "library", from: "ainsley", when: (c) => c.done >= 2, text: () => "The library on Main Street has repair manuals. A new one opens each time you do a new kind of job." },
+    { id: "book", from: "ainsley", when: (c) => c.done >= 3, text: () => "The library has a collection book now. Every machine, part and fault you find goes in it. Fill a page for a $25 bonus." },
     { id: "waste", from: "wade", when: (c) => c.done >= 2 && FRG.Shop.wasteCount() > 0, text: () => "Old oil, batteries and tires can't go in the trash. Bring them to me. I recycle them." },
     { id: "flip", from: "wade", when: (c) => c.done >= 2 && c.hr >= 17 && c.hr < 23, text: () => "After 5 pm, try fix and flip. Buy a broken machine from me, fix it on your workbench, sell it for more." },
     { id: "bike", from: "ainsley", when: (c) => c.bike, text: () => `The bike's ready! Press ${key("ride")} to get on and off. It stays where you park it.` },

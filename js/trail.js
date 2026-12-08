@@ -97,6 +97,7 @@ FRG.Trail = (function () {
         const extra = done.filter((k) => k !== F.finds).length;
         const score = (found ? 1 : 0.5) * (fixTries === 1 ? 1 : fixTries === 2 ? 0.7 : 0.5) * (extra <= 2 ? 1 : 0.85);
         FRG.Grades.record("3.11", score, 1, { job: "trail breakdown", step: id });
+        if (FRG.Book) FRG.Book.trailFixed(id);
         FRG.Grades.record(F.outcome, found ? 1 : 0.6, 0.5, { job: "trail breakdown", step: id });
         if (FRG.Audio) FRG.Audio.sfx("good");
         G().addMinutes(15);

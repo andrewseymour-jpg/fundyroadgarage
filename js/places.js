@@ -126,6 +126,7 @@ FRG.Places = (function () {
       if (FRG.Regulars && off <= 0.7) FRG.Regulars.usePartPrice();
       if (FRG.Audio) FRG.Audio.sfx("coin");
       G().toast(`${D.PARTS[id].name}: on the account.`, "good");
+      if (FRG.Book) FRG.Book.saw("p:" + id);
       G().objectiveChanged();
       parts();
     }));

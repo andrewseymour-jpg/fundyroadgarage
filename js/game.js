@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {}, book: {},
       savedAt: 0
     };
   }
@@ -901,6 +901,7 @@ FRG.Game = (function () {
       placePlayer(state.pos);
       loadClassSettings();
       FRG.Jobs.refill();
+      if (FRG.Book) FRG.Book.sync();
       lastInput = performance.now();
       playing = true;
       startAutosave();

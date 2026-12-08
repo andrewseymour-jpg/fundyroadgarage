@@ -9,7 +9,8 @@ window.FRG = window.FRG || {};
  *     listed in the panel instead.
  *   Go to:      every map, with its doors, spots, people and exits. "Go" stands you there; "Open" uses it.
  *   World:      time of day, next day, weather, season, level, cash, energy.
- *   Progress:   presets (new game, Level 1, Level 2, racing ready, Red Seal) and every flag as a checkbox.
+ *   Progress:   presets (new game, Level 1, Level 2, racing ready, Red Seal), every flag as a checkbox, and the
+ *     collection book (fill it, clear it, or back-fill it again from the job log).
  *   Jobs:       every job and fault: put it in bay 1 and open it. Today's featured job: force each twist, start it.
  *   Regulars:   the regulars' machines (FRG.Regulars): next visit, what's due, history. Book a visit or a comeback now,
  *     put it straight in bay 1, or clear a machine's history.
@@ -284,12 +285,21 @@ FRG.Tester = (function () {
     const keys = [...new Set(STORY_FLAGS.concat(Object.keys(f).filter((k) => typeof f[k] === "boolean")))];
     b.innerHTML = `<p class="t-dim">Presets set the level and the main story flags. The goal line on screen shows what's next.</p>
       <div>${Object.keys(PRESETS).map((n) => `<button class="t-b" data-p="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      ${FRG.Book ? `<h4>Collection book</h4>
+      <p class="t-dim">${Object.entries(FRG.Book.counts()).map(([k, c]) => `${({ m: "Machines", p: "Parts", f: "Faults" })[k]} ${c.got}/${c.of}`).join(", ")}</p>
+      <div><button class="t-b" id="t-bk-fill">Fill all</button><button class="t-b" id="t-bk-clear">Clear</button><button class="t-b" id="t-bk-re">Back-fill from log</button><button class="t-b" id="t-bk-open">Open</button></div>` : ""}
       <h4>Flags</h4>
       <div class="t-flags">${keys.map((k) => `<label><input type="checkbox" data-f="${k}" ${f[k] ? "checked" : ""}> ${k}</label>`).join("")}</div>
       <h4>Townsfolk friendship</h4>
       <div class="t-list">${Object.entries(FRG.Cast.PEOPLE).map(([id, P]) => `<div class="t-row"><span class="t-name">${esc(P.name)}</span> <span class="t-dim">${FRG.Cast.hearts(id)} hearts</span><span class="t-acts"><button class="t-b" data-talk="${id}">Talk</button><button class="t-b" data-friend="${id}">+ Friend</button></span></div>`).join("")}</div>
       <p class="t-dim">Talking runs their next scene. "+ Friend" adds a heart, so their next scene is ready.</p>`;
     b.querySelectorAll("[data-p]").forEach((x) => (x.onclick = () => preset(x.dataset.p)));
+    if ($("t-bk-fill")) {
+      $("t-bk-fill").onclick = () => { FRG.Book.fill(); G().toast("Collection book filled."); render(); };
+      $("t-bk-clear").onclick = () => { FRG.Book.clear(); G().toast("Collection book cleared."); render(); };
+      $("t-bk-re").onclick = () => { const n = FRG.Book.refill(); G().toast(`Back-filled ${n.length} entries from the save.`); render(); };
+      $("t-bk-open").onclick = () => { afterJump(); FRG.Book.open(); };
+    }
     b.querySelectorAll("[data-f]").forEach((x) => (x.onchange = () => { const fl = st().flags; if (x.checked) fl[x.dataset.f] = true; else delete fl[x.dataset.f]; G().objectiveChanged(); }));
     b.querySelectorAll("[data-talk]").forEach((x) => (x.onclick = () => { if (!busy()) FRG.Cast.talk(x.dataset.talk); }));
     b.querySelectorAll("[data-friend]").forEach((x) => (x.onclick = () => {

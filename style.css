@@ -360,3 +360,17 @@ body.tester-open .tester-btn { display: none; }
 .sk-jobs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .sk-job { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #e4ded1; }
 .sk-job.later { opacity: .55; }
+/* collection book (FRG.Book), a tab beside the tech library */
+.bk-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+.bk-secs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.bk-count { margin: 4px 0; }
+.bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.bk-card { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; border: 2px solid #1d4f86; background: #eef4fb; color: #1d2a38; font: inherit; text-align: left; cursor: pointer; }
+.bk-card:hover { background: #dce9f7; }
+.bk-card b { font-size: 14px; line-height: 1.2; }
+.bk-card.blank { border: 2px dashed #cfc8b8; background: #f3efe6; color: #8a8478; cursor: default; }
+.bk-card.blank span { font-size: 12px; line-height: 1.3; }
+.bk-thumb { width: 100%; height: auto; border-radius: 4px; background: #e9eef3; }
+.bk-card.blank .bk-thumb { background: #ebe5d8; }
+.bk-thumb.plain, #bk-pic.plain { background: #1d4f86; }
+.bk-blank { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 216 / 132; border-radius: 4px; background: #ebe5d8; font-size: 34px; font-weight: 700; color: #c9c1b0; }
