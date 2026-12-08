@@ -7,8 +7,9 @@ window.FRG = window.FRG || {};
  *   update(dt)     every frame while playing (FRG.Game): sends the next text whose `when` is true
  *   open()         the phone
  *   send(id)       send one text now (the tester)
+ *   text(from, msg, id)   queue a one-off text (a regular's "my machine is coming in", FRG.Regulars); sent like the others
  *   MSGS           [{ id, from, when(c), text(c) }]   c = { s, J, f, lvl, hr, ... } (see ctx())
- * Saved in state.phone: { got: [[id, day, minute]], read (how many seen), arrows (false = off), init }.
+ * Saved in state.phone: { got: [[id, day, minute, text, from]], read (how many seen), arrows (false = off), init, queue: [[id, from, text]] }.
  * Names and texts are drafts for the teacher to review.
  */
 FRG.Phone = (function () {
@@ -27,7 +28,13 @@ FRG.Phone = (function () {
     chief: { name: "Chief Tobin", col: "#8c2f2f" },
     power: { name: "Fundy Power", col: "#3f6e8c" },
     diner: { name: "Tidewater Diner", col: "#e0a23b" },
-    college: { name: "Trades College", col: "#2f4f6e" }
+    college: { name: "Trades College", col: "#2f4f6e" },
+    // the regulars (FRG.Regulars): Cast ids
+    doucette: { name: "Remy Doucette", col: "#c9852b" },
+    coldwell: { name: "Gail Coldwell", col: "#3d6b3a" },
+    pyke: { name: "Jordan Pyke", col: "#8c2f2f" },
+    rosie: { name: "Rosie (diner)", col: "#c94f4f" },
+    melanson: { name: "Barb Melanson", col: "#2f5d8c" }
   };
 
   function ctx() {
@@ -59,6 +66,7 @@ FRG.Phone = (function () {
     { id: "evSell", from: "ines", when: (c) => c.ev && c.ev.stage === "offer" && !c.ev.owned, text: () => "Thank you! I'm getting a new car. Do you want to buy mine? It's in front of the garage." },
     { id: "evOwn", from: "ainsley", when: (c) => c.ev && c.ev.owned, text: (c) => `Your own car! Take Route 2 to ${c.city}. Keep an eye on the battery.` },
     { id: "storm", from: "chief", when: () => !!(FRG.Storm && FRG.Storm.active()), text: () => "Big storm! The plow won't start and the ambulance is dead. Can you come to the fire hall?" },
+    { id: "regulars", from: "ainsley", when: (c) => c.done >= 2, text: () => "Some folks bring the same machine back every year. Read its service history on the work order. It often tells you what's due." },
     { id: "bill", from: "power", when: () => FRG.Shop.billDue(), repeat: true, text: () => "Your power bill is ready. Pay it from the panel in the garage." }
   ];
 
@@ -80,7 +88,7 @@ FRG.Phone = (function () {
   const got = (id) => P().got.some((g) => g[0] === id);
   function deliver(m, c, quiet) {
     const p = P(), s = st();
-    p.got.push([m.id, s.dayCount, Math.floor(s.timeMin % 1440), m.text(c)]);
+    p.got.push([m.id, s.dayCount, Math.floor(s.timeMin % 1440), m.text(c), m.from]);
     if (p.got.length > 60) { p.got.splice(0, p.got.length - 60); p.read = Math.min(p.read, p.got.length); }
     if (quiet) { p.read = p.got.length; return; }
     if (FRG.Audio) FRG.Audio.sfx("phone");
@@ -98,6 +106,13 @@ FRG.Phone = (function () {
     if ((wait -= dt) > 0) return;
     wait = 1500;
     if (FRG.Race && FRG.Race.active()) return;
+    // a queued one-off text (a regular) goes first
+    if (Array.isArray(P().queue) && P().queue.length) {
+      const [id, from, t] = P().queue.shift();
+      deliver({ id, from, text: () => t }, null);
+      wait = 25000;
+      return;
+    }
     const c = ctx();
     for (const m of MSGS) {
       if (m.repeat ? recent(m.id) : got(m.id)) continue;
@@ -131,7 +146,7 @@ FRG.Phone = (function () {
     const p = P(), c = ctx();
     const unread = p.got.length - p.read;
     const texts = p.got.slice().reverse().map((g, i) => {
-      const m = MSGS.find((x) => x.id === g[0]), w = WHO[m ? m.from : "ainsley"] || WHO.ainsley;
+      const m = MSGS.find((x) => x.id === g[0]), w = WHO[g[4] || (m ? m.from : "ainsley")] || WHO.ainsley;
       return `<div class="ph-msg${i < unread ? " new" : ""}"><span class="ph-dot" style="background:${w.col}">${esc(w.name[0])}</span>
         <div><div class="ph-head"><b>${esc(w.name)}</b><span class="item-meta">Day ${g[1]}, ${clock(g[2])}</span></div><div>${esc(g[3] || (m ? m.text(c) : ""))}</div></div></div>`;
     }).join("") || `<p class="item-meta">No texts yet.</p>`;
@@ -145,6 +160,7 @@ FRG.Phone = (function () {
     const box = $("ph-arrows");
     if (box) box.onchange = () => { P().arrows = box.checked; };
   }
+  function text(from, msg, id) { const p = P(); if (!Array.isArray(p.queue)) p.queue = []; p.queue.push([id || "text", from, msg]); if (p.queue.length > 6) p.queue.shift(); }
   function send(id) { const m = MSGS.find((x) => x.id === id); if (m) { deliver(m, ctx()); } }
   function init() {
     const b = $("btn-phone");
@@ -154,5 +170,5 @@ FRG.Phone = (function () {
   }
   // after loading a game: the badge, and a short wait before the first text
   function reset() { wait = 4000; badge(); const el = $("phone-pop"); if (el) el.classList.remove("show"); }
-  return { update, open, send, init, reset, badge, MSGS, WHO, later };
+  return { update, open, send, text, init, reset, badge, MSGS, WHO, later };
 })();

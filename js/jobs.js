@@ -36,12 +36,15 @@ FRG.Jobs = (function () {
   function shuffled(arr, seed) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(seed + i) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
   /* ------------------------------------------------------------------ the board */
-  function makeOrder(tplId, variantId) {
+  // extra: fields that override the usual ones (a regular's machine: { customer, mach, sprite, back }, see FRG.Regulars)
+  function makeOrder(tplId, variantId, extra) {
     const J = jobsState();
     const n = ++J.seq + st().dayCount * 31;
     const t = D.get(tplId);
     const v = variantId ? t.variants.find((x) => x.id === variantId) : pick(t.variants, n);
-    return { id: "WO" + (100 + J.seq), tpl: t.id, variant: v.id, customer: pick(t.customers, n + 3), sprite: t.sprites ? pick(t.sprites, n + 5) : null, step: "complaint", think: [], tests: [], hints: {}, tries: {}, day: st().dayCount };
+    const order = { id: "WO" + (100 + J.seq), tpl: t.id, variant: v.id, customer: pick(t.customers, n + 3), sprite: t.sprites ? pick(t.sprites, n + 5) : null, step: "complaint", think: [], tests: [], hints: {}, tries: {}, day: st().dayCount };
+    if (extra) for (const k of Object.keys(extra)) if (extra[k] != null) order[k] = extra[k];
+    return order;
   }
   // the job balancer: templates whose outcomes have the least evidence come up most
   function chooseTemplate(exclude) {
@@ -75,7 +78,7 @@ FRG.Jobs = (function () {
   function full(o) {
     if (!o) return null;
     const t = D.get(o.tpl), v = t.variants.find((x) => x.id === o.variant);
-    return Object.assign({}, o, { t, v, title: t.title, machine: t.machine, cust: D.CUSTOMERS[o.customer] });
+    return Object.assign({}, o, { t, v, title: t.title, machine: t.machine, cust: D.CUSTOMERS[o.customer], mname: o.mach && FRG.Regulars ? FRG.Regulars.name(o.mach) : "" });
   }
   const current = () => full(jobsState().active);
 
@@ -85,7 +88,7 @@ FRG.Jobs = (function () {
     const rows = J.board.map((o, i) => { const f = full(o); return `
       <div class="wo-card">
         <div><b>${esc(f.title)}</b><div class="item-meta">${esc(f.cust.name)}, ${esc(f.cust.who)} &middot; pays $${f.t.pay}</div>
-        <div class="wo-quote">"${esc(f.t.complaint(f.v))}"</div></div>
+        <div class="wo-quote">"${esc(f.t.complaint(f.v))}"</div>${FRG.Regulars ? FRG.Regulars.boardLine(o) : ""}</div>
         <button class="btn btn-primary btn-sm" data-take="${i}" ${J.active ? "disabled" : ""}>Take this job</button>
       </div>`; }).join("");
     const act = current();
@@ -99,7 +102,7 @@ FRG.Jobs = (function () {
       J.active = o;
       if (FRG.World.map().id === "garage") FRG.World.refresh();
       const fo = full(o);
-      G().toast(`${fo.cust.name}'s ${fo.t.thing || (fo.t.machine === "car" ? "car" : fo.t.machine)} is in bay 1.`, "good");
+      G().toast(`${fo.mname || `${fo.cust.name}'s ${fo.t.thing || (fo.t.machine === "car" ? "car" : fo.t.machine)}`} is in bay 1.`, "good");
       G().closeModal();
       G().objectiveChanged();
     }));
@@ -135,6 +138,8 @@ FRG.Jobs = (function () {
     };
     picture(opts.picture || o.t.picture, opts.pictureOpts);
   }
+  // a regular's machine: its service history (FRG.Regulars), folded away after the complaint step
+  const hist = (closed) => (FRG.Regulars && o && o.mach ? FRG.Regulars.historyHtml(o, closed) : "");
   function picture(key, extra, cap) { const cv = $("bp"); if (cv) FRG.Blueprint.draw(cv, key, extra); if ($("bp-cap")) $("bp-cap").textContent = cap || ""; }
   function save() { Object.assign(jobsState().active, { step: o.step, think: o.think, tests: o.tests, hints: o.hints, tries: o.tries, diag: o.diag, repaired: o.repaired }); }
   function go(step) { o.step = step; save(); show(); }
@@ -162,6 +167,7 @@ FRG.Jobs = (function () {
       <p class="wo-who"><b>${esc(o.cust.name)}</b>, ${esc(o.cust.who)}</p>
       <p class="wo-quote big">"${esc(o.t.complaint(o.v))}"</p>
       <p class="item-meta">This is the <b>concern</b>: the problem in the customer's own words.</p>
+      ${hist(false)}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Start the job</button></div>`, "complaint");
     $("s-next").onclick = () => go("think");
   }
@@ -172,6 +178,7 @@ FRG.Jobs = (function () {
     frame(`
       <p><b>What could cause this?</b> Pick up to 3.</p>
       <div class="chips">${T.options.map((x) => `<button class="chip ${sel.has(x.id) ? "on" : ""} ${o.hints.think && x.likely === true ? "hinted" : ""}" data-c="${x.id}">${esc(x.label)}</button>`).join("")}</div>
+      ${hist(true)}
       <p class="wo-feedback" id="s-fb"></p>
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next" ${sel.size ? "" : "disabled"}>Done</button></div>`, "think", { tip: T.tip });
     document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => {
@@ -199,6 +206,7 @@ FRG.Jobs = (function () {
       <p><b>Run tests.</b> Each one takes shop time.</p>
       <div class="test-list">${tests.map((t) => `<button class="test-btn ${done.has(t.id) ? "done" : ""} ${o.hints.test && t.finds && t.finds.includes(o.v.cause) ? "hinted" : ""}" data-t="${t.id}" ${done.has(t.id) ? "disabled" : ""}><span>${esc(t.label)}</span><span class="mins">${t.min} min</span></button>`).join("")}</div>
       <ul class="test-log">${log || `<li class="item-meta">No tests yet.</li>`}</ul>
+      ${hist(true)}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next" ${o.tests.length ? "" : "disabled"}>I know what's wrong</button></div>`, "test",
       { tip: o.t.testTip, picture: lastPic ? lastPic.picture(o.v) : o.t.picture });
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
@@ -272,6 +280,7 @@ FRG.Jobs = (function () {
     }
     const done = (score) => {
       if (part) { inv[part] -= 1; if (!inv[part]) delete inv[part]; }
+      jobsState().active.rscore = score;
       rec(o.t.tags.repair, score, 0.5, "repair");
       G().addMinutes(20);
       G().useEnergy(4);
@@ -346,7 +355,10 @@ FRG.Jobs = (function () {
     const billed = Math.round(partCost * 1.3);
     let pay = o.t.pay + billed;
     if (a.guessed) pay = Math.round(pay * 0.8);
-    s.cash += pay;
+    // a regular's machine: the service history, comebacks (half pay), tips and perks
+    const reg = FRG.Regulars ? FRG.Regulars.finish(o, a, pay) : null;
+    if (reg) pay = reg.pay;
+    s.cash += pay + (reg ? reg.tip : 0);
     let paid = 0;
     if (s.owed > 0) { paid = Math.min(s.owed, s.cash); s.cash -= paid; s.owed -= paid; }
     J.done += 1; J.active = null;
@@ -367,13 +379,15 @@ FRG.Jobs = (function () {
     const lvl = G().checkLevel();
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
-      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed ? ` ($${o.t.pay} labour + $${billed} parts)` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed && !(reg && a.back) ? ` ($${o.t.pay} labour + $${billed} parts)` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      ${reg ? reg.html : ""}
       ${paid ? `<p>You paid Bayside Parts $${paid} on the garage account.</p>` : ""}
       <p>${MENTOR} signs your logbook. Jobs done: <b>${J.done}</b>.</p>
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
       ${libNew.length ? `<p class="item-meta">New in the tech library (Fundy Shore Library): <b>${esc(libNew.join(", "))}</b>.</p>` : ""}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
     $("s-ok").onclick = () => { G().closeModal(); G().objectiveChanged(); };
+    if (reg && FRG.Regulars.bind) FRG.Regulars.bind();
     if (FRG.Audio) FRG.Audio.sfx("coin");
     G().save(true);
   }

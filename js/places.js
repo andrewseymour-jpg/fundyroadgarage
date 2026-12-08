@@ -89,7 +89,7 @@ FRG.Places = (function () {
     const need = FRG.Jobs.current();
     const jobPart = need && need.v.part, storyPart = FRG.Story && FRG.Story.neededPart();
     const needPart = jobPart || storyPart;
-    const off = FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
+    const off = FRG.Regulars ? FRG.Regulars.partPrice(FRG.Cast.perk("dot") ? 0.9 : 1) : FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
     // the part for the job in bay 1 first, then what's on the shelf; the rest of the catalogue folds away
     const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? (id === jobPart ? " &middot; needed for the job in bay 1" : " &middot; needed for your project") : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
     const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a]) => (a === needPart ? -1 : 1));
@@ -100,7 +100,7 @@ FRG.Places = (function () {
       <div class="shop-row"><div><b>Fill the dirt bike's tank</b><div class="item-meta">${(s.fuel || 0).toFixed(1)} of ${G().TANK} L now &middot; $${G().GAS_PRICE.toFixed(2)} a litre</div></div><button class="btn btn-sm" id="p-gas" ${gasNeed < 0.1 || s.cash < gasCost ? "disabled" : ""}>$${gasCost.toFixed(2)}</button></div>
       <div class="shop-row"><div><b>Spare gas can, 2 L</b><div class="item-meta">Carried with you. Used if you run dry. You have ${inv.gasCan || 0}.</div></div><button class="btn btn-sm" id="p-can" ${s.cash < 4 || (inv.gasCan || 0) >= 2 ? "disabled" : ""}>$4.00</button></div>` : "";
     G().openModal("Bayside Parts & Supply", `
-      <p>Dot: "Parts go on the garage's account. You pay me when your customer pays you."${off < 1 ? ` <span class="tag">10% off for you</span>` : ""}</p>
+      <p>Dot: "Parts go on the garage's account. You pay me when your customer pays you."${off <= 0.7 ? ` <span class="tag">At Dot's cost: ${(st().regulars || {}).atCost} more parts</span>` : off < 1 ? ` <span class="tag">10% off for you</span>` : ""}</p>
       ${FRG.Race ? FRG.Race.offerRow() : ""}
       ${rows}
       ${gas}
@@ -123,6 +123,7 @@ FRG.Places = (function () {
     document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
       const id = b.dataset.p;
       inv[id] = (inv[id] || 0) + 1; s.owed = Math.round(((s.owed || 0) + cost(id)) * 100) / 100;
+      if (FRG.Regulars && off <= 0.7) FRG.Regulars.usePartPrice();
       if (FRG.Audio) FRG.Audio.sfx("coin");
       G().toast(`${D.PARTS[id].name}: on the account.`, "good");
       G().objectiveChanged();

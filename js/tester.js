@@ -11,6 +11,8 @@ window.FRG = window.FRG || {};
  *   World:      time of day, next day, weather, season, level, cash, energy.
  *   Progress:   presets (new game, Level 1, Level 2, racing ready, Red Seal) and every flag as a checkbox.
  *   Jobs:       every job and fault: put it in bay 1 and open it.
+ *   Regulars:   the regulars' machines (FRG.Regulars): next visit, what's due, history. Book a visit or a comeback now,
+ *     put it straight in bay 1, or clear a machine's history.
  *   Questions:  every job, training block, townsfolk and racing question. Try one (with its picture), or show the
  *     answers to review the content.
  *   Racing:     add to the race fund, open the pit, office and dyno, and let the computer drive your car.
@@ -47,7 +49,7 @@ FRG.Tester = (function () {
   /* ------------------------------------------------------------------ the panel */
   let el = null, tab = "go", mapSel = null, qSrc = "jobs", showAns = false;
   const panelOpen = () => el && !el.classList.contains("hidden");
-  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["race", "Racing"], ["state", "State"]];
+  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["regulars", "Regulars"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["race", "Racing"], ["state", "State"]];
   function build() {
     const btn = document.createElement("button");
     btn.id = "tester-btn"; btn.className = "tester-btn"; btn.textContent = "Tester";
@@ -86,7 +88,7 @@ FRG.Tester = (function () {
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
     renderLog();
     if (!playing && tab !== "questions") { $("t-body").innerHTML = `<p class="t-dim">Most tools need a game running. The Questions tab works now.</p>`; return; }
-    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, questions: tabQuestions, rides: tabRides, phone: tabPhone, race: tabRace, state: tabState })[tab]($("t-body"));
+    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, regulars: tabRegulars, questions: tabQuestions, rides: tabRides, phone: tabPhone, race: tabRace, state: tabState })[tab]($("t-body"));
   }
   function renderLog() {
     const L = $("t-log"); if (!L) return;
@@ -314,6 +316,35 @@ FRG.Tester = (function () {
       afterJump();
       if (st().map !== "garage") G().goMap("garage");
       else FRG.World.refresh();
+      setTimeout(() => FRG.Jobs.work(), 150);
+      render();
+    }));
+  }
+
+  /* ------------------------------------------------------------------ Regulars */
+  function tabRegulars(b) {
+    const R = FRG.Regulars, L = R.list(), J = FRG.Jobs.state();
+    b.innerHTML = `<p class="t-dim">Each regular's machine comes in at its time of year (a text 2 days ahead). A job done badly comes back in 3 to 5 days. "Visit" puts a work order on the board; "To bay 1" puts it straight in bay 1 (with free parts).</p>
+      <div><button class="t-b" id="rg-morning">Run the morning check now</button> <span class="t-dim">Day ${st().dayCount}, ${esc(st().season)}. Jobs done: ${J.done || 0}${(J.done || 0) < 1 ? " (regulars start after the first job)" : ""}</span></div>
+      <div class="t-list">${L.map((m) => `<div class="t-row t-job"><span class="t-name"><b>${esc(m.name)}</b> <span class="t-dim">${esc(FRG.Cast.PEOPLE[m.owner].name)}, ${FRG.Cast.hearts(m.owner)} hearts &middot; ${esc(m.use)} &middot; next: ${esc(m.nextText)}${m.due.length ? ` &middot; due: ${esc(m.due.join(", "))}` : ""}${m.back ? ` &middot; comes back day ${m.back.d}` : ""}${m.inShop ? " &middot; <b>in the shop</b>" : ""}</span>
+          <details><summary class="t-dim">History (${m.hist.length})</summary>${m.hist.map((h) => `<div class="t-dim">Day ${h.d} (${esc(R.when(h.d))}): ${esc(h.what)} [${esc(h.q)}${h.back ? ", came back" : ""}]${h.tpl ? ` ${esc(h.tpl)} ${esc(h.v)}` : ""}</div>`).join("")}</details></span>
+        <span class="t-acts"><button class="t-b" data-rv="${m.id}">Visit</button><button class="t-b" data-rb="${m.id}">Comeback</button><button class="t-b" data-rw="${m.id}">To bay 1</button><button class="t-b" data-rc="${m.id}">Clear history</button></span></div>`).join("")}</div>`;
+    $("rg-morning").onclick = () => { R.newDay(); render(); };
+    b.querySelectorAll("[data-rv]").forEach((x) => (x.onclick = () => { R.visit(x.dataset.rv); render(); }));
+    b.querySelectorAll("[data-rb]").forEach((x) => (x.onclick = () => { R.visit(x.dataset.rb, true); render(); }));
+    b.querySelectorAll("[data-rc]").forEach((x) => (x.onclick = () => { R.clear(x.dataset.rc); G().toast("History cleared (the old shop records come back)."); render(); }));
+    b.querySelectorAll("[data-rw]").forEach((x) => (x.onclick = () => {
+      if (busy()) return;
+      const id = x.dataset.rw;
+      if (J.active && J.active.mach === id) { afterJump(); FRG.Jobs.work(); return; }
+      let i = J.board.findIndex((o) => o.mach === id);
+      if (i < 0 && R.visit(id)) i = J.board.length - 1;
+      if (i < 0) return;
+      J.active = J.board.splice(i, 1)[0];
+      const job = FRG.Jobs.current();
+      if (job.v.part) { const inv = st().inv || (st().inv = {}); inv[job.v.part] = Math.max(1, inv[job.v.part] || 0); }
+      afterJump();
+      if (st().map !== "garage") G().goMap("garage"); else FRG.World.refresh();
       setTimeout(() => FRG.Jobs.work(), 150);
       render();
     }));

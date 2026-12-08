@@ -121,6 +121,14 @@ html, body { margin: 0; height: 100%; background: #10161d; color: var(--ink); fo
 .wo-quote.big { font-size: 18px; line-height: 1.4; }
 .wo-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 2px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; background: #fff; }
 .wo-active { background: #fbecd2; border-radius: 8px; padding: 8px 12px; }
+.wo-reg { font-size: 13px; color: #3b4652; margin-top: 4px; }
+.wo-reg .tag { margin-left: 0; }
+.wo-hist { background: #f1ede3; border-radius: 8px; padding: 6px 10px; margin: 8px 0; font-size: 14px; }
+.wo-hist summary { cursor: pointer; font-weight: 700; }
+.wo-hist p { margin: 4px 0; }
+.hist-list { margin: 4px 0 4px 18px; padding: 0; }
+.hist-list li { margin: 2px 0; }
+.wo-back { color: #a3352b; font-weight: 700; }
 .mentor { margin-top: 12px; background: #e7f1fb; border-left: 5px solid #1d4f86; border-radius: 8px; padding: 9px 12px; font-size: 15px; }
 .mentor-hint { margin-top: 12px; }
 .wo-feedback { min-height: 1.3em; color: var(--warn); font-size: 14px; }

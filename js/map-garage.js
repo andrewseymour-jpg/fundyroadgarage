@@ -94,7 +94,7 @@ FRG.Maps.garage = (function () {
   // the customer's machine on the lift: small engines sit on a stand, vehicles on the lift (turned to run along y)
   const BAY = {
     mower: ["mowerStand", 1.6, 4.2, 2, 2], generator: ["gensetStand", 1.6, 4.2, 2, 2], chainsaw: ["sawStand", 1.6, 4.2, 2, 2],
-    outboard: ["outboardStand", 1.6, 4.2, 2, 2], atv: ["atv@y", 2, 3.8, 1, 2], tractor: ["tractor@y", 2, 3.8, 1, 2], splitter: ["splitter@y", 2, 3.8, 1, 2],
+    outboard: ["outboardStand", 1.6, 4.2, 2, 2], atv: ["atv@y", 2, 3.8, 1, 2], tractor: ["tractor@y", 2, 3.8, 1, 2], splitter: ["splitter@y", 2, 3.8, 1, 2], snowblower: ["snowblowerIn", 2.1, 4.7, 1, 1],
     plow: ["plowTruck@y", 2, 3.1, 1, 3], bus: ["bus@y", 2, 3.1, 1, 3], fire: ["fireTruck@y", 2, 3.1, 1, 3]
   };
   function bayMachine(j, carSprite) {

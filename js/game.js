@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {},
       savedAt: 0
     };
   }
@@ -695,6 +695,7 @@ FRG.Game = (function () {
     state.season = SEASONS[Math.floor((state.dayCount - 1) / DAYS_PER_SEASON) % 4];
     state.weather = rollWeather(state.dayCount, state.season);
     state.timeMin = 7 * 60;
+    if (FRG.Regulars) FRG.Regulars.newDay();
     FRG.Jobs.refill();
     if (FRG.Story) FRG.Story.newDay(night);
     if (FRG.Flip) FRG.Flip.newDay();
