@@ -67,6 +67,8 @@ FRG.Phone = (function () {
     { id: "evOwn", from: "ainsley", when: (c) => c.ev && c.ev.owned, text: (c) => `Your own car! Take Route 2 to ${c.city}. Keep an eye on the battery.` },
     { id: "storm", from: "chief", when: () => !!(FRG.Storm && FRG.Storm.active()), text: () => "Big storm! The plow won't start and the ambulance is dead. Can you come to the fire hall?" },
     { id: "regulars", from: "ainsley", when: (c) => c.done >= 2, text: () => "Some folks bring the same machine back every year. Read its service history on the work order. It often tells you what's due." },
+    { id: "skillWall", from: "ainsley", when: (c) => c.done >= 2, text: () => "See the tool outlines on the pegboard by the compressor? That's the skill wall. Do clean jobs, no hints, and you earn the tools." },
+    { id: "skillTool", from: "ainsley", when: () => !!(FRG.Skills && FRG.Skills.any()), text: () => "Your first tool is on the skill wall! Customers hear about it, so they tip a bit more. Look at the wall to see what's next." },
     { id: "bill", from: "power", when: () => FRG.Shop.billDue(), repeat: true, text: () => "Your power bill is ready. Pay it from the panel in the garage." }
   ];
 
@@ -79,6 +81,7 @@ FRG.Phone = (function () {
     if (!c.f.backVisited) out.push(["The back country", "Ride the dirt bike up the old logging road."]);
     if (!raceOpen(c)) out.push(["Racing", "Reach Level 2 and rebuild the class engine."]);
     if (!(c.ev && c.ev.owned)) out.push(["Electric car", c.lvl < 3 ? "Reach Level 3." : "Help Ines with her car."]);
+    if (FRG.Skills && FRG.Grades.SYSTEMS.some((y) => FRG.Skills.tier(y.id) < 3)) out.push(["Skill wall tools", "Do clean jobs, no hints. Look at the wall in the garage to see what each tool needs."]);
     if (c.lvl < 5) out.push(["Red Seal", "Keep working and finish every training block."]);
     return out;
   }

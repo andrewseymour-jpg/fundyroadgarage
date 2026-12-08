@@ -8,6 +8,8 @@ window.FRG = window.FRG || {};
  *   Class      percent per outcome across the class (weakest first) and per unit
  *   Students   level, hours, last played, tested vs guessed, hint use; click a student for the detail
  *   Write-ups  every 3C write-up and optional note, filterable by outcome and student
+ *   Skill wall each student's tier per system (FRG.Grades.skills, the same rule the game uses), in the student list,
+ *              the student detail and the class view
  *   Flags      low accuracy, heavy guessing, not playing for 5+ class days, Level 1 rebuild not done
  *   Settings   target level, recent-attempt weight, unit focus, practice blocks, class days off
  *   Export     gradebook CSV and raw events CSV
@@ -59,12 +61,15 @@ FRG.Dashboard = (function () {
     const guessed = jobs.filter((l) => l.guessed).length;
     const hinted = events.filter((e) => e[E.hinted]).length;
     const f = s.flags || {};
+    // the skill wall: from the events, or the tier saved in the game when that is higher (old events are trimmed)
+    const sk = G.skills(events, set), kept = s.skills && typeof s.skills === "object" ? s.skills : {};
+    const skills = {}; G.SYSTEMS.forEach((y) => { const t = Math.max(sk[y.id].tier, Number(kept[y.id]) || 0); skills[y.id] = Object.assign({}, sk[y.id], { shown: t }); });
     const st = {
       name: s.shopName || "(no name)", save: s, level: s.level || 0, grades, units, areas,
       overall: G.meanOf(G.OUTCOMES.map((o) => outPct(o.id))),
       hours: secs / 3600, hasPlay: secs > 0, last, away: classDaysSince(last, G.today()),
       jobs, guessed, tested: jobs.length - guessed, hinted, events, hintRate: events.length ? hinted / events.length : null,
-      rebuild: !!f.classRebuild, play, writeups: jobs.filter((l) => l.note)
+      rebuild: !!f.classRebuild, play, writeups: jobs.filter((l) => l.note), skills
     };
     st.flags = flagsFor(st);
     return st;
@@ -86,6 +91,11 @@ FRG.Dashboard = (function () {
     const cls = p < LOW ? "low" : p < 70 ? "mid" : "";
     return `<span class="pct"><b>${p}%</b><span class="bar"><i class="${cls}" style="width:${p}%"></i></span></span>`;
   }
+  const TIER_SHORT = ["-", "B", "S", "G"];
+  const tierTag = (t) => (t ? `<span class="tag tier t${t}">${esc(G.TIERS[t - 1].name)}</span>` : `<span class="none">-</span>`);
+  // the student list: one letter per system that has a tier (B, S, G), e.g. "Brakes S"
+  const skillTags = (s) => { const on = G.SYSTEMS.filter((y) => s.skills[y.id].shown);
+    return on.length ? on.map((y) => `<span class="tag tier t${s.skills[y.id].shown}" title="${esc(y.name)}: ${esc(G.TIERS[s.skills[y.id].shown - 1].name)}">${esc(y.name.split(" ")[0])} ${TIER_SHORT[s.skills[y.id].shown]}</span>`).join("") : `<span class="none">none yet</span>`; };
   const hrs = (h) => (h >= 10 ? h.toFixed(0) : h.toFixed(1)) + " h";
   const lvlName = (n) => LEVELS[n] || "Level " + n;
   const lvlShort = (n) => (n === 0 ? "Helper" : n === 5 ? "Red Seal" : "Level " + n);
@@ -125,6 +135,12 @@ FRG.Dashboard = (function () {
             <td>${pctCell(r.avg, 0)}</td><td class="num">${r.n} of ${N}</td><td>${r.ex == null ? `<span class="none">-</span>` : `${r.ex}% <span class="dim small">(${r.exN})</span>`}</td></tr>`).join("")}
         </table></div>
       </div>
+      <div class="card"><h2>Skill wall</h2>
+        <p class="help">Students per tier in each system. A tier needs clean jobs (no hints): Bronze ${G.TIERS[0].n} at ${G.TIERS[0].min}%+, Silver ${G.TIERS[1].n} at ${G.TIERS[1].min}%+, Gold ${G.TIERS[2].n} at ${G.TIERS[2].min}%+.</p>
+        <table><tr><th>System</th><th class="num">None</th><th class="num">Bronze</th><th class="num">Silver</th><th class="num">Gold</th></tr>
+          ${G.SYSTEMS.map((y) => `<tr><td><b>${esc(y.name)}</b> <span class="dim small">${esc(y.tool)}</span></td>${[0, 1, 2, 3].map((t) => `<td class="num">${students.filter((s) => s.skills[y.id].shown === t).length}</td>`).join("")}</tr>`).join("")}
+        </table>
+      </div>
       <div class="card"><h2>By unit</h2>
         <p class="help">A student's unit percent is the mean of their outcome percents in that unit.</p>
         <table><tr><th>Unit</th><th>Outcomes</th><th>Class average</th><th class="num">Students graded</th></tr>
@@ -137,11 +153,11 @@ FRG.Dashboard = (function () {
     if (detail) return viewStudent(students.find((s) => s.name === detail));
     if (!students.length) return `<div class="card"><p>No students yet.</p></div>`;
     return `<div class="card"><h2>Students</h2><p class="help">Click a student for their detail.</p><div class="scroll"><table>
-      <tr><th>Student</th><th>Level</th><th class="num">Time</th><th>Last played</th><th class="num">Jobs</th><th class="num">Tested / guessed</th><th class="num">Hinted answers</th><th>Overall</th><th>Flags</th></tr>
+      <tr><th>Student</th><th>Level</th><th class="num">Time</th><th>Last played</th><th class="num">Jobs</th><th class="num">Tested / guessed</th><th class="num">Hinted answers</th><th>Overall</th><th>Skill wall</th><th>Flags</th></tr>
       ${students.map((s) => `<tr class="click" data-st="${esc(s.name)}"><td><b>${esc(s.name)}</b></td><td>${esc(lvlShort(s.level))}</td>
         <td class="num">${s.hasPlay ? hrs(s.hours) : "-"}</td><td>${esc(s.last || "-")}</td><td class="num">${s.jobs.length}</td>
         <td class="num">${s.tested} / ${s.guessed}</td><td class="num">${s.hintRate == null ? "-" : Math.round(s.hintRate * 100) + "%"}</td>
-        <td>${pctCell(s.overall, 0)}</td><td>${s.flags.map((f) => `<span class="tag bad">${esc(f.kind === "low" ? `low (${f.n})` : f.kind === "guess" ? "guessing" : f.kind === "away" ? "away" : "rebuild")}</span>`).join("")}</td></tr>`).join("")}
+        <td>${pctCell(s.overall, 0)}</td><td>${skillTags(s)}</td><td>${s.flags.map((f) => `<span class="tag bad">${esc(f.kind === "low" ? `low (${f.n})` : f.kind === "guess" ? "guessing" : f.kind === "away" ? "away" : "rebuild")}</span>`).join("")}</td></tr>`).join("")}
     </table></div></div>`;
   }
 
@@ -172,6 +188,11 @@ FRG.Dashboard = (function () {
           </div>
         </div>
       </div>
+      <div class="card"><h2>Skill wall</h2><div class="scroll"><table><tr><th>System</th><th>Tier</th><th class="num">Jobs done</th><th class="num">Clean at 70 / 80 / 90%</th><th>Next tier</th></tr>
+        ${G.SYSTEMS.map((y) => { const k = s.skills[y.id], t = k.shown;
+          const next = t >= 3 ? "Top tier" : G.skillNext({ next: { left: Math.max(1, G.TIERS[t].n - k.count[t]), min: G.TIERS[t].min } }, y);
+          return `<tr><td><b>${esc(y.name)}</b></td><td>${tierTag(t)}</td><td class="num">${k.runs}</td><td class="num">${k.count.join(" / ")}</td><td>${esc(next)}</td></tr>`; }).join("")}
+      </table></div></div>
       <div class="card"><h2>Recent jobs</h2>${jobs.length ? `<div class="scroll"><table><tr><th>Date</th><th>Job</th><th>Write-up</th><th class="num">Write-up score</th><th>Diagnosis</th><th class="num">Hints</th></tr>
         ${jobs.map((l) => `<tr><td>${esc(l.rd || "day " + l.d)}</td><td>${esc(l.job)}</td><td>${esc(l.note)}${l.extra ? `<div class="note">"${esc(l.extra)}"</div>` : ""}</td>
           <td class="num">${l.ws == null ? "-" : l.ws + "%"}</td><td>${l.guessed ? `<span class="tag bad">guessed</span>` : `<span class="tag good">tested</span>`}</td><td class="num">${l.hints || 0}</td></tr>`).join("")}</table></div>` : `<p class="dim">No jobs yet.</p>`}</div>`;
@@ -261,9 +282,9 @@ FRG.Dashboard = (function () {
   const stamp = () => G.today();
   function gradebookRows() {
     const head = ["Student", "Level", "Hours", "Last played", "Jobs", "Tested", "Guessed", "Overall %"]
-      .concat(G.OUTCOMES.map((o) => o.id + " %"), G.UNITS.map((u) => u + " %"));
+      .concat(G.OUTCOMES.map((o) => o.id + " %"), G.UNITS.map((u) => u + " %"), G.SYSTEMS.map((y) => y.name + " tier"));
     return [head].concat(students.map((s) => [s.name, lvlName(s.level), s.hasPlay ? s.hours.toFixed(1) : "", s.last || "", s.jobs.length, s.tested, s.guessed, s.overall == null ? "" : s.overall]
-      .concat(G.OUTCOMES.map((o) => (s.grades[o.id] && s.grades[o.id].pct != null ? s.grades[o.id].pct : "")), G.UNITS.map((u) => (s.units[u] == null ? "" : s.units[u])))));
+      .concat(G.OUTCOMES.map((o) => (s.grades[o.id] && s.grades[o.id].pct != null ? s.grades[o.id].pct : "")), G.UNITS.map((u) => (s.units[u] == null ? "" : s.units[u])), G.SYSTEMS.map((y) => (s.skills[y.id].shown ? G.TIERS[s.skills[y.id].shown - 1].name : "")))));
   }
   function eventRows() {
     const rows = [["Student", "Date", "Game day", "Level", "Outcome", "Score %", "Weight", "Hinted", "Job", "Step", "Counts"]];

@@ -15,6 +15,11 @@ window.FRG = window.FRG || {};
  * real date and the level, so the dashboard can recompute grades with the class's weighting and target level.
  *   compute(events, opts)   pure: { [outcome]: { pct, n, enrich: { pct, n } } } (used by the dashboard)
  *   settings()              the class settings from the teacher (state.classSet): weight, target, focus, practice
+ *   skills(events, opts)    pure: the skill wall (SYSTEMS, TIERS) from the same events: { [system]: { tier, runs, count, next } }
+ *                           A run is one work order (its events up to the customer question) or, for a system made of
+ *                           outcomes, one task (the events of one job name on one game day). Its score is the weighted
+ *                           mean of its events; it is clean when no answer in it used a hint.
+ *   skillNext(info, sys)    the next tier in plain words ("3 more brake jobs scored 80% or better, with no hints.")
  *   today()                 the real date, "YYYY-MM-DD"
  */
 FRG.Grades = (function () {
@@ -109,8 +114,60 @@ FRG.Grades = (function () {
     }
     return out;
   }
+  /* The skill wall: work orders grouped into systems; each system has three tiers, earned by clean runs (no hints)
+     at a good score. The game hangs a tool on the garage wall for each (FRG.Skills); the dashboard shows the same. */
+  const SYSTEMS = [
+    { id: "small", name: "Small engines", tool: "Feeler gauge", word: "small-engine jobs",
+      jobs: ["mowerNoStart", "mowerRough", "pullCord", "generatorStops", "chainsawSmoke", "valveClearance", "outboardHot"] },
+    { id: "electrical", name: "Electrical", tool: "Multimeter", word: "electrical jobs",
+      jobs: ["lightOut", "deadBattery", "noCrank", "batteryLight", "fireDrain", "evRange"] },
+    { id: "brakes", name: "Brakes", tool: "Torque wrench", word: "brake jobs", jobs: ["brakePads", "spongyBrakes"] },
+    { id: "hydraulics", name: "Hydraulics", tool: "Pressure gauge", word: "hydraulic jobs", jobs: ["shopHoist", "splitterWeak", "plowLift"] },
+    { id: "drivetrain", name: "Drivetrain", tool: "Gear puller", word: "drivetrain jobs", jobs: ["mowerBelt", "atvChain", "tractorDrive"] },
+    { id: "cooling", name: "Cooling", tool: "Coolant tester", word: "cooling jobs", jobs: ["overheat", "busHeat"] },
+    { id: "engines", name: "Car engines and diesel", tool: "Stethoscope", word: "car engine jobs", jobs: ["misfire", "serviceCheck", "dieselCold"] },
+    { id: "safety", name: "Safety and waste", tool: "Safety glasses", word: "recycling and power tasks", outcomes: ["6.6", "6.4"] }
+  ];
+  const TIERS = [{ name: "Bronze", n: 2, min: 70 }, { name: "Silver", n: 4, min: 80 }, { name: "Gold", n: 6, min: 90 }];
+  const SYS_OF = {}; SYSTEMS.forEach((y) => (y.jobs || []).forEach((j) => (SYS_OF[j] = y.id)));
+  function skills(events, set) {
+    set = settings(set);
+    const runs = {}, open = {}, tasks = {};
+    SYSTEMS.forEach((y) => (runs[y.id] = []));
+    const add = (r, e) => { const w = e[EV.weight] == null ? 1 : e[EV.weight]; r.sum += (e[EV.score] || 0) * w; r.w += w; if (e[EV.hinted]) r.hinted = true; };
+    const done = (id, r) => { if (r.w > 0) runs[id].push({ score: Math.round(r.sum / r.w), clean: !r.hinted }); };
+    for (const e of events || []) {
+      const job = e[EV.job] || "";
+      if (isPractice(job, set)) continue;
+      const sys = SYS_OF[job];
+      if (sys) {
+        const r = open[job] || (open[job] = { sum: 0, w: 0, hinted: false });
+        add(r, e);
+        if (e[EV.step] === "question") { done(sys, r); delete open[job]; }
+        continue;
+      }
+      for (const y of SYSTEMS) if (y.outcomes && y.outcomes.includes(e[EV.outcome])) {
+        const k = y.id + "|" + job + "|" + e[EV.day], r = tasks[k] || (tasks[k] = { sys: y.id, sum: 0, w: 0, hinted: false });
+        add(r, e);
+      }
+    }
+    Object.values(tasks).forEach((r) => done(r.sys, r));
+    const out = {};
+    for (const y of SYSTEMS) {
+      const R = runs[y.id], count = TIERS.map((t) => R.filter((r) => r.clean && r.score >= t.min).length);
+      let tier = 0; while (tier < TIERS.length && count[tier] >= TIERS[tier].n) tier++;
+      out[y.id] = { tier, runs: R.length, count, next: tier < TIERS.length ? { tier: tier + 1, left: TIERS[tier].n - count[tier], min: TIERS[tier].min } : null };
+    }
+    return out;
+  }
+  function skillNext(info, sys) {
+    if (!info || !info.next) return "Top tier. You have mastered it.";
+    const n = info.next.left;
+    return `${n} more ${n === 1 ? sys.word.replace(/jobs$/, "job").replace(/tasks$/, "task") : sys.word} scored ${info.next.min}% or better, with no hints.`;
+  }
+
   // a mean of outcome percents (each outcome counts the same), or null
   function meanOf(pcts) { const v = pcts.filter((p) => p != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; }
 
-  return { OUTCOMES, AREAS, UNITS, EV, DEFAULTS, record, percent, attempts, list, name, area, unitOf, settings, today, compute, meanOf, blockLevel };
+  return { OUTCOMES, AREAS, UNITS, EV, DEFAULTS, SYSTEMS, TIERS, SYS_OF, skills, skillNext, record, percent, attempts, list, name, area, unitOf, settings, today, compute, meanOf, blockLevel };
 })();

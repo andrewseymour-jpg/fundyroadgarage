@@ -64,6 +64,9 @@ tr.click:hover td { background: #f6f1e4; }
 .tag.bad { background: #f4d6d2; color: var(--bad); }
 .tag.good { background: #d7ecdd; color: var(--good); }
 .tag.warn { background: #f6e3c6; color: var(--warn); }
+.tag.tier.t1 { background: #b0743a; color: #fff; }
+.tag.tier.t2 { background: #c3cad1; color: #2a2f36; }
+.tag.tier.t3 { background: #e0b23b; color: #2a2210; }
 .row { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; margin-bottom: 10px; }
 .row label { margin: 0; min-width: 180px; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
