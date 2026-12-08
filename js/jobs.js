@@ -65,7 +65,7 @@ FRG.Jobs = (function () {
     const max = s.level === 0 ? 1 : 2;
     if (J.done === 0 && !J.active && !J.board.length) { J.board.push(makeOrder("mowerNoStart", "A")); return; }
     // the story can ask for a job (the town's fleet work at Level 3)
-    const want = FRG.Story && FRG.Story.wantJob();
+    const want = (FRG.Story && FRG.Story.wantJob()) || (FRG.Events && FRG.Events.wantJob());
     if (want && J.board.length < max && !J.board.some((o) => o.tpl === want) && !(J.active && J.active.tpl === want)) J.board.push(makeOrder(want));
     while (J.board.length < max) {
       const t = chooseTemplate(J.board.map((o) => o.tpl).concat(J.active ? [J.active.tpl] : []));

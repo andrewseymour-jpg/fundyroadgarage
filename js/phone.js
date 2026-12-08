@@ -27,7 +27,10 @@ FRG.Phone = (function () {
     chief: { name: "Chief Tobin", col: "#8c2f2f" },
     power: { name: "Fundy Power", col: "#3f6e8c" },
     diner: { name: "Tidewater Diner", col: "#e0a23b" },
-    college: { name: "Trades College", col: "#2f4f6e" }
+    college: { name: "Trades College", col: "#2f4f6e" },
+    rosie: { name: "Rosie (Tidewater Diner)", col: "#c94f4f" },
+    remy: { name: "Remy Doucette", col: "#c9852b" },
+    gail: { name: "Gail Coldwell", col: "#3d6b3a" }
   };
 
   function ctx() {
@@ -36,6 +39,7 @@ FRG.Phone = (function () {
       bike: !!f.bikeBuilt, dirt: !!f.dirtReady, city: FRG.Maps.city.name };
   }
   const raceOpen = (c) => c.lvl >= 2 && !!c.f.classRebuild;
+  const evSoon = (id) => !!(FRG.Events && FRG.Events.soon(id));
 
   // in the order they're checked; one text at a time, a little apart
   const MSGS = [
@@ -59,6 +63,15 @@ FRG.Phone = (function () {
     { id: "evSell", from: "ines", when: (c) => c.ev && c.ev.stage === "offer" && !c.ev.owned, text: () => "Thank you! I'm getting a new car. Do you want to buy mine? It's in front of the garage." },
     { id: "evOwn", from: "ainsley", when: (c) => c.ev && c.ev.owned, text: (c) => `Your own car! Take Route 2 to ${c.city}. Keep an eye on the battery.` },
     { id: "storm", from: "chief", when: () => !!(FRG.Storm && FRG.Storm.active()), text: () => "Big storm! The plow won't start and the ambulance is dead. Can you come to the fire hall?" },
+    // the town events (FRG.Events): a tease well ahead, and a text the day before
+    { id: "fairTease", from: "rosie", when: (c) => c.done >= 2 && c.lvl < 1, text: () => "The Fall Fair has a small-engine fix-off! Reach Apprentice Level 1 and you can enter. Fairs run in summer and fall." },
+    { id: "fairSoon", from: "rosie", when: () => evSoon("fair"), text: () => "The Fall Fair is tomorrow at the ball field! The fix-off, the tractor pull, and my chowder tent. Come early." },
+    { id: "lobsterTease", from: "remy", when: (c) => c.lvl >= 1 && c.lvl < 2, text: () => "Lobster season opens in the fall. Every outboard on the wharf will need a look. Reach Level 2 and I'll call you." },
+    { id: "lobsterSoon", from: "remy", when: () => evSoon("lobster"), text: () => "Season opens the day after tomorrow at dawn. Tomorrow every outboard has to be ready. Come to the wharf in the morning?" },
+    { id: "hayTease", from: "gail", when: (c) => c.lvl >= 3 && c.lvl < 4, text: () => "When the hay's ready in spring or summer, I'll need a mechanic for a long day. Reach Level 4 and that's you." },
+    { id: "haySoon", from: "gail", when: () => evSoon("hay"), text: () => "Hay's dry tomorrow and rain's coming after. Big day. Come out to the farm in the morning." },
+    { id: "blizzardTease", from: "chief", when: (c) => c.lvl >= 4 && c.lvl < 5, text: () => "Get your Red Seal and I'll call you first when a big storm is coming. Fall and winter are storm season." },
+    { id: "blizzardSoon", from: "chief", when: () => evSoon("blizzard"), text: () => "Blizzard warning for tomorrow night. Come by the fire hall in the morning. I have a list." },
     { id: "bill", from: "power", when: () => FRG.Shop.billDue(), repeat: true, text: () => "Your power bill is ready. Pay it from the panel in the garage." }
   ];
 
@@ -71,6 +84,12 @@ FRG.Phone = (function () {
     if (!c.f.backVisited) out.push(["The back country", "Ride the dirt bike up the old logging road."]);
     if (!raceOpen(c)) out.push(["Racing", "Reach Level 2 and rebuild the class engine."]);
     if (!(c.ev && c.ev.owned)) out.push(["Electric car", c.lvl < 3 ? "Reach Level 3." : "Help Ines with her car."]);
+    if (FRG.Events) FRG.Events.DEFS.forEach((d) => {
+      const s = FRG.Events.status(d.id);
+      if (s === "done" || s === "today") return;
+      const when = d.seasons.join(" or ").toLowerCase().replace("autumn", "fall");
+      out.push([d.title, s === "soon" ? "Tomorrow!" : c.lvl < d.level ? `Reach ${G().LEVELS[d.level]}. It happens in ${when}.` : `It happens in ${when}.`]);
+    });
     if (c.lvl < 5) out.push(["Red Seal", "Keep working and finish every training block."]);
     return out;
   }
@@ -93,7 +112,7 @@ FRG.Phone = (function () {
     if (!p.init) {
       p.init = 1;
       const c = ctx();
-      if (c.done > 0) for (const m of MSGS) if (!m.repeat && m.id !== "storm" && m.when(c)) deliver(m, c, true);
+      if (c.done > 0) for (const m of MSGS) if (!m.repeat && m.id !== "storm" && !/Soon$/.test(m.id) && m.when(c)) deliver(m, c, true);
     }
     if ((wait -= dt) > 0) return;
     wait = 1500;

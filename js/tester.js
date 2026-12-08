@@ -9,7 +9,8 @@ window.FRG = window.FRG || {};
  *     listed in the panel instead.
  *   Go to:      every map, with its doors, spots, people and exits. "Go" stands you there; "Open" uses it.
  *   World:      time of day, next day, weather, season, level, cash, energy.
- *   Progress:   presets (new game, Level 1, Level 2, racing ready, Red Seal) and every flag as a checkbox.
+ *   Progress:   presets (new game, Level 1, Level 2, racing ready, Red Seal) and every flag as a checkbox. The town events
+ *     (FRG.Events): start one today (stands you at the right map), set it for tomorrow, or reset it.
  *   Jobs:       every job and fault: put it in bay 1 and open it.
  *   Questions:  every job, training block, townsfolk and racing question. Try one (with its picture), or show the
  *     answers to review the content.
@@ -258,6 +259,7 @@ FRG.Tester = (function () {
     "Level 1, bike built": { level: 1, flags: ["bikeFrame", "bikeBuilt"], done: 3 },
     "Level 2, engines done": { level: 2, flags: STORY_FLAGS, done: 13, fuel: true },
     "Level 3": { level: 3, flags: STORY_FLAGS, done: 28, fuel: true },
+    "Level 4": { level: 4, flags: STORY_FLAGS, done: 48, fuel: true },
     "Racing ready (Level 2)": { level: 2, flags: STORY_FLAGS, done: 13, fuel: true, race: true },
     "Red Seal (Level 5)": { level: 5, flags: STORY_FLAGS, done: 70, fuel: true }
   };
@@ -282,11 +284,22 @@ FRG.Tester = (function () {
       <div>${Object.keys(PRESETS).map((n) => `<button class="t-b" data-p="${esc(n)}">${esc(n)}</button>`).join("")}</div>
       <h4>Flags</h4>
       <div class="t-flags">${keys.map((k) => `<label><input type="checkbox" data-f="${k}" ${f[k] ? "checked" : ""}> ${k}</label>`).join("")}</div>
+      <h4>Town events</h4>
+      <div class="t-list">${FRG.Events ? FRG.Events.DEFS.map((d) => `<div class="t-row"><span class="t-name">${esc(d.title)}</span> <span class="t-dim">L${d.level} &middot; ${esc(d.seasons.join("/"))} &middot; ${esc(FRG.Events.status(d.id) || "not yet")}</span><span class="t-acts"><button class="t-b" data-ev="${d.id}|today">Start today</button><button class="t-b" data-ev="${d.id}|tomorrow">Tomorrow</button><button class="t-b" data-ev="${d.id}|reset">Reset</button></span></div>`).join("") : ""}</div>
+      <p class="t-dim">Start today sets it on now (8 AM) and takes you there. Tomorrow sends the text; sleep to start it. Reset clears it.</p>
       <h4>Townsfolk friendship</h4>
       <div class="t-list">${Object.entries(FRG.Cast.PEOPLE).map(([id, P]) => `<div class="t-row"><span class="t-name">${esc(P.name)}</span> <span class="t-dim">${FRG.Cast.hearts(id)} hearts</span><span class="t-acts"><button class="t-b" data-talk="${id}">Talk</button><button class="t-b" data-friend="${id}">+ Friend</button></span></div>`).join("")}</div>
       <p class="t-dim">Talking runs their next scene. "+ Friend" adds a heart, so their next scene is ready.</p>`;
     b.querySelectorAll("[data-p]").forEach((x) => (x.onclick = () => preset(x.dataset.p)));
     b.querySelectorAll("[data-f]").forEach((x) => (x.onchange = () => { const fl = st().flags; if (x.checked) fl[x.dataset.f] = true; else delete fl[x.dataset.f]; G().objectiveChanged(); }));
+    b.querySelectorAll("[data-ev]").forEach((x) => (x.onclick = () => {
+      if (busy()) return;
+      const [id, when] = x.dataset.ev.split("|");
+      if (when === "reset") { FRG.Events.reset(id); G().toast("Event reset."); render(); return; }
+      const d = FRG.Events.start(id, when);
+      if (when === "today") { const t = d.tasks[0]; getOff(); afterJump(); G().goMap(t.map, [t.at[0], t.at[1] + 1.2]); }
+      G().toast(when === "today" ? `${d.title}: on now.` : `${d.title}: tomorrow.`, "good"); render();
+    }));
     b.querySelectorAll("[data-talk]").forEach((x) => (x.onclick = () => { if (!busy()) FRG.Cast.talk(x.dataset.talk); }));
     b.querySelectorAll("[data-friend]").forEach((x) => (x.onclick = () => {
       FRG.Cast.add(x.dataset.friend, 10);
@@ -328,11 +341,12 @@ FRG.Tester = (function () {
     else if (src === "race" && FRG.Race) FRG.Race.PARTS.forEach((p) => out.push({ from: `Racing: ${p.name}`, Q: Object.assign({ pic: p.pic }, p.Q) }));
     else if (src === "bus") FRG.Places.BUS_QS.forEach((Q, i) => out.push({ from: `Bus ride ${i + 1}`, Q: Object.assign({ pic: Q.pic || "bus" }, Q) }));
     else if (src === "flip" && FRG.Flip) Object.entries(FRG.Flip.FAULTS).forEach(([k, list]) => list.forEach((fl) => fl.steps.forEach((st, i) => st.q && out.push({ from: `Fix and flip: ${FRG.Flip.KINDS[k].name}, ${fl.tag}`, Q: Object.assign({ pic: FRG.Flip.KINDS[k].pic }, st) }))));
+    else if (src === "events" && FRG.Events) FRG.Events.DEFS.forEach((d) => d.tasks.forEach((t) => t.steps.forEach((s) => s.q && out.push({ from: `${d.title}: ${t.title}`, Q: Object.assign({}, s, { pic: s.read || s.pic, picOpts: s.opts, answer: s.answer || 0 }) }))));
     else if (src === "errands" && FRG.Errands) Object.values(FRG.Errands.LIST).forEach((E) => E.steps.forEach((st, i) => st.q && out.push({ from: `${E.title}, step ${i + 1}`, Q: st })));
     return out;
   }
   function tabQuestions(b) {
-    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["cast", "Townsfolk"], ["race", "Racing"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"], ["flip", "Fix and flip"]]);
+    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["cast", "Townsfolk"], ["race", "Racing"], ["events", "Town events"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"], ["flip", "Fix and flip"]]);
     const list = questions(qSrc);
     b.innerHTML = `<label class="t-lab">From <select id="t-src">${srcs.map(([k, n]) => `<option value="${k}" ${k === qSrc ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label><input type="checkbox" id="t-ans" ${showAns ? "checked" : ""}> Show the answers (to review the content)</label>

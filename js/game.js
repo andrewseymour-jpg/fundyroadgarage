@@ -747,6 +747,7 @@ FRG.Game = (function () {
       autoExit();
       if (FRG.Loop) FRG.Loop.update(dt, player);
       if (FRG.Phone) FRG.Phone.update(dt);
+      if (FRG.Events) FRG.Events.update(dt);
     }
     const mapId = FRG.World.map().id;
     const raceCars = playing && FRG.Race ? FRG.Race.sprites(mapId) : [];

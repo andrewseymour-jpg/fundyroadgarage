@@ -20,7 +20,8 @@ window.FRG = window.FRG || {};
  *   onEnter(mapId), newDay(hours), jobDone(order)   called by the game and the jobs
  *   neededPart()                     a part the story is waiting on (Bayside Parts highlights it)
  *   tapes(), playTape(i)             the shoebox
- * Saved in state.story: { pickup: { uncovered, done: [] }, tapes: [], prog: {}, arc: {}, fleet, ev, storm }.
+ *   The town events (FRG.Events): the fall fair, Setting Day, haying and the blizzard warning (one for each level).
+ * Saved in state.story: { pickup: { uncovered, done: [] }, tapes: [], prog: {}, arc: {}, fleet, ev, storm, events }.
  * Draft content (names, dates, lines) for the teacher to review.
  */
 FRG.Story = (function () {
@@ -47,6 +48,7 @@ FRG.Story = (function () {
     if (!S.prog) S.prog = {};
     if (!S.arc) S.arc = {};
     if (S.fleet == null) S.fleet = 0;
+    if (!S.events || typeof S.events !== "object") S.events = {};
     return S;
   }
   const jobsDone = () => (FRG.Jobs.state().done || 0);
@@ -448,6 +450,7 @@ FRG.Story = (function () {
   function newDay(hours) {
     if (FRG.EV) FRG.EV.newDay(hours);
     if (FRG.Storm) FRG.Storm.newDay();
+    if (FRG.Events) FRG.Events.newDay();
   }
 
   /* ======================================================================= goals */
@@ -460,7 +463,7 @@ FRG.Story = (function () {
     return FRG.EV ? FRG.EV.neededPart() : null;
   }
   function urgent() {
-    return FRG.Storm ? FRG.Storm.objective() : "";
+    return (FRG.Storm ? FRG.Storm.objective() : "") || (FRG.Events ? FRG.Events.objective() : "");
   }
   function objective() {
     const ev = FRG.EV ? FRG.EV.objective() : "";

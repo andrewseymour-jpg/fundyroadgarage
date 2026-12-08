@@ -13,6 +13,8 @@ window.FRG = window.FRG || {};
  * Friendship: talking (once a day) +3, a job for them +8. A heart every 10 points, up to 5.
  * Scenes come at 1, 2 and 3 hearts. Some scenes ask a question, graded like a job's customer question.
  * Saved in state.friends: { id: { pts, day, seen } }.
+ * thanks: { eventId: line } is what they say after a town event (FRG.Events): in its payoff scene (thanks(eventId)),
+ * and as their everyday line for three days after.
  *
  * Draft content: names, lines and scenes are placeholders for the teacher to review.
  */
@@ -42,7 +44,8 @@ FRG.Cast = (function () {
         { say: "Some days I think about selling. Then the regulars come in, and I don't. A town needs a place to sit down together.",
           q: { q: "Rosie's walk-in cooler stops getting cold. Which trade fixes it?", options: ["Refrigeration and air conditioning mechanic", "Plumber", "Carpenter"], answer: 0, outcome: "7.1",
             why: "Refrigeration mechanics fix coolers, freezers, heat pumps and air conditioners. It's a Red Seal trade." } }
-      ]
+      ],
+      thanks: { fair: "Four hundred bowls of chowder, and the power never cut out once. You saved my fair.", blizzard: "The fire hall crew ate breakfast here this morning, warm and dry. Coffee is on me." }
     },
     dot: {
       name: "Dot Fraser", role: "Runs Bayside Parts & Supply",
@@ -62,7 +65,8 @@ FRG.Cast = (function () {
         { say: "I started on this counter at sixteen. Now I order parts for half the garages on the shore. You have to know how everything fits together.",
           q: { q: "Dot finds and orders the right part for each machine. What is her trade called?", options: ["Partsperson", "Machinist", "Engineer"], answer: 0, outcome: "7.1",
             why: "A partsperson knows which part fits which machine, and keeps the shelves stocked. It's a Red Seal trade." } }
-      ]
+      ],
+      thanks: { fair: "I was a fix-off judge for years. Fastest hands I've seen in a long time.", lobster: "Every fisher on the shore was in for parts today. They all said your name." }
     },
     wade: {
       name: "Wade Comeau", role: "Salvage yard and tow truck",
@@ -81,7 +85,8 @@ FRG.Cast = (function () {
         { say: "Last winter I towed nine cars out of the ditch on the highway hill. Most had bald tires.",
           q: { q: "The garage has a pile of old tires. Where should they go?", options: ["To a tire recycler, to be made into mats and play surfaces", "In the garbage", "Burn them out back"], answer: 0, outcome: "6.6",
             why: "Nova Scotia recycles old tires. They're shredded and made into things like mats and play surfaces. Burning them makes toxic smoke." } }
-      ]
+      ],
+      thanks: { blizzard: "No cars in the ditch last night. Plowed roads, slow drivers. A quiet night for a tow truck." }
     },
     coldwell: {
       name: "Gail Coldwell", role: "Dairy farmer",
@@ -100,7 +105,8 @@ FRG.Cast = (function () {
         { say: "This farm has more engines than your garage: the tractor, the milk pump, the generator, the water pump, the log splitter.",
           q: { q: "Which of these on a farm usually runs on a small gas engine?", options: ["The log splitter", "The barn roof", "The silo"], answer: 0, outcome: "3.2",
             why: "Log splitters, water pumps and generators often run on small engines, like the one you rebuilt." } }
-      ]
+      ],
+      thanks: { fair: "Grandpa's tractor pulled farther than it has in years. And nobody flipped over.", hay: "That hay feeds sixty cows all winter. You made it happen before the rain." }
     },
     doucette: {
       name: "Remy Doucette", role: "Lobster fisher",
@@ -119,7 +125,8 @@ FRG.Cast = (function () {
           q: { q: "What's different about a two-stroke engine?", options: ["Its oil is mixed into the gas", "It has no spark plug", "It runs on diesel"], answer: 0, outcome: "3.12",
             why: "A two-stroke gets its oil from the gas mix and fires every turn. A four-stroke keeps its oil in the crankcase." } },
         { say: "Boat mechanics are always short-handed on this shore. Every spring, every engine on the wharf needs work. Think about it." }
-      ]
+      ],
+      thanks: { lobster: "Every trap went in the water on time. Setting Day is the most important day of my year. Thank you." }
     },
     pyke: {
       name: "Jordan Pyke", role: "Has a first car",
@@ -138,7 +145,8 @@ FRG.Cast = (function () {
           q: { q: "Which saves the most gas?", options: ["Speeding up gently and keeping the tires full", "Warming the car up for 20 minutes", "Driving with a full trunk"], answer: 0, outcome: "6.4",
             why: "Hard starts and soft tires waste fuel. Extra weight does too. A modern car only needs a minute to warm up." } },
         { say: "I'm thinking about a trade after school. Like you. You learn on the job and get paid while you train. That's not weird, right?" }
-      ]
+      ],
+      thanks: { hay: "I stacked bales all day. My arms are dead. Best summer job ever." }
     },
     melanson: {
       name: "Barb Melanson", role: "School bus driver",
@@ -157,7 +165,8 @@ FRG.Cast = (function () {
           q: { q: "Forty kids ride one bus instead of twenty cars. What happens to the fuel used for each kid?", options: ["It goes way down", "It stays the same", "It goes up"], answer: 0, outcome: "6.4",
             why: "One bus uses more fuel than one car, but much less than twenty cars. Sharing a ride saves energy." } },
         { say: "Council might hire one shop to look after the bus, the plow and the fire truck. Keep doing good work. People notice." }
-      ]
+      ],
+      thanks: { blizzard: "I drove the plow at 4 AM. That blade went up and down like butter. School opens tomorrow." }
     },
     hiltz: {
       name: "Stu Hiltz", role: "Retired stock-car racer",
@@ -177,7 +186,8 @@ FRG.Cast = (function () {
           q: { q: "Coming out of a slow corner, a racer wants the most push. Which gear?", options: ["A low gear", "A high gear", "Neutral"], answer: 0, outcome: "3.4",
             why: "A low gear trades speed for torque, so the car pulls hard from slow. High gears are for top speed." } },
         { say: "A friend of mine runs a speedway in the city. Always looking for young people who can fix a car and drive it. Keep that in mind." }
-      ]
+      ],
+      thanks: { fair: "Low gear, chain on the drawbar. That's how we pulled in the old days too." }
     },
     tobin: {
       name: "Chief Laura Tobin", role: "Fire chief and council chair",
@@ -196,7 +206,8 @@ FRG.Cast = (function () {
           q: { q: "The truck's engine turns the water pump. What does the pump do with that energy?", options: ["Moves water, under pressure", "Heats the cab", "Charges the radio"], answer: 0, outcome: "5.2",
             why: "The engine spins the pump, and the pump pushes water through the hose. The energy goes where it's needed." } },
         { say: "The quick-lube chain at the highway wants the town's fleet work. I'd rather keep it here. Show me what you can do, and I'll speak up at council." }
-      ]
+      ],
+      thanks: { blizzard: "This time we were ready. The whole town saw it. I'm putting up a banner." }
     }
   };
   const PERK_SCENE = 2;   // the second scene gives the perk (where there is one)
@@ -227,7 +238,8 @@ FRG.Cast = (function () {
     const done = () => { G().closeModal(); if (back) back(); G().objectiveChanged(); };
     const head = `<p class="cast-who">${esc(P.role)} ${pips(hearts(id))}</p>`;
     if (!due) {
-      const line = first ? `Hi. I'm ${P.name.replace(/^Chief /, "")}. You must be the one who opened up the old garage.` : P.lines[(s.dayCount * 7 + id.length * 3) % P.lines.length];
+      const fresh = recentEvent(P);
+      const line = first ? `Hi. I'm ${P.name.replace(/^Chief /, "")}. You must be the one who opened up the old garage.` : fresh || P.lines[(s.dayCount * 7 + id.length * 3) % P.lines.length];
       G().openModal(P.name, `${head}<p class="wo-quote big">"${esc(line)}"</p>
         <div class="dialog-actions"><button class="btn btn-primary" id="c-ok">${back ? "Back" : "Bye"}</button></div>`);
       $("c-ok").onclick = done; $("c-ok").focus();
@@ -249,6 +261,20 @@ FRG.Cast = (function () {
       }, false, s.dayCount + r.seen);
     }
   }
+
+  /* ------------------------------------------------------------------ after a town event (FRG.Events) */
+  // their thanks for an event finished in the last three days
+  function recentEvent(P) {
+    if (!P.thanks || !FRG.Events) return "";
+    const s = st();
+    for (const [evId, line] of Object.entries(P.thanks)) {
+      const e = FRG.Events.ev(evId);
+      if (e && e.done && s.dayCount - (e.doneDay || 0) <= 3) return line;
+    }
+    return "";
+  }
+  // everyone who has something to say about this event, for its payoff
+  const thanks = (evId) => Object.values(PEOPLE).filter((P) => P.thanks && P.thanks[evId]).map((P) => ({ name: P.name, line: P.thanks[evId] }));
 
   /* ------------------------------------------------------------------ where everyone is */
   const cache = {};
@@ -279,5 +305,5 @@ FRG.Cast = (function () {
     return P.inside ? `in ${P.inside}` : "not around right now";
   }
 
-  return { PEOPLE, DAYS, here, key, talk, jobDone, perk, hearts, list, weekday, whereNow, pips, add };
+  return { PEOPLE, DAYS, here, key, talk, jobDone, perk, hearts, list, weekday, whereNow, pips, add, thanks };
 })();

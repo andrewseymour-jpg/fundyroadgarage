@@ -39,10 +39,11 @@ FRG.World = (function () {
     gravel: ["#d2d6db", "#cbd0d5"], sidewalk: ["#d6dade", "#cfd4d8"], road: ["#666b73", "#636870"]
   };
   let winter = false;   // the ground and the sprites on it were built for winter
-  const isWinter = () => !!(M && M.outdoor && FRG.Game && FRG.Game.state && FRG.Game.state.season === "Winter");
+  const snowedIn = () => !!(FRG.Events && FRG.Game && FRG.Game.state && FRG.Game.state.story && FRG.Events.snowedIn());
+  const isWinter = () => !!(M && M.outdoor && FRG.Game && FRG.Game.state && (FRG.Game.state.season === "Winter" || snowedIn()));
   // the season the outdoor picture was built for: leafy trees change colour, flowers in spring, leaves on the ground in fall
   let builtSeason = "";
-  const seasonNow = () => (M && M.outdoor && FRG.Game && FRG.Game.state ? FRG.Game.state.season || "" : "");
+  const seasonNow = () => (M && M.outdoor && FRG.Game && FRG.Game.state ? (FRG.Game.state.season || "") + (snowedIn() ? "+snow" : "") : "");
   const SEASONAL = {
     Spring: { mapleRed: "mapleSpring", mapleOrange: "blossom", birch: "birchGreen", appleTree: "appleBlossom" },
     Summer: { mapleRed: "mapleGreen", mapleOrange: "mapleGreen2", birch: "birchGreen", appleTree: "appleGreen" }
