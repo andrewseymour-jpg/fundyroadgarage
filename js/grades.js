@@ -118,7 +118,7 @@ FRG.Grades = (function () {
      at a good score. The game hangs a tool on the garage wall for each (FRG.Skills); the dashboard shows the same. */
   const SYSTEMS = [
     { id: "small", name: "Small engines", tool: "Feeler gauge", word: "small-engine jobs",
-      jobs: ["mowerNoStart", "mowerRough", "pullCord", "generatorStops", "chainsawSmoke", "valveClearance", "outboardHot"] },
+      jobs: ["mowerNoStart", "mowerRough", "pullCord", "generatorStops", "chainsawSmoke", "valveClearance", "outboardHot", "outboardSpring", "snowblowerFall"] },
     { id: "electrical", name: "Electrical", tool: "Multimeter", word: "electrical jobs",
       jobs: ["lightOut", "deadBattery", "noCrank", "batteryLight", "fireDrain", "evRange"] },
     { id: "brakes", name: "Brakes", tool: "Torque wrench", word: "brake jobs", jobs: ["brakePads", "spongyBrakes"] },
