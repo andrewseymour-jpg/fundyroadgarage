@@ -7,7 +7,7 @@ window.FRG = window.FRG || {};
  *                  (due: [season, day of season]), the service book (parts: life in days and/or hours or km, and the
  *                  job that does it), the other jobs it can need (jobs: [tpl, variant, part?]), seed history, perk.
  *   newDay()       (FRG.Game) texts the owner's "it's coming in" two days ahead, then puts the work order on the board.
- *                  A job done badly (guessed, or a poor repair) comes back a few days later at half pay.
+ *                  A job done badly (guessed, or a poor repair) comes back a few days later and pays nothing (the shop fixes its own mistake).
  *   finish(o, a, pay)   (FRG.Jobs) writes the service history; returns the pay, a tip and lines for the "Job done" box.
  *   historyHtml(o), boardLine(o)   the history on the work order: what was done, when, how well, at what hours or km.
  *   visit(id), clear(id), list()   for the tester.
@@ -246,7 +246,7 @@ FRG.Regulars = (function () {
   function boardLine(o) {
     if (!o || !o.mach || !MACHINES[o.mach]) return "";
     const M = MACHINES[o.mach], last = rec(o.mach).hist.slice(-1)[0];
-    return `<div class="wo-reg"><span class="tag">Regular</span> ${esc(M.name)}${o.back ? " &middot; <b>back again</b> (half pay)" : ""}${last ? ` &middot; ${esc(when(last.d))}: ${esc(last.what.toLowerCase())}` : ""}</div>`;
+    return `<div class="wo-reg"><span class="tag">Regular</span> ${esc(M.name)}${o.back ? " &middot; <b>back again</b> (no pay)" : ""}${last ? ` &middot; ${esc(when(last.d))}: ${esc(last.what.toLowerCase())}` : ""}</div>`;
   }
   const name = (id) => (MACHINES[id] ? MACHINES[id].name : "");
 
@@ -270,8 +270,8 @@ FRG.Regulars = (function () {
     if (k) r.parts[k] = { d, use: useAt(M, d), q };
     lead = null;
     const lines = [], who = FRG.Cast.PEOPLE[M.owner], first = who ? who.name.replace(/^Chief /, "").split(" ")[0] : "They";
-    let out = a.back ? Math.round(pay / 2) : pay, tip = 0;
-    if (a.back) lines.push(`It came back, so you fixed it again for half pay. Comebacks cost the shop.`);
+    let out = a.back ? 0 : pay, tip = 0;
+    if (a.back) lines.push(`It came back, so you fixed it again for free. Comebacks cost the shop.`);
     // done badly: it comes back in a few days
     if (q === "poor") { r.back = { d: d + 3 + Math.floor(rnd(d + id.length) * 3), tpl: o.tpl, v: o.variant }; lines.push(`The service book says: ${Q_WORDS.poor}. If it isn't right, ${first} will be back.`); }
     else lines.push(`Written in the service book for ${M.name}.`);

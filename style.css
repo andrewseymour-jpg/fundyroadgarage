@@ -374,3 +374,8 @@ body.tester-open .tester-btn { display: none; }
 .bk-card.blank .bk-thumb { background: #ebe5d8; }
 .bk-thumb.plain, #bk-pic.plain { background: #1d4f86; }
 .bk-blank { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 216 / 132; border-radius: 4px; background: #ebe5d8; font-size: 34px; font-weight: 700; color: #c9c1b0; }
+/* shop reputation (FRG.Rep) and the shop plans board (FRG.Upgrades) */
+.hud-rep { line-height: 1; margin-top: 2px; min-height: 11px; }
+.rep-stars { display: inline-flex; gap: 1px; vertical-align: -2px; }
+.rep-line .rep-stars svg path { stroke: rgba(90, 64, 20, .35); stroke-width: 1; }
+.up-own { font-size: 13px; font-weight: 700; color: #6b7480; white-space: nowrap; }

@@ -15,6 +15,8 @@ window.FRG = window.FRG || {};
  *   Jobs:       every job and fault: put it in bay 1 and open it. Today's featured job: force each twist, start it.
  *   Regulars:   the regulars' machines (FRG.Regulars): next visit, what's due, history. Book a visit or a comeback now,
  *     put it straight in bay 1, or clear a machine's history.
+ *   Shop:       reputation (FRG.Rep: set the stars, book a comeback, a special request now) and upgrades
+ *     (FRG.Upgrades: give money, own or clear each one, then look at the garage).
  *   Questions:  every job, training block, townsfolk and racing question. Try one (with its picture), or show the
  *     answers to review the content.
  *   Skills:     the skill wall: each system's tier and progress; show a tier (not saved), or add a clean job's
@@ -53,7 +55,7 @@ FRG.Tester = (function () {
   /* ------------------------------------------------------------------ the panel */
   let el = null, tab = "go", mapSel = null, qSrc = "jobs", showAns = false;
   const panelOpen = () => el && !el.classList.contains("hidden");
-  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["regulars", "Regulars"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["skills", "Skills"], ["race", "Racing"], ["state", "State"]];
+  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["regulars", "Regulars"], ["shop", "Shop"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["skills", "Skills"], ["race", "Racing"], ["state", "State"]];
   function build() {
     const btn = document.createElement("button");
     btn.id = "tester-btn"; btn.className = "tester-btn"; btn.textContent = "Tester";
@@ -92,7 +94,7 @@ FRG.Tester = (function () {
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
     renderLog();
     if (!playing && tab !== "questions") { $("t-body").innerHTML = `<p class="t-dim">Most tools need a game running. The Questions tab works now.</p>`; return; }
-    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, regulars: tabRegulars, questions: tabQuestions, rides: tabRides, phone: tabPhone, skills: tabSkills, race: tabRace, state: tabState })[tab]($("t-body"));
+    ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, regulars: tabRegulars, shop: tabShop, questions: tabQuestions, rides: tabRides, phone: tabPhone, skills: tabSkills, race: tabRace, state: tabState })[tab]($("t-body"));
   }
   function renderLog() {
     const L = $("t-log"); if (!L) return;
@@ -405,6 +407,41 @@ FRG.Tester = (function () {
   }
 
   /* ------------------------------------------------------------------ Regulars */
+  /* ------------------------------------------------------------------ Shop: reputation and upgrades */
+  function tabShop(b) {
+    const Rp = FRG.Rep, U = FRG.Upgrades, s = st(), J = FRG.Jobs.state();
+    b.innerHTML = `<h4>Reputation</h4>
+      <div class="t-dim">${s.rep} of 100 = ${Rp.stars()} stars. Labour pays x${Rp.mult({}).toFixed(1)}. Comebacks waiting: ${Rp.list().map((c) => `${esc(c.tpl)} ${esc(c.v)} (day ${c.d})`).join(", ") || "none"}.</div>
+      <div>${[0, 1, 1.5, 2.5, 3.5, 4, 4.5, 5].map((n) => `<button class="t-b" data-rs="${n}">${n} stars</button>`).join("")}</div>
+      <div><button class="t-b" id="sh-cb">Book a comeback (first desk order) for tomorrow</button><button class="t-b" id="sh-cbnow">Comebacks arrive now</button><button class="t-b" id="sh-sp">Special request now</button></div>
+      <h4>Upgrades</h4>
+      <div class="t-dim">Cash: $${Math.floor(s.cash)}</div>
+      <div><button class="t-b" id="sh-cash">+$500 cash</button><button class="t-b" id="sh-all">Own them all</button><button class="t-b" id="sh-none">Clear them all</button><button class="t-b" id="sh-open">Open the Shop plans board</button></div>
+      <div class="t-list">${U.LIST.map((u) => `<div class="t-row"><span class="t-name"><b>${esc(u.name)}</b> <span class="t-dim">$${u.cost} &middot; ${esc(u.does)}</span></span>
+        <span class="t-acts">${U.has(u.id) ? `<button class="t-b" data-uc="${u.id}">Remove</button>` : `<button class="t-b" data-ug="${u.id}">Own it</button>`}</span></div>`).join("")}</div>`;
+    b.querySelectorAll("[data-rs]").forEach((x) => (x.onclick = () => { s.rep = Number(x.dataset.rs) * 20; G().objectiveChanged(); render(); }));
+    $("sh-cb").onclick = () => {
+      const o = J.board.find((x) => !x.mach && !x.back) || J.active;
+      if (!o) return G().toast("No work order to use.");
+      Rp.book(o, "Last time the fault was guessed, not found with a test. The real fault was still there.");
+      Rp.list()[Rp.list().length - 1].d = s.dayCount + 1; render();
+    };
+    $("sh-cbnow").onclick = () => { Rp.list().forEach((c) => (c.d = s.dayCount)); Rp.newDay(); if (FRG.World.map().id === "garage") FRG.World.refresh(); render(); };
+    $("sh-sp").onclick = () => {
+      const keep = s.rep; if (Rp.stars() < 4) s.rep = 80;
+      const t = FRG.JobData.TEMPLATES.filter((x) => (x.level || 0) === (s.level || 0) + 1);
+      if (!t.length) { s.rep = keep; return G().toast("No job at the next level."); }
+      J.board.push(FRG.Jobs.makeOrder(t[Math.floor(Math.random() * t.length)].id, null, { special: true }));
+      G().toast("A special request is on the desk."); render();
+    };
+    $("sh-cash").onclick = () => { s.cash += 500; render(); };
+    $("sh-all").onclick = () => { U.LIST.forEach((u) => U.give(u.id)); render(); };
+    $("sh-none").onclick = () => { U.clear(); render(); };
+    $("sh-open").onclick = () => { if (!busy()) U.open(); };
+    b.querySelectorAll("[data-ug]").forEach((x) => (x.onclick = () => { U.give(x.dataset.ug); render(); }));
+    b.querySelectorAll("[data-uc]").forEach((x) => (x.onclick = () => { U.clear(x.dataset.uc); render(); }));
+  }
+
   function tabRegulars(b) {
     const R = FRG.Regulars, L = R.list(), J = FRG.Jobs.state();
     b.innerHTML = `<p class="t-dim">Each regular's machine comes in at its time of year (a text 2 days ahead). A job done badly comes back in 3 to 5 days. "Visit" puts a work order on the board; "To bay 1" puts it straight in bay 1 (with free parts).</p>

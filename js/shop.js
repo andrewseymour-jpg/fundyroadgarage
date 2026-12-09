@@ -46,12 +46,13 @@ FRG.Shop = (function () {
   // the devices: watts, and hours per open day (worked out from the shop's state and the season)
   function devices() {
     const P = power(), s = st();
-    const heatDuty = s.season === "Winter" ? (P.strip ? 0.3 : 0.55) : s.season === "Summer" ? 0 : (P.strip ? 0.1 : 0.2);
+    // the radiant tube heater (FRG.Upgrades) warms people and the floor, not the air: it runs less
+    const heatDuty = (s.season === "Winter" ? (P.strip ? 0.3 : 0.55) : s.season === "Summer" ? 0 : (P.strip ? 0.1 : 0.2)) * (FRG.Upgrades ? FRG.Upgrades.heatCut() : 1);
     const stale = P.drained && s.dayCount - P.drained > 2;
     return [
       { id: "lights", name: P.led ? "LED shop lights (8 x 18 W)" : "Old shop lights (8 x 150 W)", w: P.led ? 144 : 1200, h: OPEN_H },
       { id: "compressor", name: "Air compressor", w: 1500, h: (P.leak ? 1.2 : 0.4) * (stale ? 1.15 : 1) },
-      { id: "heater", name: "Space heater", w: 1500, h: OPEN_H * heatDuty },
+      { id: "heater", name: FRG.Upgrades && FRG.Upgrades.has("heater") ? "Radiant tube heater" : "Space heater", w: 1500, h: OPEN_H * heatDuty },
       { id: "coffee", name: "Coffee maker", w: 900, h: 0.3 }
     ];
   }

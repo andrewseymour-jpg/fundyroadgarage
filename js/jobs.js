@@ -48,12 +48,13 @@ FRG.Jobs = (function () {
     return order;
   }
   // the job balancer: templates whose outcomes have the least evidence come up most
-  function chooseTemplate(exclude) {
-    const s = st();
+  // lvl: pick from this level instead of the player's (a special request, FRG.Rep)
+  function chooseTemplate(exclude, lvl) {
+    const s = st(), at = lvl == null ? (s.level || 0) : lvl;
     const ev = s.evidence || {}, focus = FRG.Grades.settings().focus;
     let best = null, bestScore = -1e9;
     D.TEMPLATES.forEach((t, i) => {
-      if (exclude.includes(t.id) || (t.level || 0) - (FRG.Skills ? FRG.Skills.early(t.id) : 0) > (s.level || 0)) return;
+      if (exclude.includes(t.id) || (t.level || 0) - (FRG.Skills ? FRG.Skills.early(t.id) : 0) > at || (lvl != null && (t.level || 0) !== lvl)) return;
       const tags = Object.values(t.tags).concat(t.variants.map((v) => v.question.outcome));
       const n = tags.reduce((a, o) => a + (ev[o] ? ev[o].n : 0), 0) / tags.length;
       const avg = tags.reduce((a, o) => a + (ev[o] ? ev[o].avg : 0), 0) / tags.length;
@@ -62,24 +63,26 @@ FRG.Jobs = (function () {
       const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5 + inFocus * 3;
       if (score > bestScore) { bestScore = score; best = t; }
     });
-    return best || D.TEMPLATES[0];
+    return lvl != null ? best : best || D.TEMPLATES[0];
   }
   function refill() {
     const J = jobsState(), s = st();
-    const max = s.level === 0 ? 1 : 2;
+    // reputation and the shop computer change how many orders come in (FRG.Rep, FRG.Upgrades)
+    const max = FRG.Rep ? FRG.Rep.orders(s.level === 0 ? 1 : 2) : s.level === 0 ? 1 : 2;
     if (J.done === 0 && !J.active && !J.board.length) { J.board.push(makeOrder("mowerNoStart", "A")); return; }
     // the story can ask for a job (the town's fleet work at Level 3)
     const want = (FRG.Story && FRG.Story.wantJob()) || (FRG.Events && FRG.Events.wantJob());
     if (want && J.board.length < max && !J.board.some((o) => o.tpl === want) && !(J.active && J.active.tpl === want)) J.board.push(makeOrder(want));
-    while (J.board.filter((o) => !o.feat).length < max) {
+    while (J.board.filter((o) => !o.feat && !o.special).length < max) {
       const t = chooseTemplate(J.board.map((o) => o.tpl).concat(J.active ? [J.active.tpl] : []));
       J.board.push(makeOrder(t.id));
     }
-    // the featured job of the day (one extra order on the desk)
+    // the featured job of the day (one extra order on the desk), and a special request from 4 stars
     if (FRG.Featured) FRG.Featured.morning();
+    if (FRG.Rep && J.done > 0) FRG.Rep.special((lv) => chooseTemplate(J.board.map((o) => o.tpl), lv));
   }
   // what the customer says (a featured job can change it)
-  const said = (f) => (FRG.Featured ? FRG.Featured.complaint(f) : f.v.said || f.t.complaint(f.v));
+  const said = (f) => (f.cb ? `It's back. ${f.t.complaint(f.v)}` : FRG.Featured ? FRG.Featured.complaint(f) : f.v.said || f.t.complaint(f.v));
   const twist = (f) => (FRG.Featured && f.feat ? FRG.Featured : null);
   function full(o) {
     if (!o) return null;
@@ -93,13 +96,14 @@ FRG.Jobs = (function () {
     const J = jobsState();
     const rows = J.board.map((o, i) => { const f = full(o), X = twist(f); return `
       <div class="wo-card ${X ? "feat" : ""}">
-        <div>${X ? `<div class="wo-feat">Today's job &middot; ${esc(X.badge(o))}</div>` : ""}<b>${esc(f.title)}</b><div class="item-meta">${esc(f.cust.name)}, ${esc(f.cust.who)} &middot; pays $${f.t.pay}</div>
-        <div class="wo-quote">"${esc(said(f))}"</div>${FRG.Regulars ? FRG.Regulars.boardLine(o) : ""}</div>
+        <div>${X ? `<div class="wo-feat">Today's job &middot; ${esc(X.badge(o))}</div>` : ""}<b>${esc(f.title)}</b><div class="item-meta">${esc(f.cust.name)}, ${esc(f.cust.who)} &middot; pays $${FRG.Rep ? FRG.Rep.pay(f.t.pay, o) : f.t.pay}</div>
+        <div class="wo-quote">"${esc(said(f))}"</div>${FRG.Regulars ? FRG.Regulars.boardLine(o) : ""}${FRG.Rep ? FRG.Rep.note(o) : ""}</div>
         <button class="btn btn-primary btn-sm" data-take="${i}" ${J.active ? "disabled" : ""}>Take this job</button>
       </div>`; }).join("");
     const act = current();
     G().openModal("Work orders", `
       ${act ? `<p class="wo-active">In bay 1: <b>${esc(act.title)}</b> for ${esc(act.cust.name)}. Finish it before taking another.</p>` : ""}
+      ${FRG.Rep ? `<p class="item-meta">Shop reputation: ${FRG.Rep.starsHtml(14)}</p>` : ""}
       ${rows || `<p>No new work orders. More come in each morning.</p>`}
       <p class="item-meta">Jobs finished: ${J.done}</p>
       <div class="dialog-actions">${act ? `<button class="btn btn-primary" id="wo-go">Work on the job in bay 1</button>` : ""}<button class="btn" id="wo-close">Close</button></div>`);
@@ -173,6 +177,7 @@ FRG.Jobs = (function () {
       <p class="wo-who"><b>${esc(o.cust.name)}</b>, ${esc(o.cust.who)}</p>
       <p class="wo-quote big">"${esc(said(o))}"</p>
       ${twist(o) ? `<p class="wo-feat">${esc(twist(o).note(o))}</p>` : ""}
+      ${FRG.Rep ? FRG.Rep.note(o) : ""}
       <p class="item-meta">This is the <b>concern</b>: the problem in the customer's own words.</p>
       ${hist(false)}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Start the job</button></div>`, "complaint");
@@ -291,7 +296,7 @@ FRG.Jobs = (function () {
       if (part) { inv[part] -= 1; if (!inv[part]) delete inv[part]; }
       jobsState().active.rscore = score;
       rec(o.t.tags.repair, score, 0.5, "repair");
-      G().addMinutes(20);
+      G().addMinutes(FRG.Upgrades ? FRG.Upgrades.repairMin() : 20);
       G().useEnergy(4);
       go("writeup");
     };
@@ -361,16 +366,20 @@ FRG.Jobs = (function () {
   function finish() {
     const s = st(), J = jobsState(), a = J.active;
     const partCost = o.v.part ? D.PARTS[o.v.part].cost : 0;
-    const billed = Math.round(partCost * 1.3);
-    let pay = o.t.pay + billed;
+    // a comeback pays nothing: the shop fixes its own mistake (FRG.Rep). Reputation can raise the labour.
+    const billed = a.back ? 0 : Math.round(partCost * 1.3), labour = FRG.Rep ? FRG.Rep.pay(o.t.pay, a) : a.back ? 0 : o.t.pay;
+    let pay = labour + billed;
     if (a.guessed) pay = Math.round(pay * 0.8);
-    // a regular's machine: the service history, comebacks (half pay), tips and perks
+    // a regular's machine: the service history, comebacks, tips and perks
     const reg = FRG.Regulars ? FRG.Regulars.finish(o, a, pay) : null;
     if (reg) pay = reg.pay;
     // the skill wall: newly earned tiers, and a tip from customers who heard you're good at this kind of job
     const up = FRG.Skills ? FRG.Skills.check() : [];
     const tip = FRG.Skills && !a.guessed ? FRG.Skills.tip(o.tpl) : { amount: 0 };
     pay += tip.amount;
+    // upgrades: the customer bench, the parts washer (FRG.Upgrades)
+    const ut = FRG.Upgrades && !a.back ? FRG.Upgrades.tip(o) : { amount: 0, why: [] };
+    pay += ut.amount;
     const fb = FRG.Featured ? FRG.Featured.finish(a) : null;   // today's job: bonus, friendship, reputation
     if (fb) pay += fb.cash;
     s.cash += pay + (reg ? reg.tip : 0);
@@ -388,15 +397,18 @@ FRG.Jobs = (function () {
       note: a.writeup || "", ws: a.wscore, out: o.t.tags.writeup, extra: a.extra || "", tests: (a.tests || []).length,
       guessed: !!a.guessed, hints: Object.keys(o.hints).length });
     if (s.log.length > 400) s.log.shift();
-    s.rep = Math.max(0, Math.min(100, (s.rep || 50) + (a.guessed ? -2 : 2)));
+    const rp = FRG.Rep ? FRG.Rep.afterJob(o, a) : null;
     refill();
     if (FRG.World.map().id === "garage") FRG.World.refresh();
     const lvl = G().checkLevel();
     const bookNew = FRG.Book ? FRG.Book.jobDone(o) : [];
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
-      <p><b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${(billed && !(reg && a.back)) || tip.amount || (fb && fb.cash) ? ` ($${o.t.pay} labour${billed && !(reg && a.back) ? ` + $${billed} parts` : ""}${tip.amount ? ` + $${tip.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.`}${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      ${labour > o.t.pay && !a.back ? `<p class="item-meta">${a.special ? "A special request pays more" : "Your stars mean better pay"}: $${labour} instead of $${o.t.pay}.</p>` : ""}
+      ${ut.amount ? `<p class="item-meta">Tip from ${esc(ut.why.join(" and "))}: $${ut.amount}.</p>` : ""}
       ${reg ? reg.html : ""}
+      ${rp ? rp.html : ""}
       ${tip.amount ? `<p class="item-meta">The tip is for your ${esc(FRG.Skills.tierName(FRG.Skills.tier(tip.sys.id)))} ${esc(tip.sys.name.toLowerCase())} skill.</p>` : ""}
       ${up.map((u) => `<p class="levelup">New on the skill wall: ${esc(u.sys.tool)}, ${esc(FRG.Grades.TIERS[u.tier - 1].name)} (${esc(u.sys.name)}).</p>`).join("")}
       ${fb ? `<p class="wo-feat">${esc(fb.text)}</p>` : ""}

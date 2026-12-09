@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {}, book: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {}, book: {}, upgrades: {}, comebacks: [],
       savedAt: 0
     };
   }
@@ -566,7 +566,7 @@ FRG.Game = (function () {
   let hudKey = "";
   function updateHUD() {
     const feat = FRG.Featured ? FRG.Featured.hud() : "";
-    const k = [Math.floor(state.timeMin / 10), state.dayCount, state.weather, state.cash, state.level, state.shopName, Math.round(state.energy), state.map, feat].join("|");
+    const k = [Math.floor(state.timeMin / 10), state.dayCount, state.weather, state.cash, state.level, state.shopName, Math.round(state.energy), state.map, feat, state.rep].join("|");
     if (k === hudKey) return; hudKey = k;
     const dayIn = (state.dayCount - 1) % DAYS_PER_SEASON + 1;
     $("hud-time").textContent = clock(state.timeMin);
@@ -575,6 +575,7 @@ FRG.Game = (function () {
     $("hud-cash").textContent = "$" + Math.floor(state.cash);
     $("hud-level").textContent = state.levelTitle;
     $("hud-name").textContent = state.shopName;
+    if (FRG.Rep) $("hud-rep").innerHTML = FRG.Rep.starsHtml(11);
     $("hud-place").textContent = FRG.World.map().name;
     $("hud-feat").textContent = feat; $("hud-feat").classList.toggle("hidden", !feat);
     const e = Math.round(state.energy);
@@ -698,6 +699,7 @@ FRG.Game = (function () {
     state.weather = rollWeather(state.dayCount, state.season);
     state.timeMin = 7 * 60;
     if (FRG.Regulars) FRG.Regulars.newDay();
+    if (FRG.Rep) FRG.Rep.newDay();
     FRG.Jobs.refill();
     if (FRG.Story) FRG.Story.newDay(night);
     if (FRG.Flip) FRG.Flip.newDay();

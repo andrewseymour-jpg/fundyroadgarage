@@ -9,7 +9,8 @@ FRG.Maps = FRG.Maps || {};
  *   office door, bottom right, the same door you use outside.
  *     Bay 1 (left, behind the blue roll-up door): today's customer machine, on the lift.
  *     Bay 2 (middle, the open door): the pickup and the dirt bike under tarps.
- *     The office corner (right, by the door): the work order desk, a filing cabinet, the coffee.
+ *     The office corner (right, by the door): the work order desk, a filing cabinet, the coffee, the "Shop plans"
+ *     board on the partition (upgrades, FRG.Upgrades: what you've bought shows up around the garage).
  *     Back wall: the workbench and tool chest behind bay 1, the air compressor, the skill wall. Left wall: the parts shelf.
  * What appears here depends on the game state (FRG.Game.state): the current job, the bike frame, the bike.
  */
@@ -144,7 +145,9 @@ FRG.Maps.garage = (function () {
       // the small-engine stand (Apprentice Level 1)
       { sprite: "engineStand", x: 9.6, y: 1.2, w: 1, d: 1 },
       // office corner
-      { sprite: "deskW", x: 10.75, y: 4.8, w: 1, d: 2 },
+      { sprite: FRG.Upgrades ? FRG.Upgrades.deskSprite() : "deskW", x: 10.75, y: 4.8, w: 1, d: 2 },
+      // upgrades you've bought, and the "Shop plans" board (FRG.Upgrades)
+      ...(FRG.Upgrades ? FRG.Upgrades.decor() : []),
       { sprite: "fileCabinetW", x: 10.75, y: 6.9, w: 1, d: 1 },
       { sprite: "coffee", x: 10.75, y: 7.9, w: 1, d: 1 }
     ];
@@ -166,7 +169,8 @@ FRG.Maps.garage = (function () {
       { id: "panel", x: 8.3, y: 0.85, r: 0.8, label: "Electrical panel", verb: () => (FRG.Shop.billDue() ? "pay the power bill" : "check the power use") },
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
       { id: "skills", x: 6.05, y: 1.0, r: 0.9, label: "Skill wall", verb: "look", use: () => FRG.Skills.open() },
-      { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" }
+      { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" },
+      { id: "plans", x: 9.75, y: 6.6, r: 0.6, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() }
     ],
     npcs: [
       { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" } }

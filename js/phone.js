@@ -70,6 +70,10 @@ FRG.Phone = (function () {
     { id: "storm", from: "chief", when: () => !!(FRG.Storm && FRG.Storm.active()), text: () => "Big storm! The plow won't start and the ambulance is dead. Can you come to the fire hall?" },
     { id: "regulars", from: "ainsley", when: (c) => c.done >= 2, text: () => "Some folks bring the same machine back every year. Read its service history on the work order. It often tells you what's due." },
     { id: "skillWall", from: "ainsley", when: (c) => c.done >= 2, text: () => "See the tool outlines on the pegboard by the compressor? That's the skill wall. Do clean jobs, no hints, and you earn the tools." },
+    // shop reputation and upgrades (FRG.Rep, FRG.Upgrades)
+    { id: "rep", from: "ainsley", when: (c) => !!c.f.repSeen, text: () => "People talk. Clean jobs with a test first earn the shop stars. See them under your name, top left. More stars, better pay." },
+    { id: "plans", from: "ainsley", when: (c) => c.done >= 3, text: () => "See the Shop plans board by my desk? Save your job money for upgrades. Each one helps the shop a little." },
+    { id: "special", from: "ainsley", when: () => !!(FRG.Rep && FRG.Rep.stars() >= 4), text: () => "Four stars! Now people ask for you by name. Watch the desk for special requests. They're harder, and they pay more." },
     { id: "skillTool", from: "ainsley", when: () => !!(FRG.Skills && FRG.Skills.any()), text: () => "Your first tool is on the skill wall! Customers hear about it, so they tip a bit more. Look at the wall to see what's next." },
     // the featured job of the day (FRG.Featured): once each morning there is one
     { id: "featured", from: "ainsley", repeat: true, when: (c) => !!(FRG.Featured && FRG.Featured.todayOrder()) && c.hr < 20, text: () => FRG.Featured.phoneText() },
@@ -94,6 +98,8 @@ FRG.Phone = (function () {
     if (!c.f.backVisited) out.push(["The back country", "Ride the dirt bike up the old logging road."]);
     if (!raceOpen(c)) out.push(["Racing", "Reach Level 2 and rebuild the class engine."]);
     if (!(c.ev && c.ev.owned)) out.push(["Electric car", c.lvl < 3 ? "Reach Level 3." : "Help Ines with her car."]);
+    if (FRG.Rep && FRG.Rep.stars() < 4) out.push(["Special requests", "Reach 4 stars of reputation. Test before you fix, and don't guess."]);
+    if (FRG.Upgrades && FRG.Upgrades.LIST.some((u) => !FRG.Upgrades.has(u.id))) out.push(["Shop upgrades", "Save job money. The Shop plans board is by the desk in the garage."]);
     if (FRG.Skills && FRG.Grades.SYSTEMS.some((y) => FRG.Skills.tier(y.id) < 3)) out.push(["Skill wall tools", "Do clean jobs, no hints. Look at the wall in the garage to see what each tool needs."]);
     if (FRG.Events) FRG.Events.DEFS.forEach((d) => {
       const s = FRG.Events.status(d.id);
