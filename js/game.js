@@ -888,7 +888,7 @@ FRG.Game = (function () {
     if (racing && !modalOpen()) FRG.Race.update(dt, vehicleInput());
     else if (playing && !modalOpen()) {
       tick(dt);
-      FRG.Life.update(dt, { player, hour: hour(), season: state.season, weather: state.weather, gfx: FRG.Settings.gfx() });
+      FRG.Life.update(dt, { player, riding: state.riding, hour: hour(), season: state.season, weather: state.weather, gfx: FRG.Settings.gfx() });
       FRG.Trail.update(dt, player);
       if (FRG.EV) FRG.EV.update(dt);
       lightning(dt);
@@ -907,6 +907,9 @@ FRG.Game = (function () {
     player.lift = player.z > 0 ? player.z : 0;
     const fx = playing && FRG.Fx ? FRG.Fx.sprites() : [];
     if (player.lift > 0.5 && FRG.Fx) { const img = FRG.Fx.shadow(player.lift); fx.push({ x: player.x - 0.02, y: player.y - 0.02, img, footY: img.height / 2, r: 0.1 }); }
+    // headlights after dark (FRG.World draws them): a car's two lamps, the dirt bike's one, a small bicycle lamp
+    const fw = onCar() ? 0.55 : 0.3;
+    player.beam = state.riding && !racing ? { x: player.x + Math.cos(player.h) * fw, y: player.y + Math.sin(player.h) * fw, h: player.h, k: onCar() ? 1 : onMoto() ? 0.85 : 0.45 } : null;
     const people = racing ? raceCars.concat(FRG.Life.list(), fx)
       : player.img ? [player].concat(fx, playing ? npcs().concat(parkedBikes(mapId), FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : [], raceCars) : []) : [];
     // the camera follows smoothly, looking a little ahead when you move fast (in a race: your race car)
