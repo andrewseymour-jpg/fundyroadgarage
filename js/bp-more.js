@@ -12,7 +12,14 @@ window.FRG = window.FRG || {};
  *   dualTires    two tires side by side on a heavy axle
  *   wheelNuts    tightening wheel nuts in a star pattern
  *   blockHeater  an engine plugged in overnight: the heater in the coolant
- * opts.quiz (fourStroke, oilCold, recycle, blockHeater): leave out the words that would answer the question.
+ *   oilFilm      oil keeping moving metal apart, next to dry metal (o.water: water mixed in instead)
+ *   brakeLines   pedal, master cylinder, line and caliper (o.air: bubbles in the line)
+ *   breakerLoad  a hoist and a compressor on one 20 A breaker
+ *   deadCylinder four cylinders, one not firing
+ *   ampHours     0.9 A for 14 hours
+ *   tireSquash   a firm tire and a soft one
+ *   evCold       an electric car's battery and cabin heater at -15 C
+ * opts.quiz (fourStroke, oilCold, recycle, blockHeater, oilFilm, breakerLoad, ampHours, tireSquash, evCold): leave out the words that would answer the question.
  */
 (function () {
   const B = FRG.Blueprint, { line, rect, circ, tag, title, INK, SOFT, HOT, BAD, OK } = B.kit;
@@ -185,6 +192,94 @@ window.FRG = window.FRG || {};
     tag(c, "Cord to the wall", 236, 106, 296, 122, INK, 60);
     txt(c, "Coolant", 145, 130, SOFT);
     if (!o.quiz) txt(c, "Warm coolant keeps the oil thin, so the engine starts.", 180, 210, INK);
+  };
+  // oil between two moving parts, close up: with oil, a film keeps them apart; o.water: water in the oil instead
+  DRAW.oilFilm = function (c, o) {
+    title(c, o.water ? "Gears in oil with water in it" : "Close up: oil between moving metal");
+    const side = (x, wet, label, col) => {
+      fillR(c, x, 70, 130, 26, "rgba(234,242,251,.18)"); rect(c, x, 70, 130, 26);           // top part
+      fillR(c, x, 136, 130, 26, "rgba(234,242,251,.18)"); rect(c, x, 136, 130, 26);         // bottom part
+      if (wet === "oil") fillR(c, x + 2, 98, 126, 36, "rgba(255,210,122,.35)");
+      if (wet === "water") { fillR(c, x + 2, 98, 126, 36, "rgba(159,211,255,.25)"); for (let k = 0; k < 6; k++) circ(c, x + 14 + k * 20, 116, 5, "#9fd3ff"); }
+      if (wet === "dry") { for (let k = 0; k < 5; k++) line(c, [[x + 10 + k * 26, 98], [x + 18 + k * 26, 134]], BAD, 2); }
+      arrow(c, x + 30, 60, x + 100, 60, SOFT, 1.5);
+      txt(c, label, x + 65, 184, col);
+    };
+    side(30, "oil", "Oil", HOT);
+    side(200, o.water ? "water" : "dry", o.water ? "Water mixed in" : "No oil", o.water ? "#9fd3ff" : BAD);
+    if (!o.quiz) txt(c, "A film of oil keeps the metal from touching.", 180, 206, INK);
+  };
+  // the brake lines: pedal, master cylinder, the line, the caliper; o.air puts a bubble in the line
+  DRAW.brakeLines = function (c, o) {
+    title(c, "Brake lines: the pedal pushes fluid");
+    line(c, [[40, 60], [70, 150]], INK, 4); rect(c, 30, 52, 24, 10);                       // pedal
+    rect(c, 80, 120, 60, 30); rect(c, 92, 100, 36, 20, SOFT);                             // master cylinder and tank
+    line(c, [[140, 135], [260, 135], [260, 160]], HOT, 4);                                  // the line
+    rect(c, 240, 160, 50, 34); rect(c, 296, 150, 10, 54, SOFT);                           // caliper and rotor
+    if (o.air) { circ(c, 200, 135, 9, INK, "rgba(234,242,251,.35)"); circ(c, 222, 135, 6, INK, "rgba(234,242,251,.35)"); }
+    tag(c, "Pedal", 16, 196, 62, 140);
+    tag(c, "Master cylinder", 70, 80, 100, 120);
+    tag(c, o.air ? "Air bubbles in the line" : "Brake line full of fluid", 170, 100, 205, 128, o.air ? BAD : HOT, 110);
+    tag(c, "Caliper squeezes the rotor", 110, 186, 240, 180, INK, 110);
+  };
+  // a breaker and the tools on its circuit: the amps add up
+  DRAW.breakerLoad = function (c, o) {
+    title(c, "One circuit, two big tools");
+    rect(c, 30, 60, 60, 120); rect(c, 46, 100, 28, 18, HOT); txt(c, "20 A", 60, 132, HOT);   // panel and breaker
+    line(c, [[90, 109], [300, 109]], INK, 3);
+    line(c, [[170, 109], [170, 140]], INK, 2); rect(c, 140, 140, 60, 40);                  // hoist pump
+    line(c, [[270, 109], [270, 140]], INK, 2); circ(c, 270, 160, 20);                      // compressor
+    txt(c, "Hoist pump", 170, 192, INK); txt(c, "13 A", 170, 160, HOT);
+    txt(c, "Compressor", 270, 196, INK); txt(c, "12 A", 270, 160, HOT);
+    tag(c, "Breaker", 100, 78, 60, 100, HOT);
+    if (!o.quiz) txt(c, "13 A + 12 A = 25 A. That is over 20 A.", 180, 212, INK);
+  };
+  // four cylinders in a row, one of them not firing
+  DRAW.deadCylinder = function (c, o) {
+    title(c, "Four cylinders: one isn't firing");
+    for (let k = 0; k < 4; k++) {
+      const x = 50 + k * 75, dead = k === 2;
+      rect(c, x, 70, 50, 80); rect(c, x + 6, 110, 38, 20, dead ? SOFT : INK);
+      line(c, [[x + 25, 130], [x + 25, 170]], dead ? SOFT : INK, 3);
+      if (!dead) for (const dx of [-12, 0, 12]) line(c, [[x + 25, 78], [x + 25 + dx, 96]], HOT, 1.5);
+      txt(c, String(k + 1), x + 25, 60, dead ? BAD : SOFT);
+    }
+    line(c, [[40, 176], [330, 176]], INK, 4);                                              // the crankshaft
+    tag(c, "Crankshaft", 16, 200, 60, 176);
+    tag(c, "Cylinder 3: no bang", 200, 200, 225, 152, BAD, 120);
+  };
+  // amps x hours: a small draw for a long time adds up
+  DRAW.ampHours = function (c, o) {
+    title(c, "A small draw, all night long");
+    line(c, [[50, 180], [330, 180]], INK, 2); line(c, [[50, 180], [50, 60]], INK, 2);
+    for (let h = 0; h <= 14; h += 2) { const x = 50 + h * 19; line(c, [[x, 180], [x, 186]], SOFT, 1); txt(c, String(h), x, 196, SOFT); }
+    fillR(c, 51, 150, 266, 29, "rgba(255,210,122,.35)"); rect(c, 51, 150, 266, 29, HOT);
+    txt(c, "0.9 A", 26, 168, HOT); txt(c, "Hours parked", 190, 210, SOFT);
+    if (!o.quiz) txt(c, "0.9 A x 14 hours = about 13 amp-hours", 190, 124, INK, 13);
+    tag(c, "The light left on in the cab", 200, 76, 260, 150, INK, 120);
+  };
+  // a firm tire and a soft one: the soft one squashes flat on the road
+  DRAW.tireSquash = function (c, o) {
+    title(c, "A firm tire and a soft tire");
+    circ(c, 100, 120, 50); circ(c, 100, 120, 22, SOFT); line(c, [[40, 171], [160, 171]], INK, 2);
+    c.save(); c.beginPath(); c.moveTo(225, 168); c.quadraticCurveTo(210, 70, 270, 70); c.quadraticCurveTo(330, 70, 315, 168); c.closePath(); c.stroke(); c.restore();
+    circ(c, 270, 124, 22, SOFT); line(c, [[200, 171], [340, 171]], INK, 2);
+    line(c, [[86, 176], [114, 176]], HOT, 4); line(c, [[228, 176], [312, 176]], BAD, 4);
+    txt(c, "Firm", 100, 196, OK); txt(c, "Soft", 270, 196, BAD);
+    if (!o.quiz) txt(c, "More rubber flat on the road wastes energy.", 180, 212, INK);
+  };
+  // an electric car's battery in the cold, and the heater it also has to run
+  DRAW.evCold = function (c, o) {
+    title(c, "An electric car at minus 15");
+    rect(c, 60, 120, 160, 50);                                                             // battery pack
+    for (let k = 0; k < 6; k++) rect(c, 66 + k * 25, 128, 20, 34, SOFT);
+    rect(c, 250, 70, 70, 50); for (let k = 0; k < 4; k++) line(c, [[258 + k * 16, 80], [266 + k * 16, 110]], BAD, 2);   // cabin heater
+    line(c, [[220, 140], [285, 140], [285, 120]], HOT, 2);
+    rect(c, 26, 50, 12, 70); fillR(c, 28, 100, 8, 18, "#9fd3ff"); circ(c, 32, 126, 8, INK, "#9fd3ff");   // thermometer
+    tag(c, "Battery pack", 80, 192, 120, 170);
+    tag(c, "Cabin heater", 240, 50, 285, 70, BAD);
+    tag(c, "-15 C", 46, 60, 36, 66, "#9fd3ff");
+    if (!o.quiz) txt(c, "Cold slows the battery. The heater uses it too.", 200, 210, INK);
   };
   for (const [k, fn] of Object.entries(DRAW)) B.add(k, fn);
 })();

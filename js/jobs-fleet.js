@@ -77,13 +77,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the stuck-open thermostat", tip: "Engine cold, and catch the coolant. The spring end goes toward the engine.",
           steps: ["Let the engine cool", "Drain some coolant into a pan", "Unbolt the thermostat housing", "Take out the old thermostat", "Put in the new one with a new gasket", "Refill the coolant", "Warm it up and check the heat"] },
         writeup: { part: "thermostat", cond: "stuck", action: "replaced it" },
-        question: { outcome: "4.5", q: "Where does the heat for the bus heaters come from?", options: ["Waste heat from the engine, carried by the coolant", "A big electric heater", "Friction in the tires"],
+        question: { outcome: "4.5", pic: "cooling", picOpts: { quiz: true }, q: "Where does the heat for the bus heaters come from?", options: ["Waste heat from the engine, carried by the coolant", "A big electric heater", "Friction in the tires"],
           why: "Burning fuel makes more heat than motion. The heater takes some of that waste heat and puts it to use." } },
       { id: "B", cause: "coolant", part: "coolant",
         repair: { title: "Fix the leak and refill the coolant", tip: "Engine cold. Coolant is poison but tastes sweet: clean up every drop.",
           steps: ["Let the engine cool", "Find the leak: a loose clamp at the heater hose", "Tighten the clamp", "Fill the tank to between MIN and MAX", "Run it with the heaters on to push the air out", "Top it up and check for leaks"] },
         writeup: { part: "coolant", cond: "low", action: "topped it up" },
-        question: { outcome: "5.2", q: "Why does low coolant mean no heat in the back of the bus?", options: ["The heaters are the highest point. When it's low, air collects there instead of hot coolant.", "Coolant is the fuel for the heaters.", "The heater fans need coolant to spin."],
+        question: { outcome: "5.2", pic: "cooling", picOpts: { quiz: true }, q: "Why does low coolant mean no heat in the back of the bus?", options: ["The heaters are the highest point. When it's low, air collects there instead of hot coolant.", "Coolant is the fuel for the heaters.", "The heater fans need coolant to spin."],
           why: "Coolant carries the heat to the heater cores. Air in the system means nothing hot gets there." } }
     ],
     words: { part: ["thermostat", "coolant"] }
@@ -116,13 +116,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Wire the radio charger so it shuts off with the truck", tip: "Disconnect the battery before you work on the wiring.",
           steps: ["Disconnect the negative battery cable", "Find the radio charger's power wire", "Wire it through a relay that's on only when the key is on", "Reconnect the battery", "Measure the amps with everything off again"] },
         writeup: { part: "relay", cond: "stuck", action: "replaced it" },
-        question: { outcome: "1.1", q: "0.9 amps is small. Why did it flatten big truck batteries?", options: ["It runs all night, every night. 0.9 A for 14 hours is about 13 amp-hours. It adds up.", "Amps don't matter, only volts.", "It's too much voltage for the battery."],
+        question: { outcome: "1.1", pic: "ampHours", picOpts: { quiz: true }, q: "0.9 amps is small. Why did it flatten big truck batteries?", options: ["It runs all night, every night. 0.9 A for 14 hours is about 13 amp-hours. It adds up.", "Amps don't matter, only volts.", "It's too much voltage for the battery."],
           why: "Current times time is how much charge you take out. A small current for a long time empties a battery." } },
       { id: "B", cause: "alternator", part: "alternator", waste: { scrap: 1 },
         repair: { title: "Replace the alternator", tip: "Battery off first. Take a picture of the belt path before the belt comes off.",
           steps: ["Disconnect the negative battery cable", "Take a picture of the belt path", "Release the tensioner and take off the belt", "Unplug and unbolt the old alternator", "Bolt in the new one and plug it in", "Put the belt back on, the same way", "Reconnect the battery and check for 14 volts running"] },
         writeup: { part: "alternator", cond: "broken", action: "replaced it" },
-        question: { outcome: "4.5", q: "Where does the alternator get its energy from?", options: ["The engine turns it with the belt: motion becomes electricity", "The battery", "The sun"],
+        question: { outcome: "4.5", pic: "charging", picOpts: { quiz: true }, q: "Where does the alternator get its energy from?", options: ["The engine turns it with the belt: motion becomes electricity", "The battery", "The sun"],
           why: "The engine burns fuel, the belt turns the alternator, and it makes electricity. Energy changes form." } }
     ],
     words: { part: ["relay", "alternator"], cond: ["stuck", "broken"] }
@@ -153,13 +153,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Set the tire pressure", tip: "Use the number on the driver's door sticker, not the number on the tire. Check them cold.",
           steps: ["Read the pressure on the door sticker", "Check each tire cold with a gauge", "Fill each one to the sticker number", "Check the spare or the repair kit", "Reset the tire pressure light"] },
         writeup: { part: "tires", cond: "low", action: "adjusted it" },
-        question: { outcome: "6.4", q: "Why do soft tires cut the range?", options: ["Soft tires squash more as they roll, so it takes more energy to push the car", "Soft tires are heavier", "The battery can feel the bumps"],
+        question: { outcome: "6.4", pic: "tireSquash", picOpts: { quiz: true }, q: "Why do soft tires cut the range?", options: ["Soft tires squash more as they roll, so it takes more energy to push the car", "Soft tires are heavier", "The battery can feel the bumps"],
           why: "That's rolling resistance. Firm tires roll easier, so every km uses less energy." } },
       { id: "B", cause: "cold", part: null,
         repair: { title: "Show them how to get more range in winter", tip: "Nothing is broken. Help them use less energy for heat.",
           steps: ["Keep it plugged in at night", "Set a departure time so it warms up while still plugged in", "Use the seat heaters, and turn the cabin heat down", "Keep the tires at the right pressure", "Drive a bit slower on the highway"] },
         writeup: { part: "battery", cond: "cold", action: "adjusted it" },
-        question: { outcome: "4.4", q: "Why does the same battery give less range in the cold?", options: ["The battery's chemistry slows down, and heating the cabin uses a lot of energy", "Cold air is heavier to drive through", "Snow drains the battery"],
+        question: { outcome: "4.4", pic: "evCold", picOpts: { quiz: true }, q: "Why does the same battery give less range in the cold?", options: ["The battery's chemistry slows down, and heating the cabin uses a lot of energy", "Cold air is heavier to drive through", "Snow drains the battery"],
           why: "A battery stores chemical energy, and cold slows the reaction. Gas cars use waste heat for the heater; an electric car has to use battery energy." } }
     ],
     words: { part: ["tires", "battery"], cond: ["low", "cold"] }

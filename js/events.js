@@ -259,7 +259,7 @@ FRG.Events = (function () {
         return {
           pic: "eventBanner", opts: { text: "SETTING DAY", sub: "6 AM on the wharf" },
           lead: `<p>Six in the morning. The wharf is full: trucks, traps stacked high, families in rain jackets. At the signal, the boats head out one after another.</p>
-            ${n === d.tasks.length ? "<p>Every motor fires on the first pull.</p>" : `<p>${n} of the motors you looked at run great. One boat has to be towed out by a cousin.</p>`}`,
+            ${n === d.tasks.length ? "<p>Every motor fires on the first pull.</p>" : `<p>${n ? `${n} of the motors you looked at run great.` : "Nobody looked at the motors."} One boat has to be towed out by a cousin.</p>`}`,
           cash: 30 * n + 15, rep: n === d.tasks.length ? 5 : 2, friends: { doucette: 10 }, energy: 15, extra: "Remy hands you a bag of lobster for later.",
           keep: n ? "A sign at the head of the wharf: \"Outboards? Fundy Road Garage.\" Fishers will bring you their motors." : "",
           job: "outboardHot", every: 3
@@ -360,7 +360,7 @@ FRG.Events = (function () {
         const n = done(e, d).length, miss = d.tasks.filter((t) => !(t.id in e.tasks)).map((t) => t.id);
         const lines = { blowers: "The school walks stayed buried: no snowblowers.", plow: "The plow got going late. Main Street was shut till noon.", standby: "The fire hall was dark for two hours." };
         return {
-          pic: "eventBanner", opts: { text: "THANK YOU, FUNDY ROAD", sub: "The morning after" },
+          pic: "eventBanner", opts: { text: n ? "THANK YOU, FUNDY ROAD" : "DIGGING OUT", sub: "The morning after" },
           lead: `<p>The blizzard roared all night. This morning the town is buried: drifts to the windows, cars just white lumps.</p>
             ${miss.length ? `<p>${miss.map((k) => lines[k]).join(" ")}</p>` : "<p>The plow was out by 5 AM. The fire hall had power all night. The school walks are clear.</p>"}`,
           cash: 50 * n + 25, rep: n === d.tasks.length ? 6 : 2, friends: { tobin: 10, melanson: 8 },
@@ -409,7 +409,7 @@ FRG.Events = (function () {
     if (!d) return;
     const e = ev(d.id), s = st();
     // a day late (slept through the end): the payoff comes this morning
-    if (e.day < s.dayCount) { payoff(d); return; }
+    if (e.day < s.dayCount) { payoff(d); wait = 30000; return; }   // closed without finishing: ask again in a while
     if (!e.told) { morning(d); return; }
     if (!e.late && hourNow() >= d.deadline) {
       e.late = true;
@@ -449,6 +449,9 @@ FRG.Events = (function () {
     const e = ev(d.id);
     if (e.done) return;
     const P = d.payoff(e, d);
+    // skipped it altogether: no thanks, no reputation or friendship for it
+    const none = !Object.keys(e.tasks || {}).length;
+    if (none) { P.rep = 0; P.friends = null; P.cash = 0; P.extra = ""; P.energy = 0; }
     const host = FRG.Cast.PEOPLE[d.host], all3 = FRG.Cast.thanks(d.id);
     const thanks = all3.filter((q) => host && q.name === host.name).concat(all3.filter((q) => !host || q.name !== host.name)).slice(0, 3);
     const quotes = thanks.map((q) => `<p><b>${esc(q.name)}:</b> <span class="wo-quote">"${esc(q.line)}"</span></p>`).join("");
@@ -461,6 +464,7 @@ FRG.Events = (function () {
       { text: `<p>${P.cash ? `<b>+$${P.cash}</b> from the town. ` : ""}${P.extra ? esc(P.extra) : ""}</p>${P.keep ? `<p class="perk"><b>New:</b> ${esc(P.keep)}</p>` : ""}`, pic: P.pic, opts: P.opts, btn: "Finish" }
     ];
     if (!P.cash && !P.keep && !P.extra) steps.pop();
+    if (none) steps.splice(1, 1);
     FRG.Story.run(d.title, "ev_" + d.id + "_payoff", steps, () => {
       const s = st();
       e.done = true; e.doneDay = s.dayCount;

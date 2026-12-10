@@ -6,7 +6,7 @@ window.FRG = window.FRG || {};
  */
 (function () {
   const add = FRG.JobData.add;
-  const CARS = ["carBlue", "carRed", "carWhite", "carTeal"];
+  const CARS = ["carBlue", "carRed", "carWhite", "carTeal", "hatchSilver", "vanMaroon", "wagonGreen", "carNavy", "hatchOrange"];
 
   /* ------------------------------------------------------------ headlight out */
   add({
@@ -38,13 +38,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the headlight bulb", tip: "Lights off. Don't touch the glass of a new bulb: skin oil makes hot spots and it burns out early.",
           steps: ["Turn the lights off", "Unplug the bulb", "Twist out the old bulb", "Hold the new bulb by its base", "Twist it in and plug it in", "Test the lights"] },
         writeup: { part: "bulb", cond: "burned out", action: "replaced it" },
-        question: { outcome: "1.2", q: "The battery is fine. Why doesn't the bulb light?", options: ["The thin wire inside broke. That opens the circuit, so no current can flow.", "The bulb ran out of light.", "The battery doesn't reach that side."],
+        question: { outcome: "1.2", pic: "bulbRead", picOpts: { broken: true }, q: "The battery is fine. Why doesn't the bulb light?", options: ["The thin wire inside broke. That opens the circuit, so no current can flow.", "The bulb ran out of light.", "The battery doesn't reach that side."],
           why: "Current needs a complete loop. A broken filament is a gap in the loop: an open circuit." } },
       { id: "B", cause: "fuse", part: "fuse",
         repair: { title: "Replace the fuse", tip: "Use the same amp number. A bigger fuse won't protect the wires.",
           steps: ["Turn the key and lights off", "Find the headlight fuse on the chart", "Pull it with the fuse puller", "Check the amp number", "Push in a new fuse with the same number", "Test both lights"] },
         writeup: { part: "fuse", cond: "blown", action: "replaced it" },
-        question: { outcome: "1.1", q: "Why did the fuse blow?", options: ["Too much current flowed, and the fuse melted on purpose to protect the wires.", "Fuses wear out every year.", "The fuse ran out of electricity."],
+        question: { outcome: "1.1", pic: "fuseRead", picOpts: { blown: true }, q: "Why did the fuse blow?", options: ["Too much current flowed, and the fuse melted on purpose to protect the wires.", "Fuses wear out every year.", "The fuse ran out of electricity."],
           why: "A fuse is a weak link. If the current gets too high, it melts and opens the circuit before the wires overheat." } }
     ],
     words: { part: ["bulb"], cond: ["burned out", "blown"] }
@@ -77,13 +77,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the starter relay", tip: "Key off. Line the pins up and push it straight in.",
           steps: ["Turn the key off", "Open the fuse box", "Pull out the old relay", "Line up the new relay's pins", "Push it in all the way", "Put the horn relay back", "Start the car"] },
         writeup: { part: "relay", cond: "broken", action: "replaced it" },
-        question: { outcome: "1.27", q: "Why use a relay? Why not wire the key right to the starter?", options: ["The starter needs huge current. The relay lets a tiny current from the key switch a big one.", "Relays make the battery last longer.", "Keys can't carry any electricity."],
+        question: { outcome: "1.27", pic: "startCircuit", picOpts: { quiz: true }, q: "Why use a relay? Why not wire the key right to the starter?", options: ["The starter needs huge current. The relay lets a tiny current from the key switch a big one.", "Relays make the battery last longer.", "Keys can't carry any electricity."],
           why: "A small switch controls big power: the key's small current closes the relay, and the relay carries the big starter current." } },
       { id: "B", cause: "ground", part: "groundStrap", waste: { scrap: 1 },
         repair: { title: "Replace the ground strap", tip: "Negative battery cable off first. Clean the bolt spots to bare metal.",
           steps: ["Take the negative battery cable off", "Unbolt the old ground strap", "Clean both spots to bare metal", "Bolt on the new strap", "Put the negative cable back on", "Start the car"] },
         writeup: { part: "ground strap", cond: "corroded", action: "replaced it" },
-        question: { outcome: "1.2", q: "The wire on the + side is fine. Why does the ground strap matter?", options: ["The current has to come back to the battery. A bad ground blocks the way home, so the circuit isn't complete.", "The ground keeps the car from getting struck by lightning.", "The ground only matters for the radio."],
+        question: { outcome: "1.2", pic: "startCircuit", picOpts: { quiz: true }, q: "The wire on the + side is fine. Why does the ground strap matter?", options: ["The current has to come back to the battery. A bad ground blocks the way home, so the circuit isn't complete.", "The ground keeps the car from getting struck by lightning.", "The ground only matters for the radio."],
           why: "Every circuit is a loop. The car's metal body and the ground strap are the return path to the battery." } }
     ],
     words: { part: ["relay", "ground strap"] }
@@ -119,13 +119,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the alternator", tip: "Negative cable off first. The big wire on the back is always live.",
           steps: ["Take the negative battery cable off", "Release the belt tension", "Unplug and unbolt the old alternator", "Bolt in the new alternator", "Put the belt on and set the tension", "Negative cable on", "Check for 13.8 to 14.7 volts running"] },
         writeup: { part: "alternator", cond: "broken", action: "replaced it" },
-        question: { outcome: "4.4", q: "What does the alternator do?", options: ["The engine turns it, and it turns that motion into electricity to charge the battery.", "It stores gas for the engine.", "It cools the battery."],
+        question: { outcome: "4.4", pic: "charging", picOpts: { quiz: true }, q: "What does the alternator do?", options: ["The engine turns it, and it turns that motion into electricity to charge the battery.", "It stores gas for the engine.", "It cools the battery."],
           why: "An alternator changes motion (mechanical energy) into electrical energy, like a small generator." } },
       { id: "B", cause: "belt", think: "belt", part: "serpBelt", waste: { scrap: 1 },
         repair: { title: "Replace the belt", tip: "Draw the belt path first. Every pulley, every rib lined up.",
           steps: ["Engine off, key out", "Draw the belt path", "Release the tensioner and take off the old belt", "Route the new belt on every pulley", "Let the tensioner back", "Check for 13.8 to 14.7 volts running"] },
         writeup: { part: "belt", cond: "worn out", action: "replaced it" },
-        question: { outcome: "3.14", q: "How can a belt stop the battery from charging?", options: ["The belt turns the alternator. If it slips, the alternator doesn't spin fast enough to make power.", "Belts carry electricity.", "The belt holds the battery in."],
+        question: { outcome: "3.14", pic: "beltRead", picOpts: { cracked: true }, q: "How can a belt stop the battery from charging?", options: ["The belt turns the alternator. If it slips, the alternator doesn't spin fast enough to make power.", "Belts carry electricity.", "The belt holds the battery in."],
           why: "Belts and pulleys move turning power from the engine to other parts, like the alternator and water pump." } }
     ],
     words: { part: ["alternator"] }
@@ -133,7 +133,7 @@ window.FRG = window.FRG || {};
 
   /* ------------------------------------------------------------ overheating */
   add({
-    id: "overheat", title: "Car is overheating", machine: "car", pay: 80, level: 1,
+    id: "overheat", title: "Car is overheating", machine: "car", pay: 80, level: 2,
     customers: ["tobin", "hiltz", "melanson"], sprites: CARS, picture: "cooling",
     complaint: { coolant: "The temperature needle goes up into the red. I smell something sweet.", thermostat: "The needle climbs into the red after ten minutes, and the heater blows cold air." },
     tags: { think: "5.2", test: "5.2", diag: "5.2", repair: "5.2", writeup: "3.10" },
@@ -160,13 +160,13 @@ window.FRG = window.FRG || {};
         repair: { title: "Fix the leak and top up the coolant", tip: "Engine cold only. Coolant is sweet but poison: wipe up every drop so pets don't drink it.",
           steps: ["Let the engine cool", "Tighten the leaking hose clamp", "Open the overflow tank cap", "Fill to between MIN and MAX", "Run the engine with the heater on", "Check for leaks and top up"] },
         writeup: { part: "coolant", cond: "low", action: "topped it up" },
-        question: { outcome: "5.2", q: "Why does low coolant make it overheat?", options: ["Coolant carries the heat from the engine to the radiator. With less of it, the heat stays in the engine.", "Coolant is a fuel.", "Coolant makes the oil thicker."],
+        question: { outcome: "5.2", pic: "coolantRead", picOpts: { level: 0.12 }, q: "Why does low coolant make it overheat?", options: ["Coolant carries the heat from the engine to the radiator. With less of it, the heat stays in the engine.", "Coolant is a fuel.", "Coolant makes the oil thicker."],
           why: "The cooling system moves heat to where the air can take it away: the radiator." } },
       { id: "B", cause: "thermostat", think: "thermostat", part: "thermostat", waste: { scrap: 1 },
         repair: { title: "Replace the thermostat", tip: "Engine cold. Catch the coolant in a pan. The spring side faces the engine.",
           steps: ["Let the engine cool", "Drain some coolant into a pan", "Unbolt the thermostat housing", "Take out the old thermostat", "Put in the new one, spring toward the engine, with a new gasket", "Refill the coolant", "Warm it up and feel both hoses"] },
         writeup: { part: "thermostat", cond: "stuck", action: "replaced it" },
-        question: { outcome: "5.2", q: "Why have a thermostat at all?", options: ["It stays shut until the engine is warm, then opens to send coolant to the radiator. The engine warms up fast but doesn't overheat.", "It makes the heater blow cold.", "It stores extra coolant."],
+        question: { outcome: "5.2", pic: "cooling", picOpts: { quiz: true }, q: "Why have a thermostat at all?", options: ["It stays shut until the engine is warm, then opens to send coolant to the radiator. The engine warms up fast but doesn't overheat.", "It makes the heater blow cold.", "It stores extra coolant."],
           why: "A thermostat is a valve that opens with heat. It keeps the engine at the right temperature." } }
     ],
     words: { part: ["thermostat"] }
@@ -174,7 +174,7 @@ window.FRG = window.FRG || {};
 
   /* ------------------------------------------------------------ misfire */
   add({
-    id: "misfire", title: "Engine shakes and the check engine light flashes", machine: "car", pay: 70, level: 1,
+    id: "misfire", title: "Engine shakes and the check engine light flashes", machine: "car", pay: 70, level: 2,
     customers: ["pyke", "hiltz", "wade"], sprites: CARS, picture: "ignition",
     complaint: { wire: "It shakes at stoplights and the check engine light blinks. The wires are the old ones.", plug: "It stumbles when I speed up, and the engine light blinks. It's never had a tune-up." },
     tags: { think: "3.10", test: "1.28", diag: "3.10", repair: "3.10", writeup: "3.10" },
@@ -206,7 +206,7 @@ window.FRG = window.FRG || {};
       { id: "B", cause: "plug", think: "plug", part: "carPlug",
         repair: { type: "gap", target: 1.0, title: "Gap the new spark plug to 1.0 mm", tip: "Car plugs are gapped wider than mower plugs. Check the spec: this one is 1.0 mm." },
         writeup: { part: "spark plug", cond: "fouled", action: "replaced it" },
-        question: { outcome: "4.5", q: "Why does a bad plug make the car shake?", options: ["That cylinder doesn't burn its fuel, so it doesn't push. The other cylinders push unevenly and the engine shakes.", "The plug is too heavy.", "The plug makes the tires wobble."],
+        question: { outcome: "4.5", pic: "deadCylinder", q: "Why does a bad plug make the car shake?", options: ["That cylinder doesn't burn its fuel, so it doesn't push. The other cylinders push unevenly and the engine shakes.", "The plug is too heavy.", "The plug makes the tires wobble."],
           why: "Each cylinder turns fuel into heat and push. One missing push makes the engine run lumpy, and the unburnt fuel is wasted." } }
     ],
     words: { part: ["plug wire"] }
@@ -277,7 +277,7 @@ window.FRG = window.FRG || {};
         repair: { title: "Replace the glow plug", tip: "Engine cold. Glow plugs are thin: use a deep socket and turn gently so it doesn't snap.",
           steps: ["Negative battery cable off", "Unplug the glow plug wire", "Unscrew the old glow plug gently", "Put a little anti-seize on the new one", "Screw it in by hand, then snug it", "Plug the wire back and reconnect the battery"] },
         writeup: { part: "glow plug", cond: "burned out", action: "replaced it" },
-        question: { outcome: "3.12", q: "Why does a diesel need glow plugs but no spark plugs?", options: ["Squeezed air gets hot enough to light diesel. On a cold morning, the cold engine steals that heat, so the glow plug adds some.", "Glow plugs make sparks.", "Glow plugs warm the driver."],
+        question: { outcome: "3.12", pic: "glow", picOpts: { quiz: true }, q: "Why does a diesel need glow plugs but no spark plugs?", options: ["Squeezed air gets hot enough to light diesel. On a cold morning, the cold engine steals that heat, so the glow plug adds some.", "Glow plugs make sparks.", "Glow plugs warm the driver."],
           why: "A diesel lights its fuel with the heat of compression. Cold metal soaks up that heat; the glow plug helps until it's warm." } },
       { id: "B", cause: "oil", part: "winterOil", waste: { oil: 1 },
         repair: { title: "Change to winter oil", tip: "Drain it warm. 0W oil stays thin in the cold so the engine can turn over.",

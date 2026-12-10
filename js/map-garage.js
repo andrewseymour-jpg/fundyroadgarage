@@ -96,7 +96,7 @@ FRG.Maps.garage = (function () {
   const BAY = {
     mower: ["mowerStand", 1.6, 4.2, 2, 2], generator: ["gensetStand", 1.6, 4.2, 2, 2], chainsaw: ["sawStand", 1.6, 4.2, 2, 2],
     outboard: ["outboardStand", 1.6, 4.2, 2, 2], atv: ["atv@y", 2, 3.8, 1, 2], tractor: ["tractor@y", 2, 3.8, 1, 2], splitter: ["splitter@y", 2, 3.8, 1, 2], snowblower: ["snowblowerIn", 2.1, 4.7, 1, 1],
-    plow: ["plowTruck@y", 2, 3.1, 1, 3], bus: ["bus@y", 2, 3.1, 1, 3], fire: ["fireTruck@y", 2, 3.1, 1, 3]
+    plow: ["plowTruck@y", 2, 3.1, 1, 3], bus: ["bus@y", 2, 3.1, 1, 3], fire: ["fireTruck@y", 2, 3.1, 1, 3], excavator: ["excavator@y", 1.9, 3.6, 1, 2]
   };
   function bayMachine(j, carSprite) {
     if (!j) return [];
@@ -148,6 +148,8 @@ FRG.Maps.garage = (function () {
       { sprite: FRG.Upgrades ? FRG.Upgrades.deskSprite() : "deskW", x: 10.75, y: 4.8, w: 1, d: 2 },
       // upgrades you've bought, and the "Shop plans" board (FRG.Upgrades)
       ...(FRG.Upgrades ? FRG.Upgrades.decor() : []),
+      // the thank-you board: cards from happy customers and the shop's milestones (FRG.Rewards)
+      ...(FRG.Rewards ? FRG.Rewards.decor() : []),
       { sprite: "fileCabinetW", x: 10.75, y: 6.9, w: 1, d: 1 },
       { sprite: "coffee", x: 10.75, y: 7.9, w: 1, d: 1 }
     ];
@@ -170,10 +172,13 @@ FRG.Maps.garage = (function () {
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
       { id: "skills", x: 6.05, y: 1.0, r: 0.9, label: "Skill wall", verb: "look", use: () => FRG.Skills.open() },
       { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" },
-      { id: "plans", x: 9.75, y: 6.6, r: 0.6, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() }
+      { id: "plans", x: 9.6, y: 6.85, r: 0.5, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() },
+      { id: "thanks", x: 9.55, y: 5.25, r: 0.45, label: "Thank-you board", verb: "read the cards", use: () => FRG.Rewards.open() }
     ],
     npcs: [
-      { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" } }
+      // at the garage by day; evenings he's at home (in_mentor, 7 to 11 pm)
+      { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" },
+        when: () => { const h = S().timeMin / 60; return h >= 6 && h < 19; } }
     ],
     // the office door, the same one you came in by
     exits: [{ x: 10.1, y: 8.75, r: 0.9, to: "fundy", at: [9.05, 26.8], label: "Outside", verb: "go outside" }],

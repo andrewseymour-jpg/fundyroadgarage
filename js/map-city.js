@@ -55,9 +55,9 @@ FRG.Maps.city = (function () {
     put("signBoard", 37, 8, 1, 1);
     // chargers and EVs waiting
     for (const y of [14, 16, 18, 20]) put("evCharger", 5, y);
-    put("carWhite", 6.2, 15, 2, 1); put("carTeal", 6.2, 19, 2, 1);
+    put("wagonBeige", 6.2, 15, 2, 1); put("carTeal", 6.2, 19, 2, 1);
     // dealership lot
-    for (const [x, y, s] of [[30.4, 19, "carRed"], [34.5, 19, "carBlue"], [37, 15, "carWhite"], [37, 17, "carTeal"]]) put(s, x, y, 2, 1);
+    for (const [x, y, s] of [[30.4, 19, "hatchSilver"], [34.5, 19, "carBlue"], [37, 15, "vanWhite"], [37, 17, "carMaroon"]]) put(s, x, y, 2, 1);
     // diesel yard: a bus in for service and a tractor
     put("bus@y", 36.6, 27.6, 1, 3); put("tractor", 35.4, 33, 2, 1);
     // warehouse pallets
@@ -71,9 +71,26 @@ FRG.Maps.city = (function () {
     return out;
   }
 
+  // people on the sidewalks (clear of the lamps) and traffic around the college block (lane centres, right-hand side)
+  const LIFE = {
+    walkers: [
+      { look: 0, path: [[13.5, 13.5], [25.5, 13.5]], speed: 1.0 },
+      { look: 3, path: [[25.5, 13.5], [25.5, 22.5], [14.5, 22.5]], speed: 0.9, start: 0.3 },
+      { look: 5, path: [[1.5, 22.5], [9.5, 22.5]], speed: 1.1, start: 0.5 },
+      { look: 1, path: [[30.5, 22.5], [38.5, 22.5]], speed: 0.9, start: 0.7 },
+      { look: 6, path: [[9.5, 13.5], [9.5, 22.5]], speed: 0.8, start: 0.2 },
+      { look: 2, path: [[14.5, 22.5], [24.5, 22.5]], speed: 1.0, start: 0.8, hours: [7.5, 18] }
+    ],
+    cars: [
+      { route: [[12.25, 12.25], [26.75, 12.25], [26.75, 23.75], [12.25, 23.75]], loop: true, look: 1, start: 0 },
+      { route: [[28.25, 10.75], [10.75, 10.75], [10.75, 25.25], [28.25, 25.25]], loop: true, look: 3, start: 0.4 },
+      { route: [[28.25, 10.75], [10.75, 10.75], [10.75, 25.25], [28.25, 25.25]], loop: true, look: 0, start: 0.85, day: true }
+    ]
+  };
+
   return {
     id: "city", name: CITY_NAME, W, H, outdoor: true, bg: "#5f8f4e",
-    ground, edge: () => "grass", paint, buildings: BUILDINGS, decor,
+    ground, edge: () => "grass", paint, buildings: BUILDINGS, decor, life: LIFE, looks: FRG.Maps.fundy && FRG.Maps.fundy.looks,
     spots: [],
     npcs: [],
     // Speedway Road: the east end of the north street leads out to Mercer Falls Speedway

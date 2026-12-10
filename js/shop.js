@@ -56,16 +56,19 @@ FRG.Shop = (function () {
       { id: "coffee", name: "Coffee maker", w: 900, h: 0.3 }
     ];
   }
-  const NAMES = { lights: "Shop lights", compressor: "Air compressor", heater: "Space heater", coffee: "Coffee maker", charger: "Battery charger", ev: "Electric car charging" };
+  const NAMES = { lights: "Shop lights", compressor: "Air compressor", heater: "Space heater", coffee: "Coffee maker", charger: "Battery charger", ev: "Electric car charging", solar: "Solar panels (made)" };
   // power used outside the open hours (charging the electric car), in kWh, on this week's bill
   function addUse(id, kwh) { const P = power(); P.week[id] = (P.week[id] || 0) + kwh; }
   function endDay() {
     const P = power();
     for (const d of devices()) P.week[d.id] = (P.week[d.id] || 0) + d.w * d.h / 1000;
+    // solar panels on the roof (FRG.Upgrades): what they make comes off the bill
+    const sun = FRG.Upgrades ? FRG.Upgrades.solarKwh(st().season) : 0;
+    if (sun) P.week.solar = (P.week.solar || 0) - sun * ({ Cloudy: 0.5, Rain: 0.25, Snow: 0.25, Thunderstorm: 0.25 }[st().weather] || 1);
     P.days += 1;
     if (P.days >= 7) {
       const rows = Object.entries(P.week).map(([id, kwh]) => ({ id, kwh: Math.round(kwh * 10) / 10 }));
-      const kwh = rows.reduce((a, r) => a + r.kwh, 0);
+      const kwh = Math.max(0, rows.reduce((a, r) => a + r.kwh, 0));
       P.bill = { rows, kwh: Math.round(kwh * 10) / 10, cost: Math.round((kwh * PRICE + BASE + (P.carry || 0)) * 100) / 100, carry: P.carry || 0, led: P.led };
       P.week = {}; P.days = 0; P.carry = 0;
     }

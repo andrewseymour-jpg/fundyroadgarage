@@ -191,9 +191,25 @@ FRG.World = (function () {
   function move(p, dx, dy, r) {
     const R = r || 0.22;
     let moved = false;
-    if (dx && fits(p.x + dx, p.y, R)) { p.x += dx; moved = true; }
-    if (dy && fits(p.x, p.y + dy, R)) { p.y += dy; moved = true; }
+    if (dx) { if (fits(p.x + dx, p.y, R)) { p.x += dx; moved = true; } else if (!dy) moved = nudge(p, 0, dx, R); }
+    if (dy) { if (fits(p.x, p.y + dy, R)) { p.y += dy; moved = true; } else if (!dx) moved = nudge(p, 1, dy, R); }
     return moved;
+  }
+  // walking straight into the edge of a corner: if the way is open a little to one side, slide that way
+  // (axis 0: going along x, slide in y; axis 1: going along y, slide in x). Returns "nudge" so the walk keeps its speed.
+  function nudge(p, axis, d, R) {
+    const step = Math.max(Math.abs(d), 0.03);
+    for (const sgn of [1, -1]) {
+      for (let off = 0.1; off <= 0.4; off += 0.1) {
+        const ox = axis === 1 ? sgn * off : 0, oy = axis === 0 ? sgn * off : 0;
+        if (!fits(p.x + ox, p.y + oy, R)) break;               // the side way is blocked too
+        if (fits(p.x + ox + (axis === 0 ? d : 0), p.y + oy + (axis === 1 ? d : 0), R)) {
+          const nx = p.x + (axis === 1 ? sgn * Math.min(step, off) : 0), ny = p.y + (axis === 0 ? sgn * Math.min(step, off) : 0);
+          if (fits(nx, ny, R)) { p.x = nx; p.y = ny; return "nudge"; }
+        }
+      }
+    }
+    return false;
   }
   const val = (v) => (typeof v === "function" ? v() : v);
   function nearest(p) {

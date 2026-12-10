@@ -164,18 +164,48 @@ FRG.Art = (function () {
     wreckRust: () => wreck("#9a5a3a"),
     wreckBlue: () => wreck("#5c7f9c"),
     wreckGreen: () => wreck("#5e7f5a"),
-    boat: () => I.sprite(2, 3, 50, (c, P) => {
-      poly(c, [P(0.1, 0, 6), P(1.9, 0, 6), P(1.9, 2.4, 6), P(1, 3, 6), P(0.1, 2.4, 6)], "#f4efe4");
-      poly(c, [P(0.1, 2.4, 6), P(1, 3, 6), P(1, 3, 20), P(0.1, 2.4, 20)], "#e8e2d4");
-      poly(c, [P(1.9, 0, 6), P(1.9, 2.4, 6), P(1, 3, 6), P(1, 3, 20), P(1.9, 2.4, 20), P(1.9, 0, 20)], "#d6d0c2");
-      poly(c, [P(0.1, 0, 20), P(1.9, 0, 20), P(1.9, 2.4, 20), P(1, 3, 20), P(0.1, 2.4, 20)], "#c8553d");
-      box(c, P, 0.4, 0.8, 20, 1.2, 1, 24, "#f4efe4"); wall(c, P, 1.805, 0.5, 1.5, 32, 40, GLASS);
-      // the name along the hull's long side (the side facing +x), so it reads along the boat (and turns with "@y")
-      { const p0 = P(1.905, 1.2, 13), p1 = P(1.905, 2.2, 13); let dx = p1[0] - p0[0], dy = p1[1] - p0[1]; if (dx < 0) { dx = -dx; dy = -dy; }
-        c.save(); c.setTransform(1, dy / dx, 0, 1, p0[0], p0[1]); c.font = FONT(7, 700); c.fillStyle = "#2f3b45"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("MISS FUNDY", 0, 0); c.restore(); }
-    }, { noShadow: true })
+    // boats: the lobster boat MISS FUNDY, and others of different sizes, shapes and colours (boatMake below)
+    boat: () => boatMake({}),
+    boatBlue: () => boatMake({ W: 2.2, L: 3.6, hull: "#2f5d8c", trim: "#f4efe4", cabin: [1.2, 1.3, 26], name: "SEA SPRAY", nameCol: "#f4efe4" }),
+    boatGreen: () => boatMake({ W: 1.8, L: 2.8, hull: "#4f7a45", trim: "#e9c84a", cabin: [0.6, 0.8, 20], name: "LUCKY 7", nameCol: "#f4efe4" }),
+    boatSkiff: () => boatMake({ W: 1.1, L: 2.0, hull: "#d9772e", trim: "#6b4a2a", top: 13, cabin: null, motor: true, name: "" }),
+    boatDory: () => boatMake({ W: 1.2, L: 2.4, hull: "#e8c547", trim: "#2f5d8c", top: 12, cabin: null, oars: true, name: "" }),
+    boatSail: () => boatMake({ W: 1.4, L: 2.8, hull: "#f4efe4", trim: "#2b3f63", top: 15, cabin: null, sail: "#f8f5ee", name: "" }),
   };
 
+  // a boat, bow toward +y (so "@y" sails along x). W: beam, L: length (tiles); hull and trim colours; top: the rail height (px);
+  // cabin: [y from the stern, length, height] or null; name on the near side; motor (an outboard), oars, or a sail.
+  function boatMake(o) {
+    const W = o.W || 2, L = o.L || 3, top = o.top || 20, hull = o.hull || "#f4efe4", trim = o.trim || "#c8553d";
+    const x0 = 0.1, x1 = W - 0.1, ys = L * 0.8, mid = W / 2, h = o.sail ? 110 : o.cabin ? top + o.cabin[2] + 14 : top + 16;
+    return I.sprite(W, L, h, (c, P) => {
+      poly(c, [P(x0, 0, 6), P(x1, 0, 6), P(x1, ys, 6), P(mid, L, 6), P(x0, ys, 6)], hull);
+      poly(c, [P(x0, ys, 6), P(mid, L, 6), P(mid, L, top), P(x0, ys, top)], shade(hull, 0.94));
+      poly(c, [P(x1, 0, 6), P(x1, ys, 6), P(mid, L, 6), P(mid, L, top), P(x1, ys, top), P(x1, 0, top)], shade(hull, 0.84));
+      // a stripe of the trim colour along the waterline on the near sides
+      poly(c, [P(x1, 0, 6), P(x1, ys, 6), P(mid, L, 6), P(mid, L, 9), P(x1, ys, 9), P(x1, 0, 9)], shade(trim, 0.85));
+      poly(c, [P(x0, 0, top), P(x1, 0, top), P(x1, ys, top), P(mid, L, top), P(x0, ys, top)], o.cabin === null ? shade(hull, 0.55) : trim);
+      if (o.cabin === null) poly(c, [P(x0 + 0.1, 0.1, top), P(x1 - 0.1, 0.1, top), P(x1 - 0.1, ys, top), P(mid, L - 0.25, top), P(x0 + 0.1, ys, top)], shade(trim, 0.9));
+      if (o.cabin !== null) {
+        const [cy, cl, ch] = o.cabin || [0.8, 1, 24], cx0 = W * 0.2, cw = W * 0.6;
+        box(c, P, cx0, cy, top, cw, cl, ch, o.cabCol || "#f4efe4");
+        wall(c, P, cy + cl + 0.005, cx0 + 0.1, cx0 + cw - 0.1, top + ch * 0.5, top + ch * 0.85, GLASS);
+      }
+      if (o.motor) { box(c, P, mid - 0.15, -0.12, top - 6, 0.3, 0.2, 14, "#2b2e33"); box(c, P, mid - 0.05, -0.08, 0, 0.1, 0.1, top - 6, "#3d4852"); }
+      if (o.oars) for (const x of [x0 - 0.25, x1 + 0.05]) box(c, P, x, L * 0.35, top - 1, 0.2, 0.9, 1.5, "#a7743f");
+      if (o.sail) {
+        const my = L * 0.55;
+        box(c, P, mid - 0.04, my - 0.04, top, 0.08, 0.08, 86, "#9aa1a8");
+        poly(c, [P(mid, my, top + 10), P(mid, my, top + 84), P(mid, my - L * 0.5, top + 12)], o.sail);
+        poly(c, [P(mid, my + 0.05, top + 18), P(mid, my + 0.05, top + 74), P(mid, my + L * 0.38, top + 16)], shade(o.sail, 0.9));
+        box(c, P, mid - 0.03, my - L * 0.5, top + 10, 0.06, L * 0.5, 2, "#9aa1a8");
+      }
+      // the name along the hull's long side (the side facing +x), so it reads along the boat (and turns with "@y")
+      const name = o.name == null ? "MISS FUNDY" : o.name;
+      if (name) { const p0 = P(x1 + 0.005, L * 0.4, 13), p1 = P(x1 + 0.005, L * 0.73, 13); let dx = p1[0] - p0[0], dy = p1[1] - p0[1]; if (dx < 0) { dx = -dx; dy = -dy; }
+        c.save(); c.setTransform(1, dy / dx, 0, 1, p0[0], p0[1]); c.font = FONT(7, 700); c.fillStyle = o.nameCol || "#2f3b45"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(name, 0, 0); c.restore(); }
+    }, { noShadow: true });
+  }
   function house(name, walls, roofCol, doorCol) {
     return I.sprite(3, 3, 96, (c, P) => {
       box(c, P, 0, 0, 0, 3, 3, 44, walls);
@@ -236,8 +266,18 @@ FRG.Art = (function () {
     car: { p: [[0.04, 6], [1.96, 6], [2, 12], [1.97, 18], [1.4, 20.5], [1.08, 31], [0.6, 31], [0.32, 21.5], [0.03, 20], [0, 13]],
       glass: [4, 6], head: 2, grille: 1, tail: 8, bump: 9, win: [[1.36, 22], [1.08, 29.5], [0.62, 29.5], [0.38, 22]], pillar: 0.86 },
     truck: { p: [[0.03, 6], [1.96, 6], [2, 13], [1.97, 20], [1.5, 22], [1.4, 34], [0.98, 34], [0.95, 21], [0.02, 21], [0, 13]],
-      glass: [4, 6], head: 2, grille: 1, tail: 8, bump: 9, win: [[1.46, 23.5], [1.39, 32.5], [1.01, 32.5], [0.99, 23.5]], bed: [0.06, 0.9] }
+      glass: [4, 6], head: 2, grille: 1, tail: 8, bump: 9, win: [[1.46, 23.5], [1.39, 32.5], [1.01, 32.5], [0.99, 23.5]], bed: [0.06, 0.9] },
+    // a short hatchback: no trunk, the back glass drops almost straight down
+    hatch: { p: [[0.14, 6], [1.96, 6], [2, 12], [1.97, 18], [1.45, 20.5], [1.12, 31], [0.34, 30.5], [0.16, 21], [0.12, 13]],
+      glass: [4, 6], head: 2, grille: 1, tail: 7, bump: 8, win: [[1.41, 22], [1.12, 29.5], [0.38, 29.2], [0.22, 22]], pillar: 0.8 },
+    // a minivan: a short nose, a tall roof all the way back, a big side window
+    van: { p: [[0.04, 6], [1.96, 6], [2, 12], [1.97, 19], [1.78, 22], [1.46, 37], [0.1, 37], [0.02, 30], [0, 13]],
+      glass: [4, 6], head: 2, grille: 1, tail: 7, bump: 8, win: [[1.62, 23.5], [1.44, 35], [0.16, 35], [0.1, 23.5]], pillar: 1.05 },
+    // a station wagon: a car with the roof carried to the back
+    wagon: { p: [[0.04, 6], [1.96, 6], [2, 12], [1.97, 18], [1.4, 20.5], [1.08, 31], [0.14, 30.5], [0.05, 21], [0, 13]],
+      glass: [4, 6], head: 2, grille: 1, tail: 7, bump: 8, win: [[1.36, 22], [1.08, 29.5], [0.18, 29.2], [0.11, 22]], pillar: 0.86 }
   };
+  const AUTO_H = { car: 36, truck: 40, hatch: 36, van: 44, wagon: 36 };
   function auto(c, P, col, kind, fwd) {
     const K = AUTO[kind], X = (u) => (fwd ? u : 2 - u), y0 = 0.1, y1 = 0.9, pts = K.p, n = pts.length;
     const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -346,5 +386,5 @@ FRG.Art = (function () {
     return (cache[key] = s);
   }
 
-  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, auto, wheels, tireStack, blob, cone, FONT, GLASS, DARK } };
+  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, auto, AUTO_H, wheels, tireStack, blob, cone, FONT, GLASS, DARK } };
 })();

@@ -46,7 +46,7 @@ FRG.Workshop = (function () {
       { tool: "lug", part: "nuts", say: "Loosen the lug nuts (don't take them off yet).", done: "Lug nuts loose. They stay on for now." },
       { tool: "jack", part: "jackPoint", say: "Lift the car with the floor jack at the jack point.", done: "The car is up.", before: "Loosen the lug nuts first, while the tire is on the ground. In the air, the wheel just spins." },
       { tool: "stand", part: "standPoint", say: "Put a jack stand under the frame.", done: "Jack stand set. Now it's safe to take the wheel off.", before: "Lift the car with the jack first." },
-      { tool: "hands", part: "wheel", say: "Take the lug nuts off and pull the wheel.", done: "Wheel off. There's the rotor and the caliper.", before: "Put a jack stand under the car first. Never trust a jack alone." },
+      { tool: "hands", part: "wheel", alt: ["nuts"], say: "Take the lug nuts off and pull the wheel.", done: "Wheel off. There's the rotor and the caliper.", before: "Put a jack stand under the car first. Never trust a jack alone." },
       { tool: "wrench", part: "caliper", say: "Unbolt the caliper and swing it up.", done: "Caliper swung up. Hang it, don't let it pull on the brake hose.", before: "Take the wheel off first." },
       { tool: "hands", part: "pads", say: "Take out the old pads.", done: (o) => `Old pads out. Only ${o.mm || 1} mm left: metal was grinding on the rotor.`, before: "Unbolt the caliper and swing it up first." },
       { tool: "clamp", part: "piston", say: "Push the caliper piston back in with the C-clamp.", done: "Piston pushed back. Now there's room for thick new pads.", before: "Take the old pads out first." },
@@ -458,7 +458,7 @@ FRG.Workshop = (function () {
       const p = partAt(e); if (!p) return;
       const step = stepOf();
       if (!tool) { say("Pick a tool first.", "bad"); return; }
-      if (tool === step.tool && p.id === step.part) return success(step);
+      if (tool === step.tool && (p.id === step.part || (step.alt && step.alt.includes(p.id)))) return success(step);
       // a wrong try: say why, as specifically as we can
       mistakes++; stepMiss++;
       if (FRG.Audio) FRG.Audio.sfx("bad");

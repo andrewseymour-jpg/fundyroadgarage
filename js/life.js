@@ -23,7 +23,8 @@ FRG.Life = (function () {
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   // cars: [facing -x, facing +x]; "@y" gives the same car along y
-  const CARS = [["carBlue", "carBlueF"], ["carRed", "carRedF"], ["carWhite", "carWhiteF"], ["carTeal", "carTealF"], ["truckYellow", "truckYellowF"]];
+  const CARS = ["carBlue", "hatchSilver", "vanMaroon", "carRed", "wagonGreen", "truckYellow", "hatchOrange", "carWhite", "vanSky", "carNavy",
+    "wagonBeige", "hatchPlum", "truckGrey", "carBlack", "vanWhite", "carTeal", "hatchYellow", "wagonMaroon"].map((n) => [n, n + "F"]);
   function carSprite(look, dx, dy) {
     const pair = CARS[look % CARS.length];
     const name = dx < 0 ? pair[0] : dx > 0 ? pair[1] : dy < 0 ? pair[0] + "@y" : pair[1] + "@y";
@@ -98,9 +99,11 @@ FRG.Life = (function () {
       let total = 0;
       const n = c.loop ? r.length : r.length - 1;
       for (let k = 0; k < n; k++) { const a = r[k], b = r[(k + 1) % r.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); segs.push({ a, b, l, dx: Math.sign(b[0] - a[0]), dy: Math.sign(b[1] - a[1]) }); total += l; }
-      cars.push({ def: c, segs, total, d: (c.start || 0) * total, v: 3, wait: 0 });
+      cars.push({ def: c, segs, total, d: (c.start || 0) * total, v: 3, wait: 0, look: c.look || 0 });
     });
-    (L.boats || []).forEach((b) => boats.push({ def: b, x: rnd(b.x0, b.x1), s: FRG.Art.get(b.sprite) }));
+    // a boat lane can list several boats (sprites): each pass across the bay is a different one
+    const boatPick = (b) => FRG.Art.get(b.sprites ? b.sprites[Math.floor(Math.random() * b.sprites.length)] : b.sprite);
+    (L.boats || []).forEach((b) => boats.push({ def: b, x: rnd(b.x0, b.x1), s: boatPick(b), pick: boatPick }));
     (L.gulls || []).forEach(([x, y, r], i) => gulls.push({ cx: x, cy: y, r, a: i * 1.7, w: (i % 2 ? 1 : -1) * rnd(0.25, 0.45), lift: rnd(70, 120), f: 0 }));
     (L.chimneys || []).forEach((id) => {
       const b = (map.buildings || []).find((o) => o.id === id); if (!b) return;
@@ -262,12 +265,13 @@ FRG.Life = (function () {
       const want = stop ? 0 : (c.def.loop || !last) && toCorner < 1 + top * 0.35 ? 1.6 : top;
       c.v += Math.max(-9 * s, Math.min(3 * s, want - c.v));
       c.d += c.v * s;
-      if (!c.def.loop && c.d >= c.total) { c.d -= c.total; if (late) { c.rest = c.total / top * 9; c.on = false; continue; } }
+      // a car passing through: the next one along is a different car
+      if (!c.def.loop && c.d >= c.total) { c.d -= c.total; c.look = Math.floor(Math.random() * CARS.length); if (late) { c.rest = c.total / top * 9; c.on = false; continue; } }
       Object.assign(c, carPos(c));
     }
     updateGames(s, hour, ctx.weather === "Thunderstorm");
     updateBirds(s, ctx);
-    for (const b of boats) { b.x += b.def.speed * s; if (b.x > b.def.x1) b.x = b.def.x0; }
+    for (const b of boats) { b.x += b.def.speed * s; if (b.x > b.def.x1) { b.x = b.def.x0; b.s = b.pick(b.def); } }
     for (const g of gulls) { g.a += g.w * s; g.f += s * 3.2; }
     // chimney smoke when it's cold
     const smoky = ctx.gfx !== "off" && ctx.season !== "Summer";
@@ -282,12 +286,14 @@ FRG.Life = (function () {
   /* ------------------------------------------------------------------ drawing list */
   function list() {
     out.length = 0;
+    // a new map and no update yet (a race skips update): don't draw the last map's people here
+    if (FRG.World.map() !== M) load(FRG.World.map());
     if (!M || !M.life) return out;
     const FY = FRG.People.FOOT_Y;
     for (const p of walkers) if (p.on) out.push({ x: p.x, y: p.y, img: p.look.frame(p.dir, p.phase, p.run), footY: FY, r: 0.2 });
     for (const c of cars) {
       if (!c.on || c.x == null) continue;
-      const sp = carSprite(c.def.look, c.dx, c.dy);
+      const sp = carSprite(c.look, c.dx, c.dy);
       const fade = Math.min(1, Math.max(0, Math.min(c.x + 1, M.W + 1 - c.x, c.y + 1, M.H + 1 - c.y)) / 2);
       if (fade <= 0) continue;
       out.push({ s: sp, x: c.x - sp.w / 2, y: c.y - sp.d / 2, alpha: fade < 1 ? fade : null });
