@@ -173,7 +173,9 @@ FRG.Maps.garage = (function () {
       { id: "plans", x: 9.75, y: 6.6, r: 0.6, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() }
     ],
     npcs: [
-      { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" } }
+      // Mr. Ainsley works days: from 7 pm he's at home (his house on Fundy Road, see js/interiors.js), back in the morning
+      { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" },
+        when: () => { const h = ((S().timeMin || 0) / 60) % 24; return h >= 6 && h < 19; } }
     ],
     // the office door, the same one you came in by
     exits: [{ x: 10.1, y: 8.75, r: 0.9, to: "fundy", at: [9.05, 26.8], label: "Outside", verb: "go outside" }],
