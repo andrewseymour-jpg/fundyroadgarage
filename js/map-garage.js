@@ -178,7 +178,7 @@ FRG.Maps.garage = (function () {
     npcs: [
       // at the garage by day; evenings he's at home (in_mentor, 7 to 11 pm)
       { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" },
-        when: () => { const h = S().timeMin / 60; return h >= 6 && h < 19; } }
+        when: () => { const h = ((S().timeMin || 0) / 60) % 24; return h >= 6 && h < 19; } }
     ],
     // the office door, the same one you came in by
     exits: [{ x: 10.1, y: 8.75, r: 0.9, to: "fundy", at: [9.05, 26.8], label: "Outside", verb: "go outside" }],
