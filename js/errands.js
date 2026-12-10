@@ -18,7 +18,7 @@ FRG.Errands = (function () {
   /* ------------------------------------------------------------------ two drawings (parts named, answers not) */
   const B = FRG.Blueprint, { line, rect, circ, tag, title, INK, SOFT, HOT } = B.kit;
   const txt = (c, t, x, y, col) => { c.save(); c.font = "600 12px Archivo, Arial"; c.fillStyle = col || INK; c.textAlign = "center"; c.fillText(t, x, y); c.restore(); };
-  B.add("snowblower", (c) => {
+  B.add("snowblower", (c, o) => {
     title(c, "A snowblower, from the side");
     // the auger housing at the front, with the auger (a spiral) on its shaft
     c.save(); c.beginPath(); c.moveTo(130, 110); c.lineTo(40, 110); c.quadraticCurveTo(28, 150, 40, 190); c.lineTo(130, 190); c.stroke(); c.restore();
@@ -36,7 +36,7 @@ FRG.Errands = (function () {
     tag(c, "Belt: drives the auger", 270, 128, 236, 128, INK, 80);
     tag(c, "Auger", 16, 206, 70, 178);
     tag(c, "Gearbox", 132, 206, 165, 164);
-    tag(c, "Shear bolts: break on purpose to save the gearbox", 96, 44, 110, 146, HOT, 150);
+    tag(c, o && o.quiz ? "Shear bolts" : "Shear bolts: break on purpose to save the gearbox", 96, 44, 110, 146, HOT, 150);
   });
   B.add("heatPump", (c) => {
     title(c, "A heat pump in a house");

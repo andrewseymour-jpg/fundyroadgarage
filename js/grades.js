@@ -120,12 +120,12 @@ FRG.Grades = (function () {
     { id: "small", name: "Small engines", tool: "Feeler gauge", word: "small-engine jobs",
       jobs: ["mowerNoStart", "mowerRough", "pullCord", "generatorStops", "chainsawSmoke", "valveClearance", "outboardHot", "outboardSpring", "snowblowerFall"] },
     { id: "electrical", name: "Electrical", tool: "Multimeter", word: "electrical jobs",
-      jobs: ["lightOut", "deadBattery", "noCrank", "batteryLight", "fireDrain", "evRange"] },
+      jobs: ["lightOut", "deadBattery", "noCrank", "batteryLight", "fireDrain", "evRange", "powerWindow"] },
     { id: "brakes", name: "Brakes", tool: "Torque wrench", word: "brake jobs", jobs: ["brakePads", "spongyBrakes"] },
-    { id: "hydraulics", name: "Hydraulics", tool: "Pressure gauge", word: "hydraulic jobs", jobs: ["shopHoist", "splitterWeak", "plowLift"] },
-    { id: "drivetrain", name: "Drivetrain", tool: "Gear puller", word: "drivetrain jobs", jobs: ["mowerBelt", "atvChain", "tractorDrive"] },
-    { id: "cooling", name: "Cooling", tool: "Coolant tester", word: "cooling jobs", jobs: ["overheat", "busHeat"] },
-    { id: "engines", name: "Car engines and diesel", tool: "Stethoscope", word: "car engine jobs", jobs: ["misfire", "serviceCheck", "dieselCold"] },
+    { id: "hydraulics", name: "Hydraulics", tool: "Pressure gauge", word: "hydraulic jobs", jobs: ["shopHoist", "splitterWeak", "plowLift", "excavatorDrift"] },
+    { id: "drivetrain", name: "Drivetrain", tool: "Gear puller", word: "drivetrain jobs", jobs: ["mowerBelt", "atvChain", "tractorDrive", "wheelBearing", "transSlip"] },
+    { id: "cooling", name: "Cooling", tool: "Coolant tester", word: "cooling jobs", jobs: ["overheat", "busHeat", "acNotCold"] },
+    { id: "engines", name: "Car engines and diesel", tool: "Stethoscope", word: "car engine jobs", jobs: ["misfire", "serviceCheck", "dieselCold", "turboLoss"] },
     { id: "safety", name: "Safety and waste", tool: "Safety glasses", word: "recycling and power tasks", outcomes: ["6.6", "6.4"] }
   ];
   const TIERS = [{ name: "Bronze", n: 2, min: 70 }, { name: "Silver", n: 4, min: 80 }, { name: "Gold", n: 6, min: 90 }];

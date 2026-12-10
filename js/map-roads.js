@@ -207,7 +207,7 @@ FRG.Maps = FRG.Maps || {};
       put("signDairy", 40, 25); put("signTown", 2, 21); put("trailSign", 41, 32);
     },
     paint: (c, P, dash) => centre(c, SROAD, dash, "#e9c84a"),
-    life: { gulls: [[10, 41, 3], [24, 42, 2.6], [36, 40, 2.2]], boats: [{ sprite: "boat@y", y: 42.5, x0: -4, x1: 48, speed: 0.5 }], birds: true },
+    life: { gulls: [[10, 41, 3], [24, 42, 2.6], [36, 40, 2.2]], boats: [{ sprites: ["boatBlue@y", "boatGreen@y", "boat@y", "boatSail@y"], y: 42.5, x0: -4, x1: 48, speed: 0.5 }], birds: true },
     rides: ["ev", "bike", "dirt"], km: 6, minutes: 6,
     stopMsg: "Keep going. You can stop at the farm or back in town.",
     exits: [

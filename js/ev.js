@@ -224,7 +224,7 @@ FRG.EV = (function () {
     const S = FRG.Story.story(), s = st();
     if (map === "garage" && !S.ev && s.level >= 3) {
       S.ev = { stage: "towed", owned: false, kwh: 15, map: "fundy", x: PARK.fundy[0], y: PARK.fundy[1], h: PARK.fundy[2], heater: true, l2: false };
-      setTimeout(() => {
+      FRG.Story.whenFree(() => {
         if (FRG.Audio) FRG.Audio.sfx("talk");
         note("A tow outside", `<p>Wade's tow truck backs up to the garage and lowers a small electric hatchback onto the gravel.</p>
           <p class="wo-quote big">"${OWNER}'s car. Won't even turn on. No lights, nothing. Says the big battery's half full. The dealer in the city can't see it till March."</p>

@@ -436,7 +436,7 @@ FRG.Story = (function () {
     if (map !== "garage") return;
     if (!S.arc.lube && level() >= 2 && jobsDone() >= 15) {
       S.arc.lube = s.dayCount;
-      setTimeout(() => {
+      whenFree(() => {
         if (FRG.Audio) FRG.Audio.sfx("talk");
         msg("Chief Tobin stops by", `<p class="cast-who">Fire chief and council chair</p>
           <p class="wo-quote big">"Got a minute? The quick-lube chain out at the highway exit wants the town's fleet work. The plow, the school bus, the fire truck."</p>
@@ -489,6 +489,12 @@ FRG.Story = (function () {
   }
 
   /* ======================================================================= small helpers */
+  // a scene that comes to you (someone stops by): wait until no other window is open, so it never covers a job
+  function whenFree(fn, ms) {
+    const busy = () => !$("modal").classList.contains("hidden") || !$("creator-modal").classList.contains("hidden");
+    const tryIt = () => { if (busy()) setTimeout(tryIt, 1500); else fn(); };
+    setTimeout(tryIt, ms || 400);
+  }
   function msg(title, html, after) {
     G().openModal(title, `${html}<div class="dialog-actions"><button class="btn btn-primary" id="s-ok">OK</button></div>`);
     $("s-ok").onclick = () => { G().closeModal(); if (after) after(); };
@@ -496,7 +502,7 @@ FRG.Story = (function () {
   }
 
   return {
-    run, msg, pickup, playTape, shoebox, tapes, TAPES, SYSTEMS, PARTS, FLEET, story, restored,
+    run, msg, whenFree, pickup, playTape, shoebox, tapes, TAPES, SYSTEMS, PARTS, FLEET, story, restored,
     objective, urgent, neededPart, onEnter, newDay, jobDone, wantJob, sprites, truckBlocks, truckTrips, TRUCK_AT,
     uncovered: () => !!(st() && st().story && st().story.pickup && st().story.pickup.uncovered)
   };

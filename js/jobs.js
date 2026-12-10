@@ -53,6 +53,8 @@ FRG.Jobs = (function () {
     const s = st(), at = lvl == null ? (s.level || 0) : lvl;
     const ev = s.evidence || {}, focus = FRG.Grades.settings().focus;
     let best = null, bestScore = -1e9;
+    // variety: the last few jobs you did are less likely to come straight back
+    const recent = (s.log || []).slice(-4).map((l) => l.tpl).filter(Boolean);
     D.TEMPLATES.forEach((t, i) => {
       if (exclude.includes(t.id) || (t.level || 0) - (FRG.Skills ? FRG.Skills.early(t.id) : 0) > at || (lvl != null && (t.level || 0) !== lvl)) return;
       const tags = Object.values(t.tags).concat(t.variants.map((v) => v.question.outcome));
@@ -60,7 +62,7 @@ FRG.Jobs = (function () {
       const avg = tags.reduce((a, o) => a + (ev[o] ? ev[o].avg : 0), 0) / tags.length;
       // the teacher's unit focus adds weight on top
       const inFocus = focus.length ? tags.filter((o) => focus.includes(FRG.Grades.area(o))).length / tags.length : 0;
-      const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5 + inFocus * 3;
+      const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5 + inFocus * 3 - recent.filter((r) => r === t.id).length * 1.5;
       if (score > bestScore) { bestScore = score; best = t; }
     });
     return lvl != null ? best : best || D.TEMPLATES[0];
@@ -225,7 +227,7 @@ FRG.Jobs = (function () {
       { tip: o.t.testTip, picture: lastPic ? lastPic.picture(o.v) : o.t.picture });
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
       const t = tests.find((x) => x.id === b.dataset.t);
-      const finish = () => { G().addMinutes(t.min); o.tests.push(t.id); save(); stepTest(); };
+      const finish = () => { G().addMinutes(FRG.Upgrades ? FRG.Upgrades.testMin(t.min) : t.min); o.tests.push(t.id); save(); stepTest(); };
       const read = () => (t.read ? readTest(t, finish) : finish());
       if (t.meter) meterGame(t, read); else read();
     }));
@@ -286,7 +288,7 @@ FRG.Jobs = (function () {
       frame(`
         <p><b>${esc(R.title)}</b></p>
         <p>You need a part: <b>${esc(D.PARTS[part].name)}</b>.</p>
-        <p>Get one at Bayside Parts &amp; Supply on Main Street. They'll put it on the garage's account.</p>
+        <p>Get one at Bayside Parts &amp; Supply on Main Street (open 9 to 5). They'll put it on the garage's account.</p>
         <div class="dialog-actions"><button class="btn btn-primary" id="s-close">OK</button></div>`, "repair");
       $("s-close").onclick = G().closeModal;
       G().objectiveChanged();
@@ -398,13 +400,14 @@ FRG.Jobs = (function () {
       guessed: !!a.guessed, hints: Object.keys(o.hints).length });
     if (s.log.length > 400) s.log.shift();
     const rp = FRG.Rep ? FRG.Rep.afterJob(o, a) : null;
+    const rw = FRG.Rewards ? FRG.Rewards.afterJob(o, a, J.done) : "";   // milestones and a happy customer's surprise
     refill();
     if (FRG.World.map().id === "garage") FRG.World.refresh();
     const lvl = G().checkLevel();
     const bookNew = FRG.Book ? FRG.Book.jobDone(o) : [];
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
-      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.`}${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.`}${a.guessed && !a.back ? " (Less, because the fix was a guess.)" : ""}</p>
       ${labour > o.t.pay && !a.back ? `<p class="item-meta">${a.special ? "A special request pays more" : "Your stars mean better pay"}: $${labour} instead of $${o.t.pay}.</p>` : ""}
       ${ut.amount ? `<p class="item-meta">Tip from ${esc(ut.why.join(" and "))}: $${ut.amount}.</p>` : ""}
       ${reg ? reg.html : ""}
@@ -417,6 +420,8 @@ FRG.Jobs = (function () {
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
       ${bookNew.length ? `<p class="item-meta">New in your collection book: <b>${esc(bookNew.join(", "))}</b>.</p>` : ""}
       ${libNew.length ? `<p class="item-meta">New in the tech library (Fundy Shore Library): <b>${esc(libNew.join(", "))}</b>.</p>` : ""}
+      ${rw}
+      ${FRG.Rewards ? FRG.Rewards.nextUp() : ""}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
     $("s-ok").onclick = () => { G().closeModal(); G().objectiveChanged(); };
     if (reg && FRG.Regulars.bind) FRG.Regulars.bind();

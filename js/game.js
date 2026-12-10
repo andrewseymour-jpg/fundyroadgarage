@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {}, book: {}, upgrades: {}, comebacks: [],
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {}, book: {}, upgrades: {}, comebacks: [], rewards: {},
       savedAt: 0
     };
   }
@@ -251,11 +251,13 @@ FRG.Game = (function () {
     const rate = (ice ? (d ? 2.4 : 0.9) : d ? 16 : 22) * s;
     player.vx = approach(player.vx, tx, rate); player.vy = approach(player.vy, ty, rate);
     const x0 = player.x, y0 = player.y;
-    FRG.World.move(player, player.vx * s, player.vy * s, player.r);
+    const how = FRG.World.move(player, player.vx * s, player.vy * s, player.r);
     const mx = player.x - x0, my = player.y - y0, dist = Math.hypot(mx, my);
-    // walking into a wall: don't keep the speed
-    if (Math.abs(mx) < Math.abs(player.vx * s) * 0.5) player.vx = 0;
-    if (Math.abs(my) < Math.abs(player.vy * s) * 0.5) player.vy = 0;
+    // walking into a wall: don't keep the speed (but sliding round a corner keeps it)
+    if (how !== "nudge") {
+      if (Math.abs(mx) < Math.abs(player.vx * s) * 0.5) player.vx = 0;
+      if (Math.abs(my) < Math.abs(player.vy * s) * 0.5) player.vy = 0;
+    }
     if (d) player.dir = FRG.People.dirOf(d[0], d[1], 8);
     const speed = dist / (s || 1);
     if (ice && speed > 0.25 && !d) player.phase = -1;   // gliding: feet still

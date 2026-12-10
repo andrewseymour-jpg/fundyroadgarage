@@ -369,6 +369,8 @@ FRG.Race = (function () {
       cars = ai.concat([me]);
       r.lastDay = s.dayCount;
     }
+    // the race is drawn on the speedway: from the pit garage's setup sheet, step out to the track first
+    if (FRG.World.map().id !== "speedway") G().goMap("speedway", [8.4, 58.8]);
     const sim = Sim().start(T(), cars, { laps, wet: s.weather === "Rain", countdown: 3 });
     live = { sim, mode, S, me: sim.cars.find((c) => !c.ai), endT: 0, hudK: "", minimap: null };
     G().closeModal();

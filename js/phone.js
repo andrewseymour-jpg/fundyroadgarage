@@ -93,8 +93,8 @@ FRG.Phone = (function () {
   // what's still locked, and how to open it (the phone's "Coming later")
   function later(c) {
     const out = [];
-    if (!c.bike) out.push(["Bicycle", c.f.bikeFrame ? "Fix the bike frame on the workbench." : "Finish a job, then see Wade at the salvage yard."]);
-    if (c.lvl < 1) out.push(["Training in the city", `Finish ${G().jobsToNext()} more jobs.`]);
+    if (!c.bike) out.push(["Bicycle", c.f.bikeFrame ? "Fix the bike frame on the workbench." : FRG.Jobs.state().done ? "Wade at the salvage yard has an old bike frame." : "Finish a job, then see Wade at the salvage yard."]);
+    if (c.lvl < 1) { const n = G().jobsToNext(); out.push(["Training in the city", c.s.blockDue || !n ? "Take the bus to the trades college." : `Finish ${n} more job${n === 1 ? "" : "s"}.`]); }
     if (!c.dirt) out.push(["Dirt bike", c.lvl < 1 ? "Reach Apprentice Level 1." : "Rebuild it in bay 2."]);
     if (!c.f.backVisited) out.push(["The back country", "Ride the dirt bike up the old logging road."]);
     if (!raceOpen(c)) out.push(["Racing", "Reach Level 2 and rebuild the class engine."]);

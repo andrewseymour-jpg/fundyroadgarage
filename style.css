@@ -158,6 +158,12 @@ html, body { margin: 0; height: 100%; background: #10161d; color: var(--ink); fo
 .meter-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 7px; }
 .meter-row > span { min-width: 86px; font-size: 13px; font-weight: 600; }
 .levelup { background: #fbecd2; border-left: 5px solid var(--amber-d); padding: 8px 12px; border-radius: 8px; font-weight: 800; }
+/* "Next up" on the Job done box (FRG.Rewards) */
+.next-up { margin: 10px 0 2px; padding: 8px 10px; background: #eef2f4; border-radius: 8px; font-size: 13px; }
+.next-up > b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--steel-2); margin-bottom: 4px; }
+.nu-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.nu-bar { flex: 0 0 70px; height: 8px; background: #cfd6dc; border-radius: 4px; overflow: hidden; }
+.nu-bar > span { display: block; height: 100%; background: var(--good); border-radius: 4px; }
 @media (max-width: 760px) { .wo-main { grid-template-columns: 1fr; } }
 
 /* ---------------- shops, logbook, bus */

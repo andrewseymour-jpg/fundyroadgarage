@@ -130,6 +130,8 @@ FRG.Maps.fundy = (function () {
     // the garage lot: pumps by the road, a parked pickup, tires and crates
     put("pump", 3, 27); put("pump", 3, 29);
     put("truckYellow", 4.2, 29.4, 2, 1); put("tires", 3, 23); put("crates", 3, 24.6); put("tires", 9, 22);
+    // the lit sign by the road, once bought (FRG.Upgrades)
+    out.push({ sprite: "upSign", x: 10.4, y: 28.2, w: 0.4, d: 1.6, when: () => FRG.Upgrades && FRG.Upgrades.has("sign") });
     // street lamps and hydrants along Main Street
     for (let x = 15; x <= 43; x += 4) put("lamp", x, 18, 1, 1);
     put("hydrant", 21, 18); put("hydrant", 33, 18); put("hydrant", 14, 22);
@@ -154,7 +156,7 @@ FRG.Maps.fundy = (function () {
     put("lamp", 7, 13, 1, 1); put("signBoard", 10, 12, 1, 1);
     put("mapleRed", 3, 17); put("mapleOrange", 10, 10); put("birch", 4, 13, 1, 1, false);
     // the school: buses and cars in the lot, the field with its goals
-    put("bus@y", 21, 23, 1, 3); put("carWhite@y", 23, 24, 1, 2); put("carTealF@y", 24, 23, 1, 2);
+    put("bus@y", 21, 23, 1, 3); put("vanSky@y", 23, 24, 1, 2); put("hatchRedF@y", 24, 23, 1, 2);
     put("goalY", 15, 32, 1, 2); put("goalY", 23, 32, 1, 2); put("bleachersBack", 18, 34, 2, 1);
     put("flag", 14, 26); put("bench", 14, 24, 1, 1, false);
     // the pool: a low fence with a gate on School Road, and a lifeguard chair
@@ -171,6 +173,7 @@ FRG.Maps.fundy = (function () {
     put("tires", 43, 25); put("tires", 44, 25); put("towTruck", 40, 25, 2, 1);
     // the shore: the wharf with a boat and traps, picnic tables, the lighthouse point
     put("boat", 32, 41, 2, 3, true); put("traps", 29, 39); put("traps", 29, 40);
+    put("boatSkiff", 28.8, 42.2, 1.1, 2, true);  // a skiff tied up on the other side of the wharf
     put("picnic", 20, 38); put("picnic", 24, 38); put("bench", 36, 38, 1, 1, false);
     for (const [x, y] of [[44, 40], [45, 39], [40, 39]]) put("rock", x, y);
     // a forest along the top and left edges, and trees scattered on the grass
@@ -259,7 +262,8 @@ FRG.Maps.fundy = (function () {
     // the soccer ball on the school field, and a game of catch on the ball diamond
     games: [{ kind: "soccer", box: [15.8, 31.8, 22.8, 34.2], hours: [8, 19] },
       { kind: "catch", at: [[5.2, 6.6], [8.2, 4.4]], looks: [3, 7], hours: [9, 19] }],
-    boats: [{ sprite: "boat@y", y: 44.2, x0: -4, x1: 52, speed: 0.55 }],
+    boats: [{ sprites: ["boat@y", "boatBlue@y", "boatGreen@y", "boatSail@y"], y: 44.2, x0: -4, x1: 52, speed: 0.55 },
+      { sprites: ["boatSkiff@y", "boatDory@y", "boatSail@y"], y: 46.4, x0: -30, x1: 52, speed: 0.8 }],
     gulls: [[22, 41, 3], [36, 39, 2.4], [8, 42, 3.5], [44, 43, 2.6], [28, 45, 2]],
     // chimneys: [house id, x, y, height in px] for winter smoke
     chimneys: ["houseA1", "houseA2", "houseA3", "houseA4", "houseA5", "houseS2", "mentor", "home"]
@@ -281,7 +285,8 @@ FRG.Maps.fundy = (function () {
     exits: [{ x: 0.6, y: 36.5, r: 1.4, to: "farm", at: [32.6, 22.5], h: Math.PI, road: "shore", from: "fundy", label: "Shore Road", verb: "go out to the farms" },
       { x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, road: "log", from: "fundy", label: "Old logging road", verb: "ride up the logging road", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "dirt" },
       { x: 47.4, y: 20.5, r: 1.5, road: "hwy", from: "fundy", label: "Route 2", verb: "drive to Mercer Falls", when: () => FRG.Game.state.riding && FRG.Game.state.ride === "ev" }],
-    spawn: [12.5, 26.5],
+    spawn: [10.2, 27.3],                         // a new game starts on the garage lot, by the door
+    busAt: [BUS_STOP[0] + 0.5, BUS_STOP[1] + 1.2], // the bus lets you off at the stop
     waterDist: (p) => Math.max(0, 41 - p.y)
   };
 })();

@@ -28,7 +28,7 @@ FRG.ArtIn = (function () {
       // arm 0 is at small a: far for S, N (small x) and for E, W (small y)
       const armAt = (k) => B(k ? a1 - arm : a0, bk, arm, b1 - bk, 0, 16, cFrame);
       const cushions = () => { B(a0 + arm, bk, a1 - a0 - 2 * arm, b1 - bk, 0, 10, cSeat);
-        const cw = (a1 - a0 - 2 * arm) / n; for (let k = 0; k < n; k++) B(a0 + arm + k * cw + 0.04, bk + 0.04, cw - 0.08, b1 - bk - 0.1, 10, 3, cCush); };
+        const nc = Math.max(1, Math.round(n)), cw = (a1 - a0 - 2 * arm) / nc; for (let k = 0; k < nc; k++) B(a0 + arm + k * cw + 0.04, bk + 0.04, cw - 0.08, b1 - bk - 0.1, 10, 3, cCush); };
       if (face === "S" || face === "E") { back(); armAt(0); cushions(); armAt(1); }
       else { armAt(0); cushions(); armAt(1); back(); }
     });
@@ -155,12 +155,93 @@ FRG.ArtIn = (function () {
   });
 
   // sized pieces (made once per size)
+  // a sofa or armchair in any size (n tiles wide: 1 armchair, 1.6 loveseat, 2 sofa, 2.6 big sofa), facing and colour
+  const PALS = { blue: SOFA, rust: ARM, green: ["#5f7f4a", "#4f6b3d", "#6f8f5a"], mustard: ["#c9a24a", "#a8853a", "#d9b45a"],
+    red: ["#a8483a", "#8c3a2f", "#b85a4a"], grey: ["#8a929c", "#6b737c", "#9aa1a8"], leather: ["#6b4430", "#523323", "#7d5238"],
+    plum: ["#6a4a72", "#573b5e", "#7a5a82"], cream: ["#d9cfb8", "#b9ad94", "#e6dcc6"] };
+  const sofa = (n, face, pal) => make(`sofa_${n}_${face}_${pal}`, seat(n, face, PALS[pal] || SOFA));
   const counter = (n, col, top) => make(`counter_${n}_${col || ""}`, () => I.sprite(n, 1, 40, (c, P) => { box(c, P, 0, 0.15, 0, n, 0.7, 26, col || "#8c5a44"); box(c, P, -0.02, 0.1, 26, n + 0.04, 0.8, 3, top || "#d9cfb8"); }));
-  const shelf = (n, col) => make(`shelf_${n}_${col || ""}`, () => I.sprite(n, 1, 72, (c, P) => {
+  // store shelves. kind picks what's on them (each laid out with its own seed, so no two shelves look alike):
+  //   boxes, oil (bottles and jugs), filters, belts (hanging loops), plugs (rows of small boxes), batteries, or mixed (default).
+  //   label: a header board on top (only for shelves that face +y: "@y" would turn the words the wrong way).
+  const rng = (seed) => { let x = (seed * 7919 + 13) % 233280; return () => ((x = (x * 9301 + 49297) % 233280) / 233280); };
+  const BROWN = ["#c9a46a", "#b98a4e", "#d9b98a", "#a8834f"], BRAND = ["#c8553d", "#2f5d8c", "#e0a23b", "#2f7d6d", "#1f2328", "#7a2e35", "#efe8d6"];
+  const LEVELS = [6, 25, 44];
+  const STOCK = {
+    boxes(c, P, n, r, levels) {
+      for (const z of levels || LEVELS) for (let x = 0.12; x < n - 0.25;) {
+        const w = 0.22 + r() * 0.34; if (r() < 0.12) { x += w; continue; }
+        const ww = Math.min(w, n - 0.12 - x), h = 6 + r() * 10, y = 0.2 + r() * 0.12, d = 0.32 + r() * 0.1, col = BROWN[Math.floor(r() * 4)];
+        box(c, P, x, y, z, ww, d, h, col);
+        if (r() < 0.7) wall(c, P, y + d + 0.003, x + ww * 0.15, x + ww * 0.7, z + h * 0.35, z + h * 0.7, r() < 0.5 ? "#efe8d6" : BRAND[Math.floor(r() * 4)]);
+        x += ww + 0.03;
+      }
+    },
+    oil(c, P, n, r) {
+      LEVELS.forEach((z, lv) => {
+        for (let x = 0.12; x < n - 0.2;) {
+          const col = BRAND[Math.floor(r() * BRAND.length)], k = 3 + Math.floor(r() * 4), jug = lv === 0;
+          for (let i = 0; i < k && x < n - 0.2; i++) {
+            const w = jug ? 0.22 : 0.11, h = jug ? 13 : 9 + (r() < 0.3 ? 2 : 0);
+            box(c, P, x, 0.3, z, w, jug ? 0.3 : 0.14, h, col);
+            box(c, P, x + w * 0.3, 0.33, z + h, w * 0.4, 0.07, 1.6, jug ? "#3d4852" : "#e9e2d0");
+            wall(c, P, (jug ? 0.6 : 0.44) + 0.003, x + 0.02, x + w - 0.02, z + h * 0.3, z + h * 0.6, "#efe8d6");
+            x += w + 0.015;
+          }
+          x += 0.08 + r() * 0.12;
+        }
+      });
+    },
+    filters(c, P, n, r) {
+      for (const z of LEVELS) for (let x = 0.14; x < n - 0.25;) {
+        const col = ["#2f5d8c", "#d9772e", "#efe8d6", "#1f2328", "#c8553d"][Math.floor(r() * 5)], big = r() < 0.35, w = big ? 0.24 : 0.16, h = big ? 8 : 6;
+        const stack = r() < 0.4 ? 2 : 1;
+        for (let k = 0; k < stack; k++) { box(c, P, x, 0.3, z + k * h, w, w, h - 0.6, col); box(c, P, x + 0.04, 0.34, z + k * h + h - 0.6, w - 0.08, w - 0.08, 0.6, "#9aa1a8"); }
+        x += w + 0.04 + (r() < 0.15 ? 0.25 : 0);
+      }
+    },
+    belts(c, P, n, r) {
+      box(c, P, 0.05, 0.16, 6, n - 0.1, 0.04, 54, "#c9b48a");                // a pegboard back
+      for (const z of [42, 22]) for (let x = 0.2; x < n - 0.2; x += 0.22 + r() * 0.12) {
+        const [hx, hy] = P(x, 0.25, z + 16), rr = 3 + r() * 4;
+        box(c, P, x - 0.01, 0.2, z + 16, 0.02, 0.12, 1, "#6b7480");        // the hook
+        c.strokeStyle = r() < 0.2 ? "#4a3a2a" : "#1f2328"; c.lineWidth = 1.6;
+        c.beginPath(); c.ellipse(hx, hy + rr * 1.4, rr * 0.8, rr * 1.4, 0.3, 0, 7); c.stroke();
+      }
+      for (let x = 0.15; x < n - 0.35; x += 0.4 + r() * 0.2) box(c, P, x, 0.3, 6, 0.3, 0.3, 4 + r() * 3, BROWN[Math.floor(r() * 4)]);
+    },
+    plugs(c, P, n, r) {
+      for (const z of LEVELS) for (let x = 0.12; x < n - 0.2;) {
+        const col = BRAND[Math.floor(r() * 6)], k = 4 + Math.floor(r() * 6);
+        for (let i = 0; i < k && x < n - 0.15; i++) { box(c, P, x, 0.32, z, 0.07, 0.12, 4.5, col); box(c, P, x, 0.32, z + 4.5, 0.07, 0.12, 0.8, "#efe8d6"); x += 0.085; }
+        if (r() < 0.5) { box(c, P, x + 0.02, 0.28, z, 0.18, 0.25, 10, "#e9e2d0"); wall(c, P, 0.533, x + 0.05, x + 0.17, z + 4, z + 8, col); x += 0.22; }
+        x += 0.06;
+      }
+    },
+    batteries(c, P, n, r) {
+      [6, 25].forEach((z) => { for (let x = 0.14; x < n - 0.36; x += 0.36 + r() * 0.06) {
+        box(c, P, x, 0.25, z, 0.3, 0.38, 10, "#2a2f36"); wall(c, P, 0.633, x + 0.04, x + 0.26, z + 3, z + 7, ["#c8553d", "#e0a23b", "#2f5d8c"][Math.floor(r() * 3)]);
+        box(c, P, x + 0.04, 0.32, z + 10, 0.05, 0.05, 2, "#c8553d"); box(c, P, x + 0.21, 0.32, z + 10, 0.05, 0.05, 2, "#1f2328");
+      } });
+      STOCK.boxes(c, P, n, r, [44]);
+    },
+    mixed(c, P, n, r) {
+      const cols = ["#c8553d", "#e0a23b", "#3f6e8c", "#2f7d6d", "#efe8d6", "#7a4d3a"];
+      for (const z of LEVELS) for (let x = 0.1; x < n - 0.35;) {
+        const w = 0.18 + r() * 0.2, h = 5 + r() * 9; if (r() < 0.1) { x += w; continue; }
+        box(c, P, x, 0.22 + r() * 0.1, z, w, 0.3 + r() * 0.08, h, cols[Math.floor(r() * 6)]); x += w + 0.03;
+      }
+    }
+  };
+  const shelf = (n, col, kind, seed, label) => make(`shelf_${n}_${col || ""}_${kind || ""}_${seed || 0}_${label || ""}`, () => I.sprite(n, 1, label ? 84 : 72, (c, P) => {
+    box(c, P, 0.03, 0.12, 0, n - 0.06, 0.04, 63, shade(col || "#8a929c", 0.8));          // the back panel
     for (const x of [0.03, n - 0.09]) box(c, P, x, 0.15, 0, 0.06, 0.6, 64, col || "#6b737c");
     for (const z of [3, 22, 41, 60]) box(c, P, 0.03, 0.15, z, n - 0.06, 0.6, 3, col || "#8a929c");
-    const cols = ["#c8553d", "#e0a23b", "#3f6e8c", "#2f7d6d", "#efe8d6", "#7a4d3a"];
-    for (let k = 0; k < n * 6; k++) { const z = [6, 25, 44][k % 3], x = 0.1 + ((k * 0.37) % (n - 0.4)); box(c, P, x, 0.25, z, 0.28, 0.35, 8 + (k % 3) * 3, cols[k % 6]); }
+    (STOCK[kind] || STOCK.mixed)(c, P, n, rng((seed || 1) * 31 + n * 7 + (kind || "").length * 101));
+    if (label) {
+      box(c, P, n * 0.2, 0.4, 63, n * 0.6, 0.06, 12, "#2f6b5a");
+      I.wallText(c, P, n * 0.5, 0.463, 69, label, "800 6px Archivo, Arial", "#f4f1ea", n * 0.55);
+    }
   }));
   const booksRow = (n) => make(`books_${n}`, () => I.sprite(n, 1, 72, (c, P) => {
     box(c, P, 0, 0.2, 0, n, 0.5, 64, "#7d5530");
@@ -179,5 +260,5 @@ FRG.ArtIn = (function () {
   }, { noShadow: true }));
   const post = (col) => make(`ipost_${col}`, () => I.sprite(0.3, 0.3, 34, (c, P) => box(c, P, 0, 0, 0, 0.3, 0.3, 30, col), { noShadow: true }));
 
-  return { counter, shelf, booksRow, booth, lowWall, post };
+  return { counter, shelf, booksRow, booth, lowWall, post, sofa, PALS };
 })();

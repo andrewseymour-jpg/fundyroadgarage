@@ -16,7 +16,7 @@ window.FRG = window.FRG || {};
  *   Regulars:   the regulars' machines (FRG.Regulars): next visit, what's due, history. Book a visit or a comeback now,
  *     put it straight in bay 1, or clear a machine's history.
  *   Shop:       reputation (FRG.Rep: set the stars, book a comeback, a special request now) and upgrades
- *     (FRG.Upgrades: give money, own or clear each one, then look at the garage).
+ *     (FRG.Upgrades: give money, own or clear each one, then look at the garage), and the thank-you board (FRG.Rewards).
  *   Questions:  every job, training block, townsfolk and racing question. Try one (with its picture), or show the
  *     answers to review the content.
  *   Skills:     the skill wall: each system's tier and progress; show a tier (not saved), or add a clean job's
@@ -418,7 +418,14 @@ FRG.Tester = (function () {
       <div class="t-dim">Cash: $${Math.floor(s.cash)}</div>
       <div><button class="t-b" id="sh-cash">+$500 cash</button><button class="t-b" id="sh-all">Own them all</button><button class="t-b" id="sh-none">Clear them all</button><button class="t-b" id="sh-open">Open the Shop plans board</button></div>
       <div class="t-list">${U.LIST.map((u) => `<div class="t-row"><span class="t-name"><b>${esc(u.name)}</b> <span class="t-dim">$${u.cost} &middot; ${esc(u.does)}</span></span>
-        <span class="t-acts">${U.has(u.id) ? `<button class="t-b" data-uc="${u.id}">Remove</button>` : `<button class="t-b" data-ug="${u.id}">Own it</button>`}</span></div>`).join("")}</div>`;
+        <span class="t-acts">${U.has(u.id) ? `<button class="t-b" data-uc="${u.id}">Remove</button>` : `<button class="t-b" data-ug="${u.id}">Own it</button>`}</span></div>`).join("")}</div>
+      <h4>Rewards (thank-you board)</h4>
+      <div class="t-dim">Cards: ${FRG.Rewards.state().cards.length}. Milestones: ${Object.keys(FRG.Rewards.state().miles).join(", ") || "none"}. Clean jobs since the last surprise: ${FRG.Rewards.state().since}.</div>
+      <div><button class="t-b" id="sh-card">Add a thank-you card</button><button class="t-b" id="sh-miles">All milestones</button><button class="t-b" id="sh-rwclear">Clear the board</button><button class="t-b" id="sh-next">Show "Next up"</button></div>`;
+    $("sh-card").onclick = () => { const R = FRG.Rewards.state(); R.cards.push({ who: "Test Customer", line: "Thank you! It runs like new.", d: s.dayCount }); if (FRG.World.map().id === "garage") FRG.World.refresh(); render(); };
+    $("sh-miles").onclick = () => { const R = FRG.Rewards.state(); FRG.Rewards.MILES.forEach((m) => (R.miles[m.id] = s.dayCount)); if (FRG.World.map().id === "garage") FRG.World.refresh(); render(); };
+    $("sh-rwclear").onclick = () => { st().rewards = {}; if (FRG.World.map().id === "garage") FRG.World.refresh(); render(); };
+    $("sh-next").onclick = () => { if (!busy()) G().openModal("Next up", FRG.Rewards.nextUp() || "<p>Nothing.</p>"); };
     b.querySelectorAll("[data-rs]").forEach((x) => (x.onclick = () => { s.rep = Number(x.dataset.rs) * 20; G().objectiveChanged(); render(); }));
     $("sh-cb").onclick = () => {
       const o = J.board.find((x) => !x.mach && !x.back) || J.active;

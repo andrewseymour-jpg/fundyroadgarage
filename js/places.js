@@ -88,17 +88,30 @@ FRG.Places = (function () {
     const s = st(), inv = s.inv || (s.inv = {});
     const need = FRG.Jobs.current();
     const jobPart = need && need.v.part, storyPart = FRG.Story && FRG.Story.neededPart();
-    const needPart = jobPart || storyPart;
+    // your own projects: the bicycle, then the dirt bike's rings, chain oil and plug
+    const f0 = flags(), rb = f0.rebuild, has = (id) => (inv[id] || 0) > 0;
+    const ownPart = f0.bikeFrame && !f0.bikeBuilt && !has("chainLube") ? "chainLube"
+      : rb && rb.engine === "dirtBike" && rb.phase === "wait" && !has("pistonRings") ? "pistonRings"
+      : f0.dirtEngine && !f0.dirtChassis ? (!has("chainLube") ? "chainLube" : !has("sparkPlug") ? "sparkPlug" : null) : null;
+    const needPart = [jobPart, storyPart, ownPart].find((id) => id && D.PARTS[id]) || null;
     const off = FRG.Regulars ? FRG.Regulars.partPrice(FRG.Cast.perk("dot") ? 0.9 : 1) : FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
     // the part for the job in bay 1 first, then what's on the shelf; the rest of the catalogue folds away
     const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? (id === jobPart ? " &middot; needed for the job in bay 1" : " &middot; needed for your project") : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
-    const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a]) => (a === needPart ? -1 : 1));
+    const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a], [b]) => (a === needPart ? -1 : b === needPart ? 1 : 0));
     const rest = all.filter((e) => !top.includes(e));
     const rows = top.map(row).join("") + `<details class="catalog"${top.length ? "" : " open"}><summary>All parts (${rest.length})</summary>${rest.map(row).join("")}</details>`;
     const f = flags(), gasNeed = Math.max(0, G().TANK - (s.fuel || 0)), gasCost = Math.ceil(gasNeed * G().GAS_PRICE * 100) / 100;
     const gas = f.dirtFound ? `<h3 class="set-h">Gas (cash only)</h3>
       <div class="shop-row"><div><b>Fill the dirt bike's tank</b><div class="item-meta">${(s.fuel || 0).toFixed(1)} of ${G().TANK} L now &middot; $${G().GAS_PRICE.toFixed(2)} a litre</div></div><button class="btn btn-sm" id="p-gas" ${gasNeed < 0.1 || s.cash < gasCost ? "disabled" : ""}>$${gasCost.toFixed(2)}</button></div>
       <div class="shop-row"><div><b>Spare gas can, 2 L</b><div class="item-meta">Carried with you. Used if you run dry. You have ${inv.gasCan || 0}.</div></div><button class="btn btn-sm" id="p-can" ${s.cash < 4 || (inv.gasCan || 0) >= 2 ? "disabled" : ""}>$4.00</button></div>` : "";
+    // Dot keeps the store 9 to 5 (FRG.Cast: she's out front just before and after). The gas pump is self-serve.
+    const hr = s.timeMin / 60;
+    if (hr < 9 || hr >= 17) {
+      G().openModal("Bayside Parts & Supply", `
+        <p><b>Closed.</b> A sign on the counter: "Open 9 to 5. ${hr < 9 ? "Back at 9" : "Back tomorrow"}. Dot."</p>
+        ${gas ? gas.replace("Gas (cash only)", "Gas pump (self-serve, cash)") : ""}
+        <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
+    } else
     G().openModal("Bayside Parts & Supply", `
       <p>Dot: "Parts go on the garage's account. You pay me when your customer pays you."${off <= 0.7 ? ` <span class="tag">At Dot's cost: ${(st().regulars || {}).atCost} more parts</span>` : off < 1 ? ` <span class="tag">10% off for you</span>` : ""}</p>
       ${FRG.Race ? FRG.Race.offerRow() : ""}
@@ -106,7 +119,7 @@ FRG.Places = (function () {
       ${gas}
       <p class="item-meta">Garage account owed: <b>$${Math.round((s.owed || 0) * 100) / 100}</b></p>
       <div class="dialog-actions"><button class="btn" id="p-talk">Talk to Dot</button><button class="btn" id="p-ok">Done</button></div>`);
-    $("p-talk").onclick = () => FRG.Cast.talk("dot", parts);
+    if ($("p-talk")) $("p-talk").onclick = () => FRG.Cast.talk("dot", parts);
     if ($("p-race")) $("p-race").onclick = () => FRG.Race.offer(parts);
     if ($("p-gas")) $("p-gas").onclick = () => {
       if (s.cash < gasCost) return;
@@ -337,7 +350,7 @@ FRG.Places = (function () {
       s.timeMin += BUS.ride + (right ? 0 : 30);
       if (right) s.cash += BUS.fare;
       G().closeModal();
-      G().goMap(to, FRG.Maps[to].spawn);
+      G().goMap(to, FRG.Maps[to].busAt || FRG.Maps[to].spawn);
       if (right) G().toast(`"You know your engines." The driver gives you your $${BUS.fare} back. You arrive in ${FRG.Maps[to].name}.`, "good");
       else G().toast(`You were thinking so hard you missed your stop. 30 minutes late to ${FRG.Maps[to].name}.`, "bad");
     }, false, s.busRides);
@@ -385,7 +398,8 @@ FRG.Places = (function () {
       G().objectiveChanged();
       if (FRG.Audio) FRG.Audio.sfx("heart");
       msg("Training block done", `<p>You got <b>${right} of ${qs.length}</b>.</p><p class="levelup">You are now: ${esc(title)}</p>
-        <p>${due === 1 ? `${MENTOR} will still show you each step, but now you copy. Head back to Fundy Road: there's work waiting.` : "Less help from here on: hints are there when you ask."}</p>`);
+        <p>${due === 1 ? `${MENTOR} will still show you each step, but now you copy. Head back to Fundy Road: there's work waiting.` : due >= 5 ? `That was the last block. With your Red Seal, you can work as a technician anywhere in Canada.</p>
+        <p>${MENTOR}: "Your great-uncle would be proud. The garage is yours now, all the way. Keep the lights on."` : "Less help from here on: hints are there when you ask."}</p>`);
       G().save(true);
     };
     G().openModal(`${FRG.Maps.city.name} Trades College`, `<p>"You're here for your training block? Good. Five questions, mostly about the jobs you've been doing. Take your time."</p>
