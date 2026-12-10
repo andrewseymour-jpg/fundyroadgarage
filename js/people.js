@@ -11,6 +11,7 @@ window.FRG = window.FRG || {};
  *   cyclist(look)           { frame(dir16, pedal) -> canvas }      dir 0..15; pedal 0..1 through one crank turn
  *   moto(look)              { frame(dir16, spin) -> canvas }       the dirt bike; spin 0..1 through a wheel turn
  *   car(colour, opt)        { frame(dir16) -> canvas }             the electric car; opt { stripe, spoiler } for race cars
+ *   sitter(look)            { frame(dir), swing(a) }               sitting on a seat; on a swing turned a radians
  *   FOOT_Y, BIKE_FOOT_Y     how far below the canvas bottom-centre the ground point is (for FRG.World.render footY)
  *   dirOf(dx, dy, n)        a world direction -> the nearest of n headings
  *   STRIDE, RUN_STRIDE      tiles travelled in one walk cycle, so animation matches speed
@@ -396,6 +397,66 @@ FRG.People = (function () {
     else { nose(); main(); wheels(near); cabin(); wing(); }
     return cv;
   }
+
+  /* ------------------------------------------------------------------ sitting and swinging */
+  // sitting on a seat about 11 px up (world), feet on the ground, hands on the knees. swing: a swing seat hung from a
+  // bar 42 px up, turned a radians about the bar (+ = swung forward); the chains and seat are drawn too, and with no
+  // look it's just the empty swing.
+  const SIT_W = 84, SIT_H = 112, SIT_AX = 42, SIT_AY = 98;
+  function drawSitter(look, dir, swing, a) {
+    const cv = document.createElement("canvas"); cv.width = SIT_W; cv.height = SIT_H;
+    const c = cv.getContext("2d");
+    const T = projector(dir * Math.PI / 4, SIT_AX, SIT_AY);
+    const Hs = swing ? 16 : 15, Zp = 57, ca = Math.cos(a || 0), sa = Math.sin(a || 0);
+    // turned about the bar when swinging
+    const R = swing ? (u, v, z) => T.P(u * ca - (z - Zp) * sa, v, Zp + u * sa + (z - Zp) * ca) : T.P;
+    const pt = (q) => R(q.u, q.v, q.z);
+    const far = (side) => side !== T.nearSide;
+    // shadow (on the ground, under where the seat is)
+    { const g = swing ? T.P((Zp - Hs) * sa, 0, 0) : T.P(0, 0, 0); c.fillStyle = "rgba(0,0,0,.2)"; c.beginPath(); c.ellipse(g[0], g[1], 9, 3.6, 0, 0, 7); c.fill(); }
+    const chain = (side) => { const p0 = T.P(0, side * 8, Zp), p1 = R(0, side * 8, Hs); seg(c, p0, p1, 1.2, "#3d4852"); };
+    const seat = () => { const q = [R(-5, -8, Hs), R(5, -8, Hs), R(5, 8, Hs), R(-5, 8, Hs)]; c.fillStyle = "#2f3b45"; c.beginPath(); q.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.fill(); };
+    if (swing) chain(-T.nearSide);
+    if (!look) { seat(); chain(T.nearSide); return small(cv); }
+    const shirt = look.shirt || "#2f5d8c", pants = look.pants || "#2a3440", skin = look.skin || "#e8b48a", shoe = "#1e1e24";
+    const hipZ = Hs + 3, shZ = Hs + 17, headZ = Hs + 24;
+    const legs = [-1, 1].map((side) => {
+      const hip = { u: -2, v: side * 3.2, z: hipZ }, knee = { u: 9, v: side * 3.4, z: hipZ + 1 };
+      const foot = swing ? { u: 13 + (a > 0 ? 3 : 0), v: side * 3, z: hipZ - 9 } : { u: 11, v: side * 3, z: 0.5 };
+      return { side, hip, knee, foot };
+    });
+    const arms = [-1, 1].map((side) => {
+      const sh = { u: -3, v: side * 6, z: shZ };
+      const hand = swing ? { u: 0, v: side * 7.5, z: shZ - 4 } : { u: 8, v: side * 5, z: hipZ + 3 };
+      return { side, sh, hand, el: joint(sh, hand, 7.5, swing ? -1 : 1) };
+    });
+    const drawLeg = (L) => { seg3(c, pt(L.hip), pt(L.knee), pt(L.foot), 5, far(L.side) ? shade(pants, 0.82) : pants);
+      const f = pt(L.foot); seg(c, f, R(L.foot.u + 3, L.foot.v, L.foot.z), 4, shoe); };
+    const drawArm = (A) => { seg3(c, pt(A.sh), pt(A.el), pt(A.hand), 4, far(A.side) ? shade(shirt, 0.78) : shade(shirt, 0.92));
+      c.fillStyle = skin; const hp = pt(A.hand); c.beginPath(); c.arc(hp[0], hp[1], 2, 0, 7); c.fill(); };
+    if (swing) seat();
+    legs.filter((L) => far(L.side)).forEach(drawLeg);
+    arms.filter((A) => far(A.side)).forEach(drawArm);
+    seg(c, R(-2, 0, hipZ + 1), R(-3, 0, shZ - 1), 13, shirt);
+    legs.filter((L) => !far(L.side)).forEach(drawLeg);
+    const nk = R(-3, 0, shZ + 1); c.fillStyle = shade(skin, 0.9); c.fillRect(nk[0] - 2, nk[1] - 3, 4, 4);
+    head(c, T, R(-2.4, 0, headZ + 4), look, 6.4);
+    arms.filter((A) => !far(A.side)).forEach(drawArm);
+    if (swing) chain(T.nearSide);
+    return small(cv);
+  }
+  const scache = {};
+  // sitter(look): { frame(dir) } sitting; { swing(a) } on a swing facing +y (look null: the empty swing)
+  function sitter(look) {
+    const k = look ? [look.skin, look.hair, look.shirt, look.pants, look.hat].join("|") : "-";
+    if (scache[k]) return scache[k];
+    const frames = {};
+    return (scache[k] = {
+      frame: (dir) => frames["s" + dir] || (frames["s" + dir] = drawSitter(look, dir, false, 0)),
+      swing: (a) => { const n = Math.round(a / 0.05); return frames["w" + n] || (frames["w" + n] = drawSitter(look, 2, true, n * 0.05)); }
+    });
+  }
+
   const kcache = {};
   function car(col, opt) {
     col = col || "#e9edf0";
@@ -405,5 +466,5 @@ FRG.People = (function () {
     return (kcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir, opt)) });
   }
 
-  return { K, walker, cyclist, moto, parked, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+  return { K, walker, sitter, SIT_FOOT_Y: SIT_H - SIT_AY, cyclist, moto, parked, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
 })();

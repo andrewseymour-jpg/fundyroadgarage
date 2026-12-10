@@ -149,7 +149,10 @@ FRG.Maps.fundy = (function () {
     // the ball field: backstop, bleachers, a bench for the dugout
     put("backstop", 3, 3, 2, 2, false); out[out.length - 1].walls = [[0, 0, 0.25, 2], [0, 0, 2, 0.25]]; put("bleachers", 6, 2, 2, 1); put("bench", 3, 6, 1, 1, false);
     // the park: duck pond, playground, gazebo, picnic tables, benches, flowers, lamps
-    put("playground", 3, 14, 3, 3); put("gazebo", 7, 10, 2, 2);
+    // the playground: sand under it (flat), the swing frame and slide block only where they stand, so you can walk
+    // up to the swings and the slide (FRG.Play)
+    put("sandPit", 3, 14, 3, 3, false); out[out.length - 1].flat = true;
+    put("playground", 3, 14, 3, 3); out[out.length - 1].walls = [[0.22, 0.35, 0.38, 1.05], [1.92, 0.35, 2.08, 1.05], [1.85, 1.75, 2.65, 3.0]]; put("gazebo", 7, 10, 2, 2);
     for (const [x, y] of [[3, 12], [5, 12], [4, 12]]) put("reeds", x, y, 1, 1, false);
     put("bench", 5, 13, 1, 1, false); put("bench", 9, 12, 1, 1, false);
     put("picnic", 9, 11); put("picnic", 10, 14); put("flowers", 7, 14, 1, 1, false); put("flowers", 7, 17, 1, 1, false);
@@ -276,7 +279,6 @@ FRG.Maps.fundy = (function () {
     spots: [
       { id: "busStop", x: BUS_STOP[0] + 0.5, y: BUS_STOP[1] + 1.2, r: 1.4, label: "Bus stop", verb: "check the bus times" },
       { id: "trailhead", x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, label: "Old logging road", verb: "look", when: () => !(FRG.Game.state.riding && FRG.Game.state.ride === "dirt") },
-      { id: "swings", x: 4.5, y: 17.4, r: 1.2, label: "Playground", verb: "swing" },
       { id: "pool", x: 25.5, y: 30.6, r: 1.1, label: "Outdoor pool", verb: "look" },
       { id: "ballField", x: 8.5, y: 9.2, r: 1.4, label: "Ball field", verb: "look" }
     ],

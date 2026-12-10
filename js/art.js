@@ -278,6 +278,8 @@ FRG.Art = (function () {
       glass: [4, 6], head: 2, grille: 1, tail: 7, bump: 8, win: [[1.36, 22], [1.08, 29.5], [0.18, 29.2], [0.11, 22]], pillar: 0.86 }
   };
   const AUTO_H = { car: 36, truck: 40, hatch: 36, van: 44, wagon: 36 };
+  // autoTurn: how much the car's +x end faces the camera (1 when it runs along x; set by turned() for a car at an angle)
+  let autoTurn = 1;
   function auto(c, P, col, kind, fwd) {
     const K = AUTO[kind], X = (u) => (fwd ? u : 2 - u), y0 = 0.1, y1 = 0.9, pts = K.p, n = pts.length;
     const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
@@ -288,8 +290,8 @@ FRG.Art = (function () {
       const a = pts[i], b = pts[(i + 1) % n], dX = X(b[0]) - X(a[0]), dZ = (b[1] - a[1]) / 45.25;
       // the profile runs counter-clockwise in (u, z); mirrored when the car faces -x
       let nx = fwd ? dZ : -dZ, nz = fwd ? -dX : dX; const L = Math.hypot(nx, nz) || 1; nx /= L; nz /= L;
-      if (nx + nz * 0.707 <= 0.01) continue;
-      faces.push({ i, a, b, f: 0.78 * nx * nx + 1.07 * nz * nz + (nx < 0 ? 0.1 : 0), m: (X(a[0]) + X(b[0])) / 2 });
+      if (nx * autoTurn + nz * 0.707 <= 0.01) continue;
+      faces.push({ i, a, b, f: 0.78 * nx * nx + 1.07 * nz * nz + (nx < 0 ? 0.1 : 0), m: (X(a[0]) + X(b[0])) / 2 * Math.sign(autoTurn || 1) });
     }
     faces.sort((p, q) => p.m - q.m);
     for (const F of faces) {
@@ -344,6 +346,26 @@ FRG.Art = (function () {
     "arena", "shed", "lighthouse", "college", "terminal", "dealer", "dieselShop", "warehouse", "towerA", "towerB", "cafe", "barn",
     "pitGarage", "raceOffice", "dynoShed", "raceTower"]);
   const TALL_K = 1.3;
+  // a car that faces +x (a "...F" sprite), drawn turned to heading th (tile radians, 32 steps): a town car swinging
+  // out of its lane. The car is drawn through a turned P, its near side always the one toward the camera (a car looks
+  // the same from either side), on a square footprint that fits it at any angle.
+  function turned(name, th) {
+    const q = ((Math.round(th / (Math.PI / 16)) % 32) + 32) % 32, key = name + "@t" + q;
+    if (cache[key]) return cache[key];
+    const m = MAKERS[name]; if (!m) return get(name);
+    const t = q * Math.PI / 16, ux = Math.cos(t), uy = Math.sin(t);
+    let vx = -uy, vy = ux; if (vx + vy < 0) { vx = -vx; vy = -vy; }
+    const S = 2.4, orig = I.sprite;
+    I.sprite = (w, d, h, fn, o) => orig(S, S, h, (c, P) => {
+      const R = (x, y, z) => P(S / 2 + (x - w / 2) * ux + (y - d / 2) * vx, S / 2 + (x - w / 2) * uy + (y - d / 2) * vy, z);
+      c.globalAlpha = 0.2; I.poly(c, [R(0, 0.05, 0), R(w, 0.05, 0), R(w, d + 0.1, 0), R(0, d + 0.1, 0)], "#000"); c.globalAlpha = 1;
+      autoTurn = ux + uy;
+      try { fn(c, R); } finally { autoTurn = 1; }
+    }, Object.assign({}, o, { noShadow: true }));
+    try { cache[key] = m(); } finally { I.sprite = orig; }
+    cache[key].name = key;
+    return cache[key];
+  }
   function get(name) {
     if (!cache[name]) {
       const turned = name.endsWith("@y"), base = turned ? name.slice(0, -2) : name;
@@ -386,5 +408,5 @@ FRG.Art = (function () {
     return (cache[key] = s);
   }
 
-  return { get, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, auto, AUTO_H, wheels, tireStack, blob, cone, FONT, GLASS, DARK } };
+  return { get, turned, snowy, lights, MAKERS, TALL, TALL_K, h: { windowsL, windowsR, door, lightAt, vehicle, auto, AUTO_H, wheels, tireStack, blob, cone, FONT, GLASS, DARK } };
 })();

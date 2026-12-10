@@ -351,11 +351,9 @@ window.FRG = window.FRG || {};
       lightAt("lighthouse", P, 1, 1, 139, 90);
     }),
     playground: () => I.sprite(3, 3, 60, (c, P) => {
-      poly(c, [P(0, 0, 0), P(3, 0, 0), P(3, 3, 0), P(0, 3, 0)], "#d8c79a");
-      // swings: an A-frame along x with two seats
+      // swings: an A-frame along x (the seats and chains are drawn by FRG.Play, so they can swing)
       const leg = (x, y) => { c.strokeStyle = "#c8553d"; c.lineWidth = 3; const [a, b] = P(x, y - 0.3, 0), [e, f] = P(x, y, 44), [g, h] = P(x, y + 0.3, 0); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.lineTo(g, h); c.stroke(); };
       leg(0.3, 0.7); leg(2.0, 0.7); box(c, P, 0.3, 0.68, 42, 1.7, 0.05, 3, "#c8553d");
-      [0.8, 1.5].forEach((x) => { c.strokeStyle = "#3d4852"; c.lineWidth = 1; const [a, b] = P(x, 0.7, 42), [e, f] = P(x, 0.7, 12); c.beginPath(); c.moveTo(a, b); c.lineTo(e, f); c.moveTo(a + 8, b + 4); c.lineTo(e + 8, f + 4); c.stroke(); box(c, P, x - 0.05, 0.62, 10, 0.3, 0.16, 2, "#2f3b45"); });
       // the slide: a ladder tower and a yellow chute
       box(c, P, 1.9, 1.8, 0, 0.7, 0.7, 26, "#2f7d6d"); box(c, P, 1.85, 1.75, 26, 0.8, 0.8, 3, "#e0a23b");
       poly(c, [P(1.95, 2.5, 26), P(2.55, 2.5, 26), P(2.55, 3.0, 2), P(1.95, 3.0, 2)], "#e0a23b");
@@ -364,6 +362,8 @@ window.FRG = window.FRG || {};
       // a sandbox corner
       box(c, P, 0.3, 2, 0, 1.1, 0.8, 3, "#8a5a44"); poly(c, [P(0.38, 2.08, 3), P(1.32, 2.08, 3), P(1.32, 2.72, 3), P(0.38, 2.72, 3)], "#efe0b0");
     }, { noShadow: true }),
+    // the sand under the playground, flat on the ground
+    sandPit: () => I.sprite(3, 3, 2, (c, P) => { poly(c, [P(0, 0, 0), P(3, 0, 0), P(3, 3, 0), P(0, 3, 0)], "#d8c79a"); }, { noShadow: true }),
     gazebo: () => I.sprite(2, 2, 70, (c, P) => {
       box(c, P, 0.1, 0.1, 0, 1.8, 1.8, 4, "#c9bfa8");
       [[0.2, 0.2], [1.8, 0.2], [0.2, 1.8], [1.8, 1.8]].forEach(([x, y]) => box(c, P, x - 0.05, y - 0.05, 4, 0.1, 0.1, 34, "#f4efe4"));

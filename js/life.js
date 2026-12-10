@@ -146,7 +146,7 @@ FRG.Life = (function () {
     }
   }
   const soccer = () => games.find((g) => g.def.kind === "soccer");
-  function updateGames(s, hour, storm) {
+  function updateGames(s, hour, storm, pl, riding) {
     for (const g of games) {
       const hrs = g.def.hours || [8, 19];
       g.on = !storm && hour >= hrs[0] && hour < hrs[1];
@@ -159,6 +159,13 @@ FRG.Life = (function () {
         if (g.x < x0 || g.x > x1) { g.vx = -g.vx * 0.6; g.x = Math.max(x0, Math.min(x1, g.x)); }
         if (g.y < y0 || g.y > y1) { g.vy = -g.vy * 0.6; g.y = Math.max(y0, Math.min(y1, g.y)); }
         g.spin = (g.spin || 0) + Math.hypot(g.vx, g.vy) * s;
+        // the player kicks it by running into it (or rides into it): it shoots off the way you were going
+        const pvx = riding ? Math.cos(pl.h) * pl.v : pl.vx || 0, pvy = riding ? Math.sin(pl.h) * pl.v : pl.vy || 0, ps = Math.hypot(pvx, pvy);
+        if ((g.kick -= s) <= 0 && ps > 0.5 && Math.hypot(pl.x - g.x, pl.y - g.y) < 0.38 && (g.x - pl.x) * pvx + (g.y - pl.y) * pvy > 0) {
+          const k = Math.min(7, 1.6 + ps * 1.3);
+          g.vx = pvx / ps * k + rnd(-0.4, 0.4); g.vy = pvy / ps * k + rnd(-0.4, 0.4); g.kick = 0.4;
+          if (FRG.Audio) FRG.Audio.sfx("land");
+        }
       } else {
         // catch: the ball flies in an arc from one to the other, is held a moment, and goes back
         if (g.hold > 0) { g.hold -= s; if (g.hold <= 0) g.t = 0; continue; }
@@ -213,15 +220,15 @@ FRG.Life = (function () {
     return ok;
   }
   /* A player driving (bike, dirt bike or car) toward a car: the car sees where you'll be in the next couple of
-     seconds. If you'd pass close, it brakes and pulls aside, to whichever side leaves you the most room, and
-     eases back into its lane once you're by. */
+     seconds. If you'd pass close, it picks a spot to one side (whichever leaves you the most room) and drives
+     there like a car: nose first, or backing up out of your way if you're coming at it. Then back into its lane. */
   function dodge(c, pl, s, riding) {
     let threat = false, lat = 0;
     if (riding && Math.abs(pl.v) > 1.2) {
       const pvx = Math.cos(pl.h) * pl.v, pvy = Math.sin(pl.h) * pl.v;
       const rx = pl.x - c.x, ry = pl.y - c.y, vx = pvx - c.dx * c.v, vy = pvy - c.dy * c.v, vv = vx * vx + vy * vy;
-      if (vv > 0.01 && rx * rx + ry * ry < 200) {
-        const t = Math.max(0, Math.min(2.2, -(rx * vx + ry * vy) / vv)), qx = rx + vx * t, qy = ry + vy * t;
+      if (vv > 0.01 && rx * rx + ry * ry < 900) {
+        const t = Math.max(0, Math.min(2.8, -(rx * vx + ry * vy) / vv)), qx = rx + vx * t, qy = ry + vy * t;
         if (Math.hypot(qx, qy) < 1.4 && (t > 0 || Math.hypot(rx, ry) < 2)) {
           threat = true;
           lat = qx * -c.dy + qy * c.dx;   // where you'll be, to the car's left (+) or right (-)
@@ -237,14 +244,7 @@ FRG.Life = (function () {
         c.offSide = Math.sign(lat - c.offWant) || 1;
       }
     } else if ((c.dodgeT -= s) <= 0) { c.offWant = null; c.offSide = 0; }
-    const want = c.offWant == null ? 0 : c.offWant;
-    const d = want - (c.off || 0), step = 2.2 * s;
-    if (Math.abs(d) > 0.001) {
-      // going back to the lane: only if that spot is still clear
-      if (c.offWant == null && Math.abs(d) > step) { const r = room(c, Math.sign(d)); if (Math.abs(r - (c.off || 0)) < step * 0.9) return threat; }
-      c.off = (c.off || 0) + Math.max(-step, Math.min(step, d));
-      if (Math.abs(c.off) < 0.002) c.off = 0;
-    }
+    c.plAhead = (pl.x - c.x) * c.dx + (pl.y - c.y) * c.dy > 0;
     return threat;
   }
 
@@ -317,14 +317,33 @@ FRG.Life = (function () {
       let d = ((c.d % c.total) + c.total) % c.total, toCorner = 99, last = false;
       for (let k = 0; k < c.segs.length; k++) { const sg = c.segs[k]; if (d <= sg.l) { toCorner = sg.l - d; last = k === c.segs.length - 1; break; } d -= sg.l; }
       const top = c.def.speed || 3.4;
-      const want = stop ? 0 : (c.def.loop || !last) && toCorner < 1 + top * 0.35 ? 1.6 : top;
-      c.v += Math.max(-9 * s, Math.min(3 * s, want - c.v));
-      c.d += c.v * s;
+      let want = stop ? 0 : (c.def.loop || !last) && toCorner < 1 + top * 0.35 ? 1.6 : top;
+      // where it wants to be across the road: the spot it picked to let you by, else its lane (when that's clear again)
+      let goal = c.offWant == null ? 0 : c.offWant;
+      if (c.offWant == null && Math.abs(c.off || 0) > 0.05) { const r = room(c, -Math.sign(c.off)); if (Math.abs(r - c.off) < 0.05) goal = c.off; }
+      const gap = goal - (c.off || 0);
+      if (dodging) {
+        // still getting there: keep rolling and swerve (slowing down); if it's already stopped and you're coming at it,
+        // back away; once there: wait
+        want = Math.abs(gap) > 0.06 ? (c.plAhead && c.v < 0.6 ? -1.3 : Math.min(Math.max(c.v, 1.5), 2.2)) : 0;
+        if (want < 0) for (const o of cars) if (o !== c && o.on && o.x != null && ahead({ x: c.x, y: c.y, dx: -c.dx, dy: -c.dy }, o.x, o.y, 2.6)) { want = 0; break; }
+      } else if (Math.abs(c.off || 0) > 0.3) want = Math.min(want, 2.2);   // easing back into the lane
+      const speeding = Math.abs(want) > Math.abs(c.v) && (Math.sign(want) === Math.sign(c.v) || !c.v);
+      c.v += Math.max(-(speeding ? 3 : 9) * s, Math.min((speeding ? 3 : 9) * s, want - c.v));
+      // steering: the nose turns (not too fast, not too far) so the car drifts toward its goal as it rolls;
+      // it can only move sideways by rolling, never by sliding
+      const av = Math.abs(c.v), latWant = Math.max(-1.4, Math.min(1.4, gap * 2.4)), amax = 0.5 - 0.06 * Math.min(av, 3.4);
+      const aWant = av < 0.05 ? (c.a || 0) : Math.asin(Math.max(-Math.sin(amax), Math.min(Math.sin(amax), latWant / av))) * Math.sign(c.v);
+      c.a = (c.a || 0) + Math.max(-1.8 * s, Math.min(1.8 * s, aWant - (c.a || 0)));
+      if (Math.abs(c.a) < 0.002 && !gap) c.a = 0;
+      c.off = (c.off || 0) + c.v * Math.sin(c.a) * s;
+      if (Math.abs(c.off) < 0.01 && !goal && Math.abs(c.a) < 0.03) { c.off = 0; c.a = 0; }
+      c.d += c.v * Math.cos(c.a) * s;
       // a car passing through: the next one along is a different car
-      if (!c.def.loop && c.d >= c.total) { c.d -= c.total; c.off = 0; c.offWant = null; c.look = Math.floor(Math.random() * CARS.length); if (late) { c.rest = c.total / top * 9; c.on = false; continue; } }
+      if (!c.def.loop && c.d >= c.total) { c.d -= c.total; c.off = 0; c.a = 0; c.offWant = null; c.look = Math.floor(Math.random() * CARS.length); if (late) { c.rest = c.total / top * 9; c.on = false; continue; } }
       place(c);
     }
-    updateGames(s, hour, ctx.weather === "Thunderstorm");
+    updateGames(s, hour, ctx.weather === "Thunderstorm", pl, ctx.riding);
     updateBirds(s, ctx);
     for (const b of boats) { b.x += b.def.speed * s; if (b.x > b.def.x1) { b.x = b.def.x0; b.s = b.pick(b.def); } }
     for (const g of gulls) { g.a += g.w * s; g.f += s * 3.2; }
@@ -348,10 +367,10 @@ FRG.Life = (function () {
     for (const p of walkers) if (p.on) out.push({ x: p.x, y: p.y, img: p.look.frame(p.dir, p.phase, p.run), footY: FY, r: 0.2 });
     for (const c of cars) {
       if (!c.on || c.x == null) continue;
-      const sp = carSprite(c.look, c.dx, c.dy);
+      const sp = c.a ? FRG.Art.turned(CARS[c.look % CARS.length][1], Math.atan2(c.dy, c.dx) + c.a) : carSprite(c.look, c.dx, c.dy);
       const fade = Math.min(1, Math.max(0, Math.min(c.x + 1, M.W + 1 - c.x, c.y + 1, M.H + 1 - c.y)) / 2);
       if (fade <= 0) continue;
-      out.push({ s: sp, x: c.x - sp.w / 2, y: c.y - sp.d / 2, alpha: fade < 1 ? fade : null, beam: { x: c.x + c.dx * 0.85, y: c.y + c.dy * 0.85, h: Math.atan2(c.dy, c.dx), k: fade } });
+      out.push({ s: sp, x: c.x - sp.w / 2, y: c.y - sp.d / 2, alpha: fade < 1 ? fade : null, beam: (() => { const h = Math.atan2(c.dy, c.dx) + (c.a || 0); return { x: c.x + Math.cos(h) * 1.0, y: c.y + Math.sin(h) * 1.0, h, k: fade, z: 15, two: 0.27 }; })() });
     }
     for (const b of birds) {
       if (!b.on) continue;

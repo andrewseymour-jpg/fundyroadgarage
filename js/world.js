@@ -12,6 +12,7 @@ window.FRG = window.FRG || {};
  *   move(p, dx, dy, r)    moves p by (dx, dy) tiles, sliding along walls; r = body radius in tiles
  *   nearest(p)            the closest thing to use: { kind: "door" | "spot" | "npc" | "exit", ref, label, verb } or null
  *   setDynamic(fn)        moving things that also block (cars): fn(x, y) -> true where they are
+ *   objects()             this map's buildings and decor: { name (sprite), dx, dy (corner), x, y, x1, y1 (what blocks) }
  *   setParked(fn)         parked things that block (the electric car, the shop truck)
  *   render(view)          one frame: ground, objects and people (back to front), then night and rain
  *
@@ -378,21 +379,30 @@ FRG.World = (function () {
     if (bolt > 0.01) { ctx.fillStyle = `rgba(235,240,255,${(bolt * 0.55).toFixed(3)})`; ctx.fillRect(0, 0, VW, VH); bolt *= Math.pow(0.0025, view.dt / 1000); }
     return list.length;
   }
-  // a headlight: a cone of light on the ground ahead of a lamp (drawn in tile space, so it lies flat in the iso view),
-  // and a small bright spot at the lamp itself
+  // a headlight: a cone of light on the ground ahead (drawn in tile space, so it lies flat in the iso view), and the
+  // lamps themselves as small bright spots. b: { x, y } the front of the vehicle on the ground, h heading, k size,
+  // z the lamps' height (px), two: half the gap between two lamps (tiles; none = one lamp). The cone fades in a
+  // little ahead of the lamps, so it never seems to shine out of the body; the lamps show only from the front.
   function beam(c, b, col, z) {
     const [sx, sy] = pix(b.x, b.y), k = b.k || 1, len = 5.5 * k, w = 0.5 + 1.7 * k;
+    const fade = (f) => col.replace(/[\d.]+\)$/, (m) => (parseFloat(m) * f).toFixed(3) + ")");
     c.save();
     c.setTransform(I.TW * z, I.TH * z, -I.TW * z, I.TH * z, sx, sy);   // tile x -> down-right, tile y -> down-left
     c.rotate(b.h);
-    const gr = c.createRadialGradient(0, 0, 0.1, 0, 0, len);
-    gr.addColorStop(0, col); gr.addColorStop(0.55, col.replace(/[\d.]+\)$/, (m) => (parseFloat(m) * 0.55).toFixed(3) + ")")); gr.addColorStop(1, col.replace(/[\d.]+\)$/, "0)"));
+    const gr = c.createRadialGradient(0, 0, 0, 0, 0, len);
+    gr.addColorStop(0, fade(0)); gr.addColorStop(0.1, fade(0.5)); gr.addColorStop(0.28, col); gr.addColorStop(0.6, fade(0.5)); gr.addColorStop(1, fade(0));
     c.fillStyle = gr;
-    c.beginPath(); c.moveTo(0, -0.18 * k); c.lineTo(len, -w); c.quadraticCurveTo(len * 1.12, 0, len, w); c.lineTo(0, 0.18 * k); c.closePath(); c.fill();
+    const s0 = (b.two || 0.1) * 1.2;
+    c.beginPath(); c.moveTo(0, -s0); c.lineTo(len, -w); c.quadraticCurveTo(len * 1.12, 0, len, w); c.lineTo(0, s0); c.closePath(); c.fill();
     c.restore();
-    const r = 9 * k * z, g = c.createRadialGradient(sx, sy - 6 * k * z, 0, sx, sy - 6 * k * z, r);
-    g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, "0)"));
-    c.fillStyle = g; c.fillRect(sx - r, sy - 6 * k * z - r, r * 2, r * 2);
+    if (Math.cos(b.h) + Math.sin(b.h) < -0.25) return;   // facing away: the lamps are on the far side
+    const nx = -Math.sin(b.h), ny = Math.cos(b.h), r = 6 * Math.min(1, k + 0.3) * z;
+    for (const sd of b.two ? [-1, 1] : [0]) {
+      const [lx, ly] = pix(b.x + nx * sd * (b.two || 0), b.y + ny * sd * (b.two || 0), b.z || 10);
+      const g = c.createRadialGradient(lx, ly, 0, lx, ly, r);
+      g.addColorStop(0, col); g.addColorStop(1, fade(0));
+      c.fillStyle = g; c.fillRect(lx - r, ly - r, r * 2, r * 2);
+    }
   }
   let bolt = 0;
   function flash(k) { bolt = Math.max(bolt, k || 1); }
@@ -435,5 +445,5 @@ FRG.World = (function () {
   // draw straight onto this visit's ground picture (skid marks): fn(c, toScreen). Gone when the map is loaded again.
   function decal(fn) { if (ground) fn(ground.getContext("2d"), I.toScreen); }
 
-  return { init, load, refresh, flash, decal, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
+  return { init, load, refresh, flash, decal, map: () => M, objects: () => objs, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
 })();
