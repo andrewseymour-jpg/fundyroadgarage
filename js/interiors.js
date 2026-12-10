@@ -157,6 +157,14 @@ FRG.Interiors = (function () {
   //   1: kitchen down the left wall, a fireplace and sofa at the back, the table by the door
   //   2: open plan: a studio with the bed in the back corner, a desk, a kitchen on the right
   //   3: a family house: kitchen at the back left, the living room at the back right, kids' things by the door
+  // each house's own sofa and armchair: a size and colour picked from its look, so no two living rooms match
+  const PAL = ["blue", "green", "mustard", "red", "grey", "leather", "plum", "cream", "rust"];
+  const hashOf = (str) => { let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
+  const sofaFor = (v, sizes, face, x, y) => () => {
+    const h = hashOf(v.wall + v.rug + v.wains), n = v.sofaN || sizes[h % sizes.length], along = face === "S" || face === "N";
+    return [AI.sofa(n, face, v.sofa || PAL[h % PAL.length]), x, y, along ? n : 1, along ? 1 : n];
+  };
+  const chairFor = (v, face, x, y) => () => [AI.sofa(1, face, v.chair || PAL[(hashOf(v.rug + v.wall) >> 4) % PAL.length]), x, y, 1, 1];
   const LAYOUTS = [
     (v) => ({
       zones: [["lino", 4.5, 0, 7.75, 2.6, v.tiles], ["rug", 1, 3, 4, 5.4, v.rug]],
@@ -164,14 +172,14 @@ FRG.Interiors = (function () {
       decor: [
         ["fridge", 4.6, 0, 1, 1], [v.kit ? "sink" : "stove", 5.6, 0, 1, 1], [v.kit ? "stove" : "sink", 6.6, 0, 1, 1],
         ["tableSq", 5.6, 3.6, 1, 1], ["chair", 5.6, 2.8, 1, 1, false], ["chairB", 4.8, 3.6, 1, 1, false], ["chairW", 6.4, 3.6, 1, 1, false],
-        ["sofa", 1, 0.1, 2, 1], ["tv@y", 0.1, 3.3, 1, 1], ["armchairW", 2.6, 3.3, 1, 1], ["plant", 3.4, 0.1, 1, 1], ["bookshelf@y", 0, 1.1, 1, 1]]
+        sofaFor(v, [1.6, 2, 2.3], "S", 1, 0.1), ["tv@y", 0.1, 3.3, 1, 1], chairFor(v, "W", 2.6, 3.3), ["plant", 3.4, 0.1, 1, 1], ["bookshelf@y", 0, 1.1, 1, 1]]
     }),
     (v) => ({
       zones: [["lino", 0, 0, 1.6, 4.6, v.tiles], ["rug", 3.4, 1.4, 6.6, 3.6, v.rug]],
       win: [["b", 1.2, 2.4], ["l", 5, 6.2]],
       decor: [
         ["fridge@y", 0, 0.2, 1, 1], ["stove@y", 0, 1.2, 1, 1], ["sink@y", 0, 2.2, 1, 1], ["plant", 0.1, 3.4, 1, 1],
-        ["fireplace", 3.9, 0, 2, 1], ["armchairE", 2.7, 1.2, 1, 1], ["sofaN", 4, 3.2, 2, 1], ["lampIn", 6.9, 0.1, 1, 1, false],
+        ["fireplace", 3.9, 0, 2, 1], chairFor(v, "E", 2.7, 1.2), sofaFor(v, [2, 2.6, 1.6], "N", 4, 3.2), ["lampIn", 6.9, 0.1, 1, 1, false],
         ["tableRound", 2.9, 4.3, 1, 1], ["chairB", 2.1, 4.3, 1, 1, false], ["chairW", 3.7, 4.3, 1, 1, false], ["bookshelf", 2.6, 0, 1, 1]]
     }),
     (v) => ({
@@ -180,7 +188,7 @@ FRG.Interiors = (function () {
       decor: [
         ["bed", 0.3, 0.2, 2, 1], ["lampIn", 2.4, 0, 1, 1, false], ["deskHome", 3.6, 0.1, 1, 1], ["chairN", 3.6, 0.9, 1, 1, false],
         ["fridge", 6.75, 0, 1, 1], ["stove", 5.7, 0, 1, 1], ["sink", 4.65, 0, 1, 1], ["tableSq", 5.9, 2.8, 1, 1], ["chair", 5.9, 2, 1, 1, false], ["chairN", 5.9, 3.6, 1, 1, false],
-        ["armchairW", 1.5, 4.4, 1, 1], ["tv@y", 0, 4.4, 1, 1], ["plant", 7, 5.6, 1, 1]]
+        chairFor(v, "W", 1.5, 4.4), ["tv@y", 0, 4.4, 1, 1], ["plant", 7, 5.6, 1, 1]]
     }),
     (v) => ({
       zones: [["lino", 0, 0, 3.6, 2.2, v.tiles], ["rug", 4.4, 1.6, 7.4, 4, v.rug]],
@@ -188,7 +196,7 @@ FRG.Interiors = (function () {
       decor: [
         ["fridge", 0.1, 0, 1, 1], ["stove", 1.1, 0, 1, 1], ["sink", 2.1, 0, 1, 1], ["washer", 3.1, 0, 1, 1],
         ["tableLong", 0.6, 2.6, 2, 1], ["chair", 0.9, 1.8, 1, 1, false], ["chair", 1.9, 1.8, 1, 1, false], ["chairN", 0.9, 3.4, 1, 1, false], ["chairN", 1.9, 3.4, 1, 1, false],
-        ["sofa", 4.8, 0.1, 2, 1], ["tvN", 5.4, 4.2, 1, 1], ["armchairW", 6.6, 2.3, 1, 1], ["toyBox", 4, 5.6, 1, 1], ["plant", 6.9, 0.1, 1, 1]]
+        sofaFor(v, [2, 1.6], "S", 4.8, 0.1), ["tvN", 5.4, 4.2, 1, 1], chairFor(v, "W", 6.6, 2.3), ["toyBox", 4, 5.6, 1, 1], ["plant", 6.9, 0.1, 1, 1]]
     })
   ];
   const house = (from, b, v) => {
@@ -248,8 +256,9 @@ FRG.Interiors = (function () {
       win: [["l", 4.4, 6.6]],
       signs: [{ s: "b", a: 0.6, b: 4, z0: 70, z1: 86, col: "#2f6b5a", lines: ["BAYSIDE PARTS & SUPPLY"], tc: "#f4f1ea", size: 7 },
         { s: "b", a: 8.2, b: 9.8, z0: 46, z1: 74, col: "#f6d58e", frame: "#2a2f36", lines: ["ASK DOT", "WHAT IT", "DOES"], tc: "#1f2328", size: 5 }],
-      decor: [() => [AI.shelf(3), 0.4, 0, 3, 1], () => [AI.shelf(3), 4.2, 0, 3, 1], () => [AI.shelf(3, "#7d8791") + "@y", 0, 1.4, 1, 3],
-        () => [AI.shelf(3), 3, 3.4, 3, 1], () => [AI.shelf(3), 3, 5.4, 3, 1],
+      decor: [() => [AI.shelf(3, null, "oil", 1, "OIL"), 0.4, 0, 3, 1], () => [AI.shelf(3, "#5d7a6e", "filters", 2, "FILTERS"), 4.2, 0, 3, 1],
+        () => [AI.shelf(3, "#7d8791", "belts", 3) + "@y", 0, 1.4, 1, 3],
+        () => [AI.shelf(3, null, "plugs", 4, "PLUGS"), 3, 3.4, 3, 1], () => [AI.shelf(3, "#6b5a48", "batteries", 5, "BATTERIES"), 3, 5.4, 3, 1],
         () => [AI.counter(3, "#2f6b5a") + "@y", 8.2, 2, 1, 3], ["register", 8.2, 3, 1, 1, false], ["engineDisplay", 9.6, 6, 1, 1], ["tireStack", 0.2, 5.6, 1, 1], ["tireStack", 1.2, 5.6, 1, 1], ["oilDrum", 9.6, 0.2, 1, 1]],
       spots: [{ id: "counter", x: 7.5, y: 3.5, r: 1.3, label: "Parts counter", verb: "buy parts", use: useDoor("fundy", "parts") },
         { id: "display", x: 9.5, y: 5.6, r: 0.9, label: "Engine display", verb: "look", use: () => say("Display engine", "<p>A small engine with a clear cover. Pull the cord slowly and watch the valves open and close.</p>") }]
@@ -376,7 +385,7 @@ FRG.Interiors = (function () {
       decor: [() => [AI.counter(4, "#2f4f6e"), 5, 2.4, 4, 1], ["computerN", 5.2, 1.2, 1, 1], ["computerN", 7.6, 1.2, 1, 1],
         ...[[1.4, 1.6], [2.8, 1.6], [1.4, 3.2], [2.8, 3.2]].map(([x, y]) => ["schoolDesk", x, y, 1, 1]),
         ["engineStand", 11, 1, 1, 1], ["engineStand", 12.4, 1, 1, 1], ["workbench", 11, 3.4, 2, 1], ["liftPost", 11.4, 6, 0.4, 0.4], ["liftPost", 12.8, 6, 0.4, 0.4],
-        ["sofaN", 0.6, 7.6, 2, 1], ["plant", 3, 8.6, 1, 1], ["waterCooler", 13, 8.4, 1, 1]],
+        () => [AI.sofa(2.3, "N", "grey"), 0.6, 7.6, 2.3, 1], ["plant", 3, 8.6, 1, 1], ["waterCooler", 13, 8.4, 1, 1]],
       spots: [{ id: "frontDesk", x: 7, y: 4.2, r: 1.4, label: "Front desk", verb: "training blocks and exams", use: useDoor("city", "college") }],
       npcs: [neighbour("Instructor Haddad", LOOK.b, 11.8, 4.8, ["Read the question twice. Then read the gauge twice.", "Every Red Seal tech started right where you are."], 8, 17)]
     },
@@ -393,7 +402,7 @@ FRG.Interiors = (function () {
       win: [["l", 1, 4, 20, 86], ["l", 5, 8, 20, 86]],
       signs: [{ s: "b", a: 1, b: 6, z0: 76, z1: 92, col: "#2f5d8c", lines: ["VALLEY MOTORS"], tc: "#f4f1ea", size: 8 }, { s: "b", a: 8.4, b: 12.4, z0: 70, z1: 84, col: "#2a2f36", lines: ["SERVICE"], tc: "#f6d58e", size: 7 }],
       decor: [["carBlue", 1.6, 2, 2, 1], ["carRed", 1.6, 5, 2, 1], ["desk", 5.4, 1, 2, 1], ["chairN", 5.9, 2, 1, 1, false], ["chairN", 6.6, 2, 1, 1, false],
-        () => [AI.counter(4, "#2f5d8c"), 8.6, 2, 4, 1], ["computerN", 9, 0.6, 1, 1], ["computerN", 11.2, 0.6, 1, 1], ["sofaN", 9.6, 5.6, 2, 1], ["plant", 12, 7.6, 1, 1], ["coffeeMaker", 7.6, 0.2, 1, 1]],
+        () => [AI.counter(4, "#2f5d8c"), 8.6, 2, 4, 1], ["computerN", 9, 0.6, 1, 1], ["computerN", 11.2, 0.6, 1, 1], () => [AI.sofa(1.6, "N", "leather"), 9.6, 5.6, 1.6, 1], ["plant", 12, 7.6, 1, 1], ["coffeeMaker", 7.6, 0.2, 1, 1]],
       spots: [{ id: "service", x: 10.6, y: 3.6, r: 1.4, label: "Service desk", verb: "look", use: () => say("Service desk", "<p>A wall of scan tools. A new car has more than 50 computers in it, all talking to each other.</p><p>The scan tool plugs into a socket under the dash and reads their trouble codes.</p>") }],
       npcs: [neighbour("Sales: Kim", LOOK.e, 4.6, 4.2, ["Just looking? Take your time.", "This one's a hybrid. The gas engine and the electric motor take turns."], 9, 18)]
     },
@@ -411,14 +420,15 @@ FRG.Interiors = (function () {
       from: "city", b: "warehouse", W: 12, H: 9, door: 8, floor: "concrete", wall: "#d6d2c8", h: 112,
       win: [["b", 9, 11, 70, 96]],
       signs: [{ s: "b", a: 0.6, b: 6, z0: 86, z1: 100, col: "#3f6e8c", lines: ["PARTS WAREHOUSE"], tc: "#f4f1ea", size: 7 }],
-      decor: [() => [AI.shelf(4), 0.4, 0, 4, 1], () => [AI.shelf(4), 4.6, 0, 4, 1], () => [AI.shelf(4), 1, 2.4, 4, 1], () => [AI.shelf(4), 1, 4.4, 4, 1], () => [AI.shelf(4), 6, 2.4, 4, 1], () => [AI.shelf(4), 6, 4.4, 4, 1],
+      decor: [() => [AI.shelf(4, null, "boxes", 11), 0.4, 0, 4, 1], () => [AI.shelf(4, null, "boxes", 12), 4.6, 0, 4, 1], () => [AI.shelf(4, "#c8553d", "filters", 13), 1, 2.4, 4, 1],
+        () => [AI.shelf(4, "#c8553d", "oil", 14), 1, 4.4, 4, 1], () => [AI.shelf(4, null, "boxes", 15), 6, 2.4, 4, 1], () => [AI.shelf(4, "#c8553d", "batteries", 16), 6, 4.4, 4, 1],
         ["crate", 0.2, 6.8, 1, 1], ["crate", 1.2, 6.8, 1, 1], ["crate", 0.7, 7.6, 1, 1], ["tireStack", 10.6, 0.2, 1, 1], () => [AI.counter(2, "#5d6b78"), 9.6, 6, 2, 1], ["computer", 10, 7, 1, 1, false]],
       spots: [{ id: "desk", x: 10.4, y: 5.4, r: 1.2, label: "Order desk", verb: "look", use: () => say("Order desk", "<p>Garages order here in bulk for less. Dot at Bayside Parts gets her stock from here.</p><p>Every part has a number. The number is what you order, not the name.</p>") }]
     },
     towerA: {
       from: "city", b: "towerA", W: 8, H: 6, door: 4, floor: "tile", wall: "#e6e0d6",
       signs: [{ s: "b", a: 0.6, b: 3, z0: 30, z1: 64, col: "#8a929c", frame: "#5d6b78" }, { s: "b", a: 4.6, b: 5.6, z0: 0, z1: 66, col: "#b9bec4", frame: "#8a929c" }, { s: "b", a: 4.6, b: 5.6, z0: 70, z1: 78, col: "#2a2f36", lines: ["OUT OF ORDER"], tc: "#f6d58e", size: 4 }],
-      decor: [["plant", 7, 0.2, 1, 1], ["sofa@y", 0.1, 2, 1, 2], ["lampIn", 0.1, 4.2, 1, 1, false]],
+      decor: [["plant", 7, 0.2, 1, 1], () => [AI.sofa(2, "E", "mustard"), 0.1, 2, 1, 2], ["lampIn", 0.1, 4.2, 1, 1, false]],
       spots: [{ id: "lift", x: 5.1, y: 1.1, r: 1, label: "Elevator", verb: "look", use: () => say("Elevator", "<p>Out of order. A sign says the repair tech comes Thursday.</p><p>Elevator mechanic is a trade too, and it pays well.</p>") }],
       npcs: [neighbour("Mr. Osei", LOOK.c, 2.6, 3.6, ["Six floors and the elevator's out. Good exercise, I guess."])]
     },
@@ -432,7 +442,7 @@ FRG.Interiors = (function () {
     towerC: {
       from: "city", b: "towerC", W: 8, H: 6, door: 4, floor: "tile", floorCol: ["#e6dccf", "#d9cfc0"], wall: "#ece6dc",
       signs: [{ s: "b", a: 0.6, b: 3, z0: 30, z1: 64, col: "#8a929c", frame: "#5d6b78" }, { s: "b", a: 4.6, b: 5.6, z0: 0, z1: 66, col: "#b9bec4", frame: "#8a929c" }],
-      decor: [["plant", 7, 0.2, 1, 1], ["bookshelf@y", 0, 2, 1, 1], ["armchairE", 0.3, 3.4, 1, 1], ["tireStack", 7, 4, 1, 1]],
+      decor: [["plant", 7, 0.2, 1, 1], ["bookshelf@y", 0, 2, 1, 1], () => [AI.sofa(1, "E", "red"), 0.3, 3.4, 1, 1], ["tireStack", 7, 4, 1, 1]],
       spots: [{ id: "bikes", x: 6.6, y: 4.6, r: 1, label: "Bike room", verb: "look", use: () => say("Bike room", "<p>Three bikes with flat tires. A pump on the wall, with no head. Nobody's fixed it in years.</p>") }]
     },
     cafe: {

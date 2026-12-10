@@ -84,7 +84,7 @@ FRG.Regulars = (function () {
       seed: [[-40, "New spark plug and air filter", "plug"], [-40, "", "air"]]
     },
     barbVan: {
-      owner: "melanson", name: "Barb's minivan", what: "family minivan", machine: "car", sprite: "carTeal",
+      owner: "melanson", name: "Barb's minivan", what: "family minivan", machine: "car", sprite: "vanMaroon",
       unit: "km", start: 128000, perYear: 22000, due: [["Winter", 3]],
       ask: (day) => `Before the roads get bad: can my van come in ${day}? I drive the grandkids in it.`,
       parts: { timing: { name: "Timing belt", use: 150000, job: ["serviceCheck", "B"] } },

@@ -227,7 +227,7 @@ FRG.Jobs = (function () {
       { tip: o.t.testTip, picture: lastPic ? lastPic.picture(o.v) : o.t.picture });
     document.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => {
       const t = tests.find((x) => x.id === b.dataset.t);
-      const finish = () => { G().addMinutes(t.min); o.tests.push(t.id); save(); stepTest(); };
+      const finish = () => { G().addMinutes(FRG.Upgrades ? FRG.Upgrades.testMin(t.min) : t.min); o.tests.push(t.id); save(); stepTest(); };
       const read = () => (t.read ? readTest(t, finish) : finish());
       if (t.meter) meterGame(t, read); else read();
     }));
@@ -288,7 +288,7 @@ FRG.Jobs = (function () {
       frame(`
         <p><b>${esc(R.title)}</b></p>
         <p>You need a part: <b>${esc(D.PARTS[part].name)}</b>.</p>
-        <p>Get one at Bayside Parts &amp; Supply on Main Street. They'll put it on the garage's account.</p>
+        <p>Get one at Bayside Parts &amp; Supply on Main Street (open 9 to 5). They'll put it on the garage's account.</p>
         <div class="dialog-actions"><button class="btn btn-primary" id="s-close">OK</button></div>`, "repair");
       $("s-close").onclick = G().closeModal;
       G().objectiveChanged();
@@ -400,6 +400,7 @@ FRG.Jobs = (function () {
       guessed: !!a.guessed, hints: Object.keys(o.hints).length });
     if (s.log.length > 400) s.log.shift();
     const rp = FRG.Rep ? FRG.Rep.afterJob(o, a) : null;
+    const rw = FRG.Rewards ? FRG.Rewards.afterJob(o, a, J.done) : "";   // milestones and a happy customer's surprise
     refill();
     if (FRG.World.map().id === "garage") FRG.World.refresh();
     const lvl = G().checkLevel();
@@ -419,6 +420,8 @@ FRG.Jobs = (function () {
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
       ${bookNew.length ? `<p class="item-meta">New in your collection book: <b>${esc(bookNew.join(", "))}</b>.</p>` : ""}
       ${libNew.length ? `<p class="item-meta">New in the tech library (Fundy Shore Library): <b>${esc(libNew.join(", "))}</b>.</p>` : ""}
+      ${rw}
+      ${FRG.Rewards ? FRG.Rewards.nextUp() : ""}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
     $("s-ok").onclick = () => { G().closeModal(); G().objectiveChanged(); };
     if (reg && FRG.Regulars.bind) FRG.Regulars.bind();

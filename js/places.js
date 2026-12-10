@@ -104,6 +104,14 @@ FRG.Places = (function () {
     const gas = f.dirtFound ? `<h3 class="set-h">Gas (cash only)</h3>
       <div class="shop-row"><div><b>Fill the dirt bike's tank</b><div class="item-meta">${(s.fuel || 0).toFixed(1)} of ${G().TANK} L now &middot; $${G().GAS_PRICE.toFixed(2)} a litre</div></div><button class="btn btn-sm" id="p-gas" ${gasNeed < 0.1 || s.cash < gasCost ? "disabled" : ""}>$${gasCost.toFixed(2)}</button></div>
       <div class="shop-row"><div><b>Spare gas can, 2 L</b><div class="item-meta">Carried with you. Used if you run dry. You have ${inv.gasCan || 0}.</div></div><button class="btn btn-sm" id="p-can" ${s.cash < 4 || (inv.gasCan || 0) >= 2 ? "disabled" : ""}>$4.00</button></div>` : "";
+    // Dot keeps the store 9 to 5 (FRG.Cast: she's out front just before and after). The gas pump is self-serve.
+    const hr = s.timeMin / 60;
+    if (hr < 9 || hr >= 17) {
+      G().openModal("Bayside Parts & Supply", `
+        <p><b>Closed.</b> A sign on the counter: "Open 9 to 5. ${hr < 9 ? "Back at 9" : "Back tomorrow"}. Dot."</p>
+        ${gas ? gas.replace("Gas (cash only)", "Gas pump (self-serve, cash)") : ""}
+        <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
+    } else
     G().openModal("Bayside Parts & Supply", `
       <p>Dot: "Parts go on the garage's account. You pay me when your customer pays you."${off <= 0.7 ? ` <span class="tag">At Dot's cost: ${(st().regulars || {}).atCost} more parts</span>` : off < 1 ? ` <span class="tag">10% off for you</span>` : ""}</p>
       ${FRG.Race ? FRG.Race.offerRow() : ""}
@@ -111,7 +119,7 @@ FRG.Places = (function () {
       ${gas}
       <p class="item-meta">Garage account owed: <b>$${Math.round((s.owed || 0) * 100) / 100}</b></p>
       <div class="dialog-actions"><button class="btn" id="p-talk">Talk to Dot</button><button class="btn" id="p-ok">Done</button></div>`);
-    $("p-talk").onclick = () => FRG.Cast.talk("dot", parts);
+    if ($("p-talk")) $("p-talk").onclick = () => FRG.Cast.talk("dot", parts);
     if ($("p-race")) $("p-race").onclick = () => FRG.Race.offer(parts);
     if ($("p-gas")) $("p-gas").onclick = () => {
       if (s.cash < gasCost) return;
@@ -342,7 +350,7 @@ FRG.Places = (function () {
       s.timeMin += BUS.ride + (right ? 0 : 30);
       if (right) s.cash += BUS.fare;
       G().closeModal();
-      G().goMap(to, FRG.Maps[to].spawn);
+      G().goMap(to, FRG.Maps[to].busAt || FRG.Maps[to].spawn);
       if (right) G().toast(`"You know your engines." The driver gives you your $${BUS.fare} back. You arrive in ${FRG.Maps[to].name}.`, "good");
       else G().toast(`You were thinking so hard you missed your stop. 30 minutes late to ${FRG.Maps[to].name}.`, "bad");
     }, false, s.busRides);

@@ -23,7 +23,7 @@ window.FRG = window.FRG || {};
   /* ------------------------------------------------------------ second opinion */
   like("mowerNoStart", "B", { id: "S", only: "second",
     said: "The last shop put in a new spark plug. I pull and pull, and it still won't start.",
-    question: { outcome: "3.11", q: "The last shop changed the plug. Why didn't that fix it?",
+    question: { outcome: "3.11", pic: "fuelJar", picOpts: { bad: true, what: "This machine" }, q: "The last shop changed the plug. Why didn't that fix it?",
       options: ["They didn't test first. The plug was fine; the old gas was the problem.", "New plugs take a week to work.", "The new plug was the wrong colour."],
       why: "Test before you fix. A test shows which part is bad, so the customer doesn't pay for a guess." } });
 

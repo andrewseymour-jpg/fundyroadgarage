@@ -5,8 +5,8 @@ window.FRG = window.FRG || {};
  *
  *   Kept as a number from 0 to 100 in state.rep (default 50 = 2.5 stars; other code adds to it too: the featured
  *   job, town events, regulars' comebacks). After each job (afterJob()):
- *     good (tested, no hints, repair 70% or better)   +3
- *     ok                                               +1
+ *     good (tested, no hints, repair 70% or better)   +3 under 3 stars, +2 under 4, +1 from 4 (gain())
+ *     ok                                               +1 under 3.5 stars, then 0
  *     poor (guessed, or the repair under 50%)          -2, and it comes back in 2 to 4 days (a comeback)
  *   A comeback (state.comebacks, for jobs that aren't a regular's machine; FRG.Regulars books its own) is the same
  *   customer and fault, says what went wrong, and pays nothing: the shop fixes its own mistake. When it comes back,
@@ -21,6 +21,8 @@ window.FRG = window.FRG || {};
 FRG.Rep = (function () {
   const G = () => FRG.Game, st = () => FRG.Game.state;
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  // what you'd call a customer: their first name, or a title and last name ("Chief Tobin")
+  const callName = (n) => { const w = String(n || "").split(" "); return /^(Chief|Dr\.?|Mr\.?|Mrs\.?|Ms\.?|Rev\.?|Captain)$/.test(w[0]) && w.length > 2 ? w[0] + " " + w[w.length - 1] : w[0]; };
   const clamp = (n) => Math.max(0, Math.min(100, n));
   const rep = () => { const s = st(); if (typeof s.rep !== "number") s.rep = 50; return s.rep; };
   const stars = () => Math.round(rep() / 10) / 2;
@@ -62,6 +64,12 @@ FRG.Rep = (function () {
     const d = st().dayCount + 2 + Math.floor(Math.random() * 3);
     list().push({ d, tpl: o.tpl, v: o.variant, customer: o.customer, sprite: o.sprite || null, why });
   }
+  // a clean job earns less the higher the stars: easy to climb from the bottom, slow to reach the top
+  function gain(clean) {
+    const n = stars();
+    if (clean) return n < 3 ? 3 : n < 4 ? 2 : 1;
+    return n < 3.5 ? 1 : 0;
+  }
   // returns { delta, html } for the "Job done" box
   function afterJob(o, a) {
     const q = quality(a), hinted = Object.keys(a.hints || {}).length > 0;
@@ -73,8 +81,8 @@ FRG.Rep = (function () {
     } else if (q === "poor") {
       d = -2;
       // a regular's machine books its own comeback (FRG.Regulars)
-      if (!a.mach) { book(a, whyBack(a)); lines.push(`If it isn't fixed right, ${esc(o.cust.name.split(" ")[0])} will be back. A comeback pays nothing.`); }
-    } else d = q === "good" && !hinted ? 3 : 1;
+      if (!a.mach) { book(a, whyBack(a)); lines.push(`If it isn't fixed right, ${esc(callName(o.cust.name))} will be back. A comeback pays nothing.`); }
+    } else d = gain(q === "good" && !hinted);
     const ch = add(d);
     const word = ch > 0 ? "goes up" : ch < 0 ? "goes down" : d > 0 ? "is building" : "slips a little";
     if (!st().flags.repSeen && d !== 0) { st().flags.repSeen = true; lines.push("Every job changes your shop's reputation. Clean, tested work earns stars. More stars, better pay."); }

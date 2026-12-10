@@ -17,10 +17,10 @@ window.FRG = window.FRG || {};
   const B = FRG.Blueprint, { line, rect, circ, tag, title, INK, SOFT, HOT, BAD, OK } = B.kit;
   const txt = (c, t, x, y, col, size, align) => { c.save(); c.font = `${size ? 800 : 600} ${size || 12}px Archivo, Arial`; c.fillStyle = col || INK; c.textAlign = align || "center"; c.fillText(t, x, y); c.restore(); };
   const fillR = (c, x, y, w, h, col) => { c.save(); c.fillStyle = col; c.fillRect(x, y, w, h); c.restore(); };
-  function compare(c, t, leftName) {
+  function compare(c, t, leftName, rightName) {
     title(c, t);
     c.save(); c.strokeStyle = SOFT; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(180, 40); c.lineTo(180, 205); c.stroke(); c.restore();
-    txt(c, leftName || "Chart: good", 95, 46, SOFT); txt(c, "This truck", 270, 46, HOT);
+    txt(c, leftName || "Chart: good", 95, 46, SOFT); txt(c, rightName || "This truck", 270, 46, HOT);
   }
   const arrow = (c, x0, y0, x1, y1, col) => {
     line(c, [[x0, y0], [x1, y1]], col || HOT, 2);
@@ -47,7 +47,7 @@ window.FRG = window.FRG || {};
       txt(c, (o.mm == null ? 4 : o.mm).toFixed(1) + " mm", 270, 200, HOT, 14);
     },
     fuelJar(c, o) {
-      compare(c, o.diesel ? "Diesel from the tank, at -25 C" : "Gas from the tank", o.diesel ? "Diesel, warm" : "Fresh gas");
+      compare(c, o.diesel ? "Diesel from the tank, at -25 C" : "Gas from the tank", o.diesel ? "Diesel, warm" : "Fresh gas", o.what);
       const jar = (x, fill, top, layer) => {
         line(c, [[x - 34, 70], [x - 34, 190], [x + 34, 190], [x + 34, 70]], INK, 2);
         rect(c, x - 38, 62, 76, 8);

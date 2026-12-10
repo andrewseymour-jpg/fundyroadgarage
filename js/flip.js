@@ -104,7 +104,7 @@ FRG.Flip = (function () {
   const F = () => { const s = st(); if (!s.flip || typeof s.flip !== "object") s.flip = {}; const f = s.flip; if (!f.taken) f.taken = {}; return f; };
   const project = () => F().p || null;
   const season = () => st().season || "Spring";
-  const price = (p) => { const K = KINDS[p.kind], sc = p.scores && p.scores.length ? p.scores.reduce((a, b) => a + b, 0) / p.scores.length : 1; return Math.max(5, Math.round((K.worth * K.want[season()] * (0.65 + 0.35 * sc)) / 5) * 5); };
+  const price = (p) => { const K = KINDS[p.kind], sc = p.scores && p.scores.length ? p.scores.reduce((a, b) => a + b, 0) / p.scores.length : 1; return Math.max(5, Math.round((K.worth * K.want[season()] * (0.65 + 0.35 * sc) * (FRG.Upgrades ? FRG.Upgrades.flipBonus() : 1)) / 5) * 5); };
   const wantWord = (k) => { const w = KINDS[k].want[season()]; return w >= 1.3 ? "selling fast" : w >= 1 ? "selling well" : w >= 0.7 ? "slow to sell" : "hard to sell"; };
 
   // Wade's stock: two machines, new every 3 days (the same for everyone on the same day)

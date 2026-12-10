@@ -3,6 +3,8 @@ window.FRG = window.FRG || {};
 /**
  * Blueprint drawings for the Phase 5 jobs (added to FRG.Blueprint with add()).
  *
+ * opts.quiz (genset, recoil, beltDrive, clutchPto, lightCircuit, startCircuit, charging, cooling, glow): leave out the
+ *   words that would answer the question beside the picture.
  * Machine pictures (a job's `picture`): genset, chainsaw, outboard, recoil, valves, beltDrive, chainDrive, clutchPto,
  *   splitter, lift, plowLift, lightCircuit, startCircuit, charging, cooling, ignition, service, glow.
  * Read pictures (a test's `read.pic`: the student compares and decides; the picture never names the answer):
@@ -24,12 +26,13 @@ window.FRG = window.FRG || {};
 
   const DRAW = {
     /* ------------------------------------------------ machines */
-    genset(c) {
+    genset(c, o) {
+      const q = o && o.quiz;
       title(c, "Generator: an engine turns a generator");
       rect(c, 40, 70, 110, 80); rect(c, 60, 50, 70, 20); rect(c, 160, 80, 90, 60); rect(c, 260, 95, 60, 30);
       line(c, [[150, 110], [160, 110]], INK, 4);
       tag(c, "Gas engine", 60, 168, 95, 150);
-      tag(c, "Generator: spins magnets past wire", 175, 172, 205, 140, HOT, 120);
+      tag(c, q ? "Generator" : "Generator: spins magnets past wire", 175, 172, 205, 140, HOT, 120);
       tag(c, "Outlets", 280, 72, 290, 95);
       tag(c, "Low-oil switch", 16, 200, 52, 145, HOT);
       tag(c, "Carburetor", 170, 55, 140, 95);
@@ -56,12 +59,13 @@ window.FRG = window.FRG || {};
       tag(c, "Water inlet", 230, 195, 200, 192);
       tag(c, "Telltale: a stream of water shows it's pumping", 256, 72, 250, 70, HOT, 92);
     },
-    recoil(c) {
+    recoil(c, o) {
+      const q = o && o.quiz;
       title(c, "Pull starter (recoil)");
       circ(c, 160, 115, 60); circ(c, 160, 115, 30, SOFT);
       c.save(); c.strokeStyle = HOT; c.beginPath(); for (let a = 0; a < 18; a += 0.2) { const r = 6 + a * 1.3; c.lineTo(160 + Math.cos(a) * r, 115 + Math.sin(a) * r); } c.stroke(); c.restore();
       line(c, [[220, 115], [300, 115]], INK, 2); rect(c, 300, 105, 30, 20);
-      tag(c, "Spring: winds the rope back in", 16, 52, 150, 108, HOT, 90);
+      tag(c, q ? "Spring" : "Spring: winds the rope back in", 16, 52, 150, 108, HOT, 90);
       tag(c, "Rope", 250, 95, 260, 115);
       tag(c, "Pulley", 16, 190, 118, 150);
       tag(c, "Handle", 290, 150, 315, 125);
@@ -78,14 +82,15 @@ window.FRG = window.FRG || {};
       tag(c, "Pushrod (the cam moves it)", 220, 162, 200, 106, INK, 125);
       tag(c, "Cylinder", 16, 175, 90, 172);
     },
-    beltDrive(c) {
+    beltDrive(c, o) {
+      const q = o && o.quiz;
       title(c, "Belts and pulleys");
       circ(c, 80, 118, 22); circ(c, 80, 118, 4); circ(c, 255, 118, 48); circ(c, 255, 118, 5); circ(c, 170, 170, 10, HOT);
       line(c, [[78, 96], [250, 70]]); line(c, [[80, 140], [163, 162]]); line(c, [[178, 163], [252, 166]]);
       tag(c, "Drive pulley: on the engine", 16, 60, 70, 100, INK, 90);
       tag(c, "Driven pulley: turns the wheels or blades", 232, 196, 268, 162, INK, 110);
       tag(c, "Tensioner keeps it tight", 130, 200, 170, 180, HOT, 90);
-      txt(c, "Small turns big: slower, more torque", 255, 52, SOFT);
+      if (!q) txt(c, "Small turns big: slower, more torque", 255, 52, SOFT);
     },
     chainDrive(c) {
       title(c, "Chain drive and chain slack");
@@ -96,16 +101,17 @@ window.FRG = window.FRG || {};
       tag(c, "Rear sprocket (wheel)", 228, 48, 262, 75);
       tag(c, "Slack: how far the chain moves up and down", 190, 198, 182, 182, HOT, 150);
     },
-    clutchPto(c) {
+    clutchPto(c, o) {
+      const q = o && o.quiz;
       title(c, "Tractor: clutch and PTO");
       rect(c, 30, 80, 80, 60); rect(c, 120, 90, 40, 40); rect(c, 170, 95, 60, 30);
       line(c, [[230, 110], [320, 110]], INK, 5); rect(c, 280, 102, 6, 16, HOT);
       line(c, [[140, 90], [140, 50], [170, 40]], SOFT, 2);
       tag(c, "Engine", 40, 165, 70, 140);
-      tag(c, "Clutch: grabs to connect the engine", 100, 176, 140, 130, HOT, 110);
+      tag(c, q ? "Clutch" : "Clutch: grabs to connect the engine", 100, 176, 140, 130, HOT, 110);
       tag(c, "Gearbox", 215, 150, 200, 125);
       tag(c, "PTO shaft turns the mower or baler", 245, 75, 300, 110, INK, 100);
-      tag(c, "Shear pin: breaks on purpose to save the gears", 240, 192, 283, 118, HOT, 108);
+      tag(c, q ? "Shear pin" : "Shear pin: breaks on purpose to save the gears", 240, 192, 283, 118, HOT, 108);
       tag(c, "Clutch cable", 180, 42, 170, 40);
     },
     splitter(c) {
@@ -142,50 +148,54 @@ window.FRG = window.FRG || {};
       tag(c, "Power: a fuse or breaker", 60, 46, 35, 60, HOT);
     },
     plowLift(c) { DRAW.lift(c, { plow: true }); },
-    lightCircuit(c) {
+    lightCircuit(c, o) {
+      const q = o && o.quiz;
       title(c, "A headlight circuit");
       rect(c, 30, 90, 60, 50); txt(c, "+", 45, 84); txt(c, "-", 76, 84);
       line(c, [[45, 90], [45, 60], [130, 60]]); rect(c, 130, 52, 30, 16, HOT); line(c, [[160, 60], [220, 60]]);
       line(c, [[220, 60], [235, 48]]); line(c, [[245, 60], [290, 60]]); circ(c, 300, 80, 14); line(c, [[300, 94], [300, 180], [76, 180], [76, 140]]);
       tag(c, "Battery", 16, 158, 40, 140);
-      tag(c, "Fuse: melts if too much current flows", 105, 100, 145, 68, HOT, 110);
+      tag(c, q ? "Fuse" : "Fuse: melts if too much current flows", 105, 100, 145, 68, HOT, 110);
       tag(c, "Switch", 250, 38, 232, 50);
       tag(c, "Bulb", 320, 112, 305, 92);
       tag(c, "Ground: back to the battery", 120, 198, 200, 180);
     },
-    startCircuit(c) {
+    startCircuit(c, o) {
+      const q = o && o.quiz;
       title(c, "Starting circuit");
       rect(c, 30, 110, 60, 45); line(c, [[45, 110], [45, 70], [250, 70]], INK, 4);
       rect(c, 140, 120, 40, 30, HOT); rect(c, 250, 55, 70, 40);
       line(c, [[120, 180], [140, 140]], SOFT); line(c, [[180, 135], [215, 135], [215, 70]], SOFT);
       line(c, [[76, 155], [76, 195], [285, 195], [285, 95]], INK, 3);
       tag(c, "Battery", 16, 170, 40, 155);
-      tag(c, "Key switch: small current", 128, 178, 120, 180, INK, 110);
-      tag(c, "Relay: small switch for big power", 100, 95, 160, 120, HOT, 110);
+      tag(c, q ? "Key switch" : "Key switch: small current", 128, 178, 120, 180, INK, 110);
+      tag(c, q ? "Relay" : "Relay: small switch for big power", 100, 95, 160, 120, HOT, 110);
       tag(c, "Starter motor", 230, 40, 285, 55);
       tag(c, "Ground strap", 230, 208, 240, 195, HOT);
     },
-    charging(c) {
+    charging(c, o) {
+      const q = o && o.quiz;
       title(c, "Charging: the alternator");
       circ(c, 90, 130, 40); circ(c, 230, 100, 26); line(c, [[90, 90], [230, 74]]); line(c, [[90, 170], [230, 126]]);
       rect(c, 270, 150, 60, 40); line(c, [[256, 100], [300, 100], [300, 150]], HOT, 2);
       tag(c, "Crank pulley (engine)", 16, 60, 70, 95);
-      tag(c, "Alternator: makes current", 150, 45, 225, 76, HOT);
+      tag(c, q ? "Alternator" : "Alternator: makes current", 150, 45, 225, 76, HOT);
       tag(c, "Belt", 140, 175, 160, 149);
       tag(c, "Battery", 222, 168, 270, 170);
       txt(c, "Running: 13.8 to 14.7 V", 250, 206, HOT);
     },
-    cooling(c) {
+    cooling(c, o) {
+      const q = o && o.quiz;
       title(c, "Cooling system");
       rect(c, 30, 60, 50, 130); for (let y = 70; y < 185; y += 10) line(c, [[34, y], [76, y]], SOFT, 1);
       rect(c, 180, 90, 100, 80); rect(c, 160, 70, 24, 18, HOT); circ(c, 200, 180, 12);
       line(c, [[80, 70], [160, 78]], INK, 3); line(c, [[80, 180], [188, 182]], INK, 3);
       rect(c, 95, 38, 30, 20); line(c, [[110, 58], [80, 64]], SOFT);
       rect(c, 300, 46, 34, 22, HOT); line(c, [[262, 90], [262, 57], [300, 57]], SOFT, 2); line(c, [[334, 62], [340, 62], [340, 120], [280, 120]], SOFT, 2);
-      tag(c, "Heater core: warms the cab", 236, 32, 300, 50, HOT, 100);
+      tag(c, q ? "Heater core" : "Heater core: warms the cab", 236, 32, 300, 50, HOT, 100);
       tag(c, "Radiator", 90, 202, 55, 190);
       tag(c, "Overflow tank", 135, 44, 125, 46);
-      tag(c, "Thermostat: opens when hot", 92, 120, 168, 88, HOT, 76);
+      tag(c, q ? "Thermostat" : "Thermostat: opens when hot", 92, 120, 168, 88, HOT, 76);
       tag(c, "Engine", 210, 130, 230, 140);
       tag(c, "Water pump", 225, 200, 210, 186);
     },
@@ -208,14 +218,15 @@ window.FRG = window.FRG || {};
       tag(c, "Timing belt under this cover", 16, 200, 85, 170, HOT, 200);
       tag(c, "Coolant tank", 275, 140, 295, 120);
     },
-    glow(c) {
+    glow(c, o) {
+      const q = o && o.quiz;
       title(c, "Diesel cold start: glow plugs");
       rect(c, 120, 50, 90, 120); rect(c, 125, 120, 80, 40);
       line(c, [[230, 70], [180, 90]], HOT, 4);
       c.save(); c.fillStyle = "rgba(255,143,122,.45)"; c.beginPath(); c.arc(178, 92, 6, 0, 7); c.fill(); c.restore();
       line(c, [[165, 160], [165, 200]], INK, 4);
-      tag(c, "Glow plug: heats the air on cold mornings", 236, 80, 230, 70, HOT, 110);
-      tag(c, "Squeezed air gets hot: no spark plug", 16, 80, 140, 90, INK, 95);
+      tag(c, q ? "Glow plug" : "Glow plug: heats the air on cold mornings", 236, 80, 230, 70, HOT, 110);
+      tag(c, q ? "Air in the cylinder" : "Squeezed air gets hot: no spark plug", 16, 80, 140, 90, INK, 95);
       tag(c, "Thick cold oil makes the engine hard to turn", 16, 185, 165, 175, INK, 140);
     },
 

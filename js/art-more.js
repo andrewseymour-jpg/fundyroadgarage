@@ -213,6 +213,21 @@ window.FRG = window.FRG || {};
     }),
     carWhite: car("#e9edf0"),
     carTeal: car("#2f7d6d"),
+    // a mini excavator: rubber tracks, a turning cab, the boom and stick reaching forward (+x) with the bucket down
+    excavator: () => I.sprite(2, 1, 62, (c, P) => {
+      box(c, P, 0.05, 0.1, 0, 1.3, 0.22, 9, "#2a2f36"); box(c, P, 0.05, 0.68, 0, 1.3, 0.22, 9, "#2a2f36");   // tracks
+      box(c, P, 0.15, 0.2, 9, 1.1, 0.6, 4, "#3d4852");
+      box(c, P, 0.1, 0.15, 13, 0.9, 0.7, 12, "#e0a23b");                                                  // the body
+      box(c, P, 0.15, 0.2, 25, 0.55, 0.55, 22, "#2a2f36"); wall(c, P, 0.752, 0.2, 0.66, 30, 44, GLASS);     // the cab
+      box(c, P, 0.15, 0.2, 47, 0.58, 0.58, 2, "#e0a23b");
+      poly(c, [P(0.95, 0.45, 20), P(1.45, 0.45, 44), P(1.45, 0.55, 44), P(0.95, 0.55, 20)], "#c9852b");  // boom
+      poly(c, [P(0.95, 0.45, 26), P(1.45, 0.45, 50), P(1.45, 0.45, 44), P(0.95, 0.45, 20)], "#e0a23b");
+      box(c, P, 1.4, 0.44, 12, 0.1, 0.12, 36, "#e0a23b");                                                  // stick
+      box(c, P, 1.08, 0.46, 24, 0.22, 0.08, 6, "#c9ced3");                                                 // boom cylinder
+      poly(c, [P(1.38, 0.38, 2), P(1.72, 0.38, 2), P(1.66, 0.38, 14), P(1.42, 0.38, 14)], "#3d4852");    // bucket
+      poly(c, [P(1.38, 0.62, 2), P(1.72, 0.62, 2), P(1.66, 0.62, 14), P(1.42, 0.62, 14)], "#4c525a");
+      poly(c, [P(1.38, 0.38, 2), P(1.72, 0.38, 2), P(1.72, 0.62, 2), P(1.38, 0.62, 2)], "#2a2f36");
+    }),
     tractor: () => I.sprite(2, 1, 50, (c, P) => {
       box(c, P, 0.1, 0.25, 12, 1.2, 0.5, 14, "#2f7d4a");
       box(c, P, 1.1, 0.2, 10, 0.8, 0.6, 30, "#2f7d4a"); wall(c, P, 0.802, 1.15, 1.85, 24, 38, GLASS);
@@ -220,6 +235,16 @@ window.FRG = window.FRG || {};
       for (const [x, r] of [[0.4, 7], [1.5, 12]]) { const [a, b] = P(x, 0.85, r); c.fillStyle = "#22262b"; c.beginPath(); c.ellipse(a, b, r * 0.8, r, 0, 0, 7); c.fill(); c.fillStyle = "#e0a23b"; c.beginPath(); c.ellipse(a, b, r * 0.3, r * 0.38, 0, 0, 7); c.fill(); }
     })
   });
+
+  // more cars, so the town's traffic isn't all the same four: body kinds x paint colours, each made on first use.
+  // "<kind><Colour>" faces -x, "<kind><Colour>F" faces +x, e.g. hatchSilver, vanMaroonF, wagonGreen, carNavyF.
+  const PAINT = { Blue: "#3f6e8c", Red: "#c8553d", White: "#e9edf0", Teal: "#2f7d6d", Silver: "#b8bec4", Maroon: "#7a2e35", Navy: "#2b3f63",
+    Green: "#4f7a45", Black: "#2b2e33", Orange: "#d9772e", Sky: "#7fb0cf", Beige: "#d8c9a3", Yellow: "#e8c547", Plum: "#6a4a72" };
+  for (const kind of ["car", "hatch", "van", "wagon"]) for (const [name, col] of Object.entries(PAINT)) {
+    const h = A.h.AUTO_H[kind];
+    if (!M[kind + name]) M[kind + name] = () => I.sprite(2, 1, h, (c, P) => A.h.auto(c, P, col, kind, false));
+    if (!M[kind + name + "F"]) M[kind + name + "F"] = () => I.sprite(2, 1, h, (c, P) => A.h.auto(c, P, col, kind, true));
+  }
 
   /* ---------------------------------------------------- the town: community places, life, details */
   // a car or pickup facing +x (the parked ones in art.js face -x); "@y" turns either one to run along y
@@ -240,6 +265,7 @@ window.FRG = window.FRG || {};
   Object.assign(M, {
     carBlueF: carFwd("#3f6e8c"), carRedF: carFwd("#c8553d"), carWhiteF: carFwd("#e9edf0"),
     carTealF: carFwd("#2f7d6d"), truckYellowF: carFwd("#e0a23b", true), truckGreyF: carFwd("#8a929c", true),
+    truckGrey: () => I.sprite(2, 1, 40, (c, P) => A.h.auto(c, P, "#8a929c", "truck", false)),
     // Walt's pickup: as found (faded, rusty, flat tires) and restored (the shop truck)
     truckOliveF: carFwd("#5f7f4a", true),
     truckOldF: () => {
