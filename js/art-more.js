@@ -738,6 +738,34 @@ window.FRG = window.FRG || {};
       wall(c, P, 2.006, 0.15, 1.85, 68, 86, GLASS); wallR(c, P, 2.006, 0.15, 1.85, 68, 86, GLASS);
       flatRoof(c, P, 2, 2, 90, "#c8443a");
       box(c, P, 0.95, 0.95, 90, 0.1, 0.1, 16, "#3d4852");
+    }),
+
+    /* ---------------------------------------------------- dirt jumps on the trails (FRG.Maps.back, the logging road) */
+    // a packed dirt mound you can hit from either way: a tyre rut over the top and a few stones
+    jumpMound: () => I.sprite(1, 1, 22, (c, P) => {
+      const [x, y] = P(0.5, 0.5, 0), snow = I.isSnow();
+      const dome = () => { c.beginPath(); c.moveTo(x - 30, y + 1); c.bezierCurveTo(x - 23, y - 21, x + 23, y - 21, x + 30, y + 1); c.bezierCurveTo(x + 18, y + 11, x - 18, y + 11, x - 30, y + 1); c.closePath(); };
+      dome(); c.fillStyle = "#7a5534"; c.fill();
+      c.save(); dome(); c.clip();
+      c.fillStyle = snow ? "#eef2f6" : "#9c714a"; c.beginPath(); c.ellipse(x - 4, y - 7, 20, 7, -0.1, 0, 7); c.fill();
+      c.fillStyle = snow ? "#d6dee8" : "#6a4a2e"; c.beginPath(); c.ellipse(x + 14, y + 3, 14, 8, 0, 0, 7); c.fill();
+      c.restore();
+      c.strokeStyle = snow ? "rgba(140,150,165,.6)" : "rgba(70,45,25,.55)"; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x - 23, y - 3); c.quadraticCurveTo(x, y - 16, x + 23, y - 3); c.stroke();
+      c.fillStyle = "#8f8a80"; for (const [dx, dy] of [[-17, 4], [11, 6], [19, -1]]) { c.beginPath(); c.ellipse(x + dx, y + dy, 2.4, 1.6, 0, 0, 7); c.fill(); }
+    }),
+    // a log laid across the trail (along y) with dirt banked up on both sides, so it works from either way
+    logJump: () => I.sprite(1, 1, 22, (c, P) => {
+      const snow = I.isSnow(), top = snow ? "#eef2f6" : "#9a7048", top2 = snow ? "#e1e7ee" : "#86603c";
+      poly(c, [P(0.02, 0.1, 0), P(0.5, 0.1, 9), P(0.5, 0.9, 9), P(0.02, 0.9, 0)], top);
+      const R = 5.5, a = P(0.5, 0.02, 7 + R * 0.4), b = P(0.5, 0.98, 7 + R * 0.4);
+      c.lineCap = "butt"; c.strokeStyle = "#5e3f28"; c.lineWidth = R * 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+      c.strokeStyle = "#7d5838"; c.lineWidth = R * 0.8; c.beginPath(); c.moveTo(a[0], a[1] - R * 0.5); c.lineTo(b[0], b[1] - R * 0.5); c.stroke();
+      c.fillStyle = "#d9b98a"; c.beginPath(); c.ellipse(b[0], b[1], R * 0.62, R, 0.5, 0, 7); c.fill();
+      poly(c, [P(0.5, 0.1, 9), P(0.98, 0.1, 0), P(0.98, 0.9, 0), P(0.5, 0.9, 9)], top2);
+      poly(c, [P(0.02, 0.9, 0), P(0.5, 0.9, 9), P(0.98, 0.9, 0)], snow ? "#cfd8e2" : "#6e4e30");
+      c.strokeStyle = snow ? "rgba(140,150,165,.5)" : "rgba(60,40,22,.45)"; c.lineWidth = 1.5;
+      for (const y of [0.35, 0.65]) { const p = P(0.98, y, 0), q = P(0.5, y, 9); c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke(); }
     })
   });
 

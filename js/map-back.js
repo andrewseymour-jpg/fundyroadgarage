@@ -30,6 +30,13 @@ FRG.Maps.back = (function () {
     for (const r of ROADS) for (let i = 1; i < r.length; i++) d = Math.min(d, distSeg(x, y, r[i - 1], r[i]));
     return d;
   }
+  // dirt jumps on the roads: [road, segment, how far along it, kind, kick]. A log jump turns across the road.
+  // Hit one fast on the dirt bike and you fly (FRG.Game); kick > 1 throws you higher.
+  const JUMPS = [[0, 0, 0.42, "logJump", 1.25], [0, 2, 0.85, "jumpMound", 1], [0, 4, 0.4, "jumpMound", 1], [1, 0, 0.5, "logJump", 1], [1, 2, 0.4, "jumpMound", 1.1], [2, 0, 0.45, "jumpMound", 1]]
+    .map(([r, i, t, kind, kick]) => {
+      const a = ROADS[r][i], b = ROADS[r][i + 1], dx = b[0] - a[0], dy = b[1] - a[1];
+      return { x: a[0] + dx * t, y: a[1] + dy * t, r: 0.55, kick, sprite: kind === "logJump" && Math.abs(dy) > Math.abs(dx) ? "logJump@y" : kind };
+    });
   const inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
   const MUD = [[22.3, 30.5, 1.6], [17.2, 15.4, 1.4], [29.5, 17.4, 1.2], [33.5, 37, 1.1]];
   function ground(x, y) {
@@ -67,6 +74,7 @@ FRG.Maps.back = (function () {
     put("oreCart", 35, 10); put("boulder", 41, 11); put("boulder", 42, 9); put("logPile", 34, 12, 2, 1);
     put("trailSign", 22, 23); put("trailSign", 25, 36); put("trailSign", 23, 44);
     put("wreckBoat", 40.6, 40, 3, 2);
+    for (const j of JUMPS) out.push({ sprite: j.sprite, x: j.x - 0.5, y: j.y - 0.5, w: 1, d: 1, block: false });
     put("campfire", 14, 32, 1, 1, false); put("logPile", 15, 33, 2, 1); put("stump", 13, 31);
     for (const [x, y] of [[5, 9], [11, 4], [11, 6], [4, 6]]) put("boulder", x, y);
     for (const [x, y] of [[12, 22], [14, 24], [13, 25]]) put("boulder", x, y);
@@ -97,6 +105,7 @@ FRG.Maps.back = (function () {
     id: "back", name: "The Back Country", W: N, H: N, outdoor: true, bg: "#3f6b39",
     ground, edge: (x, y) => { const b = Math.hypot(x + 0.5 - 50, y + 0.5 - 46); return b < 9.5 ? "water" : b < 12 ? "sand" : "woods"; }, paint, buildings: [], decor,
     life: { gulls: [[44, 42, 2.6], [40, 45, 2]] },
+    jumps: JUMPS,
     spots: [
       { id: "lookout", x: 8.2, y: 8.2, r: 1.4, label: "Fire lookout", verb: "climb up" },
       { id: "mine", x: 38.5, y: 10.6, r: 1.4, label: "The old mine", verb: "look" },

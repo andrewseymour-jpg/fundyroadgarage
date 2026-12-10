@@ -275,6 +275,14 @@ FRG.Audio = (function () {
       case "door": thump(110, 0.18, 0.25, "triangle"); noiseBurst(0.1, 900, "bandpass", 0.1); break;
       case "talk": tone(520, 0.06, 0.05); tone(620, 0.08, 0.05, 0.06); break;
       case "heart": tone(784, 0.1, 0.07); tone(988, 0.1, 0.07, 0.1); tone(1318, 0.22, 0.07, 0.2); break;
+      // riding: a gear change, the bicycle's freewheel, crashes, jumps and landings
+      case "shift": thump(95, 0.09, 0.2, "triangle"); noiseBurst(0.04, 2600, "bandpass", 0.05, 2); break;
+      case "tick": noiseBurst(0.012, 4200, "highpass", 0.018); break;
+      case "crash": thump(80, 0.2, 0.28, "triangle"); noiseBurst(0.18, 900, "lowpass", 0.2); break;
+      case "crashBig": thump(60, 0.35, 0.36, "triangle"); noiseBurst(0.35, 1200, "lowpass", 0.28); noiseBurst(0.12, 3200, "bandpass", 0.08, 1.5); break;
+      case "whoosh": noiseBurst(0.35, 900, "bandpass", 0.12, 0.8); break;
+      case "land": thump(70, 0.22, 0.3, "sine"); noiseBurst(0.2, 500, "lowpass", 0.18); break;
+      case "landHard": thump(55, 0.35, 0.4, "sine"); noiseBurst(0.3, 700, "lowpass", 0.3); noiseBurst(0.1, 2600, "bandpass", 0.08, 1.2); break;
       case "sleep": tone(392, 0.4, 0.07, 0, "sine"); tone(330, 0.6, 0.07, 0.35, "sine"); tone(262, 0.9, 0.07, 0.8, "sine"); break;
       default: break;
     }
@@ -395,5 +403,50 @@ FRG.Audio = (function () {
     sq.bp.frequency.setTargetAtTime(1900 + 900 * Math.min(1, k), t, 0.08);
   }
 
-  return { init, update, sfx, step, setMuted, isMuted, context, duck, output, engine, squeal, thunder };
+  // a looped noise whose loudness (and filter) we steer every frame: wind, and tyres scraping on dirt
+  function loop(type, freq, q) {
+    const n = ctx.createBufferSource(); n.buffer = whiteBuf; n.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+    const g = ctx.createGain(); g.gain.value = 0;
+    n.connect(f); f.connect(g); g.connect(outside); n.start(0, Math.random());
+    return { f, g };
+  }
+  // wind past your ears: k = 0 (still) to 1 (flat out)
+  let wnd = null;
+  function wind(k) {
+    if (!ctx) return;
+    if (!k || muted) { if (wnd) wnd.g.gain.setTargetAtTime(0, ctx.currentTime, 0.2); return; }
+    if (!wnd) wnd = loop("bandpass", 500, 0.6);
+    const t = ctx.currentTime;
+    wnd.g.gain.setTargetAtTime(0.11 * k * k, t, 0.15);
+    wnd.f.frequency.setTargetAtTime(350 + 900 * k, t, 0.2);
+  }
+  // a tyre sliding on dirt or gravel: a rough hiss, k = 0 to 1
+  let scr = null;
+  function scrape(k) {
+    if (!ctx) return;
+    if (!k || muted) { if (scr) scr.g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); return; }
+    if (!scr) scr = loop("lowpass", 900, 1.5);
+    const t = ctx.currentTime;
+    scr.g.gain.setTargetAtTime(0.16 * Math.min(1, k), t, 0.04);
+    scr.f.frequency.setTargetAtTime(600 + 700 * k + Math.random() * 300, t, 0.03);
+  }
+  // the electric car: a soft motor whine that rises with speed, a little louder under power. k = speed 0 to 1
+  let wh = null;
+  function whine(k, kw) {
+    if (!ctx) return;
+    if (!k || muted) { if (wh) wh.g.gain.setTargetAtTime(0, ctx.currentTime, 0.1); return; }
+    if (!wh) {
+      const o = ctx.createOscillator(); o.type = "sine";
+      const o2 = ctx.createOscillator(); o2.type = "triangle";
+      const g = ctx.createGain(); g.gain.value = 0;
+      o.connect(g); o2.connect(g); g.connect(outside); o.start(); o2.start();
+      wh = { o, o2, g };
+    }
+    const t = ctx.currentTime, f = 180 + 900 * Math.min(1.2, k);
+    wh.o.frequency.setTargetAtTime(f, t, 0.08); wh.o2.frequency.setTargetAtTime(f * 1.5, t, 0.08);
+    wh.g.gain.setTargetAtTime(0.012 + 0.02 * Math.min(1, k) + (kw > 1 ? 0.012 : 0), t, 0.1);
+  }
+
+  return { init, update, sfx, step, setMuted, isMuted, context, duck, output, engine, squeal, thunder, wind, scrape, whine };
 })();
