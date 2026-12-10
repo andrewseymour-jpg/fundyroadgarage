@@ -170,7 +170,7 @@ FRG.Maps.garage = (function () {
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
       { id: "skills", x: 6.05, y: 1.0, r: 0.9, label: "Skill wall", verb: "look", use: () => FRG.Skills.open() },
       { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" },
-      { id: "plans", x: 9.75, y: 6.6, r: 0.6, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() }
+      { id: "plans", x: 9.6, y: 6.85, r: 0.5, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() }
     ],
     npcs: [
       { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" } }

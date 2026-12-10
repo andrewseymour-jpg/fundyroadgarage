@@ -241,7 +241,7 @@ FRG.Interiors = (function () {
         () => [AI.booth(), 0.1, 0.4, 2, 2], () => [AI.booth(), 0.1, 3.2, 2, 2],
         ["tableSq", 4.5, 4.6, 1, 1], ...seats(4.5, 4.6, 4).map((s) => s), ["tableSq", 8, 4.6, 1, 1], ...seats(8, 4.6, 4), ["plant", 10, 6.6, 1, 1]],
       spots: [{ id: "counter", x: 5.6, y: 3, r: 1.4, label: "The counter", verb: "order food", use: useDoor("fundy", "diner") }],
-      npcs: [neighbour("Remy", LOOK.f, 2.55, 1.5, ["Lobster prices are up. Good year.", "My boat's motor is older than you."], 7, 11)]
+      npcs: [neighbour("Gerry", LOOK.f, 2.55, 1.5, ["Lobster prices are up. Good year.", "My boat's motor is older than you.", "Remy and I fished together for thirty years."], 7, 11)]
     },
     parts: {
       from: "fundy", b: "parts", W: 11, H: 8, door: 6, floor: "lino", wall: "#e8e4da",

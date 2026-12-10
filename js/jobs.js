@@ -53,6 +53,8 @@ FRG.Jobs = (function () {
     const s = st(), at = lvl == null ? (s.level || 0) : lvl;
     const ev = s.evidence || {}, focus = FRG.Grades.settings().focus;
     let best = null, bestScore = -1e9;
+    // variety: the last few jobs you did are less likely to come straight back
+    const recent = (s.log || []).slice(-4).map((l) => l.tpl).filter(Boolean);
     D.TEMPLATES.forEach((t, i) => {
       if (exclude.includes(t.id) || (t.level || 0) - (FRG.Skills ? FRG.Skills.early(t.id) : 0) > at || (lvl != null && (t.level || 0) !== lvl)) return;
       const tags = Object.values(t.tags).concat(t.variants.map((v) => v.question.outcome));
@@ -60,7 +62,7 @@ FRG.Jobs = (function () {
       const avg = tags.reduce((a, o) => a + (ev[o] ? ev[o].avg : 0), 0) / tags.length;
       // the teacher's unit focus adds weight on top
       const inFocus = focus.length ? tags.filter((o) => focus.includes(FRG.Grades.area(o))).length / tags.length : 0;
-      const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5 + inFocus * 3;
+      const score = -n * 0.6 - avg * 2 + rnd(s.dayCount * 7 + i) * 1.5 + inFocus * 3 - recent.filter((r) => r === t.id).length * 1.5;
       if (score > bestScore) { bestScore = score; best = t; }
     });
     return lvl != null ? best : best || D.TEMPLATES[0];
@@ -404,7 +406,7 @@ FRG.Jobs = (function () {
     const bookNew = FRG.Book ? FRG.Book.jobDone(o) : [];
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
-      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.`}${a.guessed ? " (Less, because the fix was a guess.)" : ""}</p>
+      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.`}${a.guessed && !a.back ? " (Less, because the fix was a guess.)" : ""}</p>
       ${labour > o.t.pay && !a.back ? `<p class="item-meta">${a.special ? "A special request pays more" : "Your stars mean better pay"}: $${labour} instead of $${o.t.pay}.</p>` : ""}
       ${ut.amount ? `<p class="item-meta">Tip from ${esc(ut.why.join(" and "))}: $${ut.amount}.</p>` : ""}
       ${reg ? reg.html : ""}

@@ -282,6 +282,8 @@ FRG.Life = (function () {
   /* ------------------------------------------------------------------ drawing list */
   function list() {
     out.length = 0;
+    // a new map and no update yet (a race skips update): don't draw the last map's people here
+    if (FRG.World.map() !== M) load(FRG.World.map());
     if (!M || !M.life) return out;
     const FY = FRG.People.FOOT_Y;
     for (const p of walkers) if (p.on) out.push({ x: p.x, y: p.y, img: p.look.frame(p.dir, p.phase, p.run), footY: FY, r: 0.2 });

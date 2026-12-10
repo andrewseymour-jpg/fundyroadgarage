@@ -88,11 +88,16 @@ FRG.Places = (function () {
     const s = st(), inv = s.inv || (s.inv = {});
     const need = FRG.Jobs.current();
     const jobPart = need && need.v.part, storyPart = FRG.Story && FRG.Story.neededPart();
-    const needPart = jobPart || storyPart;
+    // your own projects: the bicycle, then the dirt bike's rings, chain oil and plug
+    const f0 = flags(), rb = f0.rebuild, has = (id) => (inv[id] || 0) > 0;
+    const ownPart = f0.bikeFrame && !f0.bikeBuilt && !has("chainLube") ? "chainLube"
+      : rb && rb.engine === "dirtBike" && rb.phase === "wait" && !has("pistonRings") ? "pistonRings"
+      : f0.dirtEngine && !f0.dirtChassis ? (!has("chainLube") ? "chainLube" : !has("sparkPlug") ? "sparkPlug" : null) : null;
+    const needPart = [jobPart, storyPart, ownPart].find((id) => id && D.PARTS[id]) || null;
     const off = FRG.Regulars ? FRG.Regulars.partPrice(FRG.Cast.perk("dot") ? 0.9 : 1) : FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
     // the part for the job in bay 1 first, then what's on the shelf; the rest of the catalogue folds away
     const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? (id === jobPart ? " &middot; needed for the job in bay 1" : " &middot; needed for your project") : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
-    const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a]) => (a === needPart ? -1 : 1));
+    const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a], [b]) => (a === needPart ? -1 : b === needPart ? 1 : 0));
     const rest = all.filter((e) => !top.includes(e));
     const rows = top.map(row).join("") + `<details class="catalog"${top.length ? "" : " open"}><summary>All parts (${rest.length})</summary>${rest.map(row).join("")}</details>`;
     const f = flags(), gasNeed = Math.max(0, G().TANK - (s.fuel || 0)), gasCost = Math.ceil(gasNeed * G().GAS_PRICE * 100) / 100;
@@ -385,7 +390,8 @@ FRG.Places = (function () {
       G().objectiveChanged();
       if (FRG.Audio) FRG.Audio.sfx("heart");
       msg("Training block done", `<p>You got <b>${right} of ${qs.length}</b>.</p><p class="levelup">You are now: ${esc(title)}</p>
-        <p>${due === 1 ? `${MENTOR} will still show you each step, but now you copy. Head back to Fundy Road: there's work waiting.` : "Less help from here on: hints are there when you ask."}</p>`);
+        <p>${due === 1 ? `${MENTOR} will still show you each step, but now you copy. Head back to Fundy Road: there's work waiting.` : due >= 5 ? `That was the last block. With your Red Seal, you can work as a technician anywhere in Canada.</p>
+        <p>${MENTOR}: "Your great-uncle would be proud. The garage is yours now, all the way. Keep the lights on."` : "Less help from here on: hints are there when you ask."}</p>`);
       G().save(true);
     };
     G().openModal(`${FRG.Maps.city.name} Trades College`, `<p>"You're here for your training block? Good. Five questions, mostly about the jobs you've been doing. Take your time."</p>

@@ -145,7 +145,7 @@ window.FRG = window.FRG || {};
       tag(c, "Battery pack: about 350 V", 60, 202, 120, 184, HOT, 160);
       tag(c, "Inverter: DC to AC for the motor", 196, 52, 280, 70, INK, 160);
       tag(c, "Motor", 236, 135, 282, 140);
-      tag(c, "12 V battery: wakes the car's computers", 60, 128, 86, 100, INK, 100);
+      tag(c, "12 V battery: wakes the car's computers", 112, 126, 88, 100, INK, 150);
       tag(c, "Charge port", 16, 60, 34, 102);
     },
     regen(c) {

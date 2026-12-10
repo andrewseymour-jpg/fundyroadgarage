@@ -71,9 +71,26 @@ FRG.Maps.city = (function () {
     return out;
   }
 
+  // people on the sidewalks (clear of the lamps) and traffic around the college block (lane centres, right-hand side)
+  const LIFE = {
+    walkers: [
+      { look: 0, path: [[13.5, 13.5], [25.5, 13.5]], speed: 1.0 },
+      { look: 3, path: [[25.5, 13.5], [25.5, 22.5], [14.5, 22.5]], speed: 0.9, start: 0.3 },
+      { look: 5, path: [[1.5, 22.5], [9.5, 22.5]], speed: 1.1, start: 0.5 },
+      { look: 1, path: [[30.5, 22.5], [38.5, 22.5]], speed: 0.9, start: 0.7 },
+      { look: 6, path: [[9.5, 13.5], [9.5, 22.5]], speed: 0.8, start: 0.2 },
+      { look: 2, path: [[14.5, 22.5], [24.5, 22.5]], speed: 1.0, start: 0.8, hours: [7.5, 18] }
+    ],
+    cars: [
+      { route: [[12.25, 12.25], [26.75, 12.25], [26.75, 23.75], [12.25, 23.75]], loop: true, look: 1, start: 0 },
+      { route: [[28.25, 10.75], [10.75, 10.75], [10.75, 25.25], [28.25, 25.25]], loop: true, look: 3, start: 0.4 },
+      { route: [[28.25, 10.75], [10.75, 10.75], [10.75, 25.25], [28.25, 25.25]], loop: true, look: 0, start: 0.85, day: true }
+    ]
+  };
+
   return {
     id: "city", name: CITY_NAME, W, H, outdoor: true, bg: "#5f8f4e",
-    ground, edge: () => "grass", paint, buildings: BUILDINGS, decor,
+    ground, edge: () => "grass", paint, buildings: BUILDINGS, decor, life: LIFE, looks: FRG.Maps.fundy && FRG.Maps.fundy.looks,
     spots: [],
     npcs: [],
     // Speedway Road: the east end of the north street leads out to Mercer Falls Speedway
