@@ -4,7 +4,7 @@ window.FRG = window.FRG || {};
  * FRG.Life: the town going about its day. People walking the sidewalks, kids on the field, cars driving their lanes,
  * a boat on the bay, gulls, and chimney smoke in the cold months. A map turns it on with `life` (see map-fundy.js).
  *
- *   update(dt, ctx)   moves everything; ctx: { player, hour, season, gfx }
+ *   update(dt, ctx)   moves everything; ctx: { player, riding, hour, season, gfx }
  *   list()            what to draw this frame, in the same form as people for FRG.World.render
  *
  * Everything is a cached picture (FRG.People frames, FRG.Art sprites, two gull frames, one puff of smoke),
@@ -180,9 +180,10 @@ FRG.Life = (function () {
   }
   // the car's footprint, a little smaller than its sprite
   const rect = (c) => { const along = 0.9, side = 0.38; return c.dx ? [c.x - along, c.y - side, c.x + along, c.y + side] : [c.x - side, c.y - along, c.x + side, c.y + along]; };
+  let selfCar = null;   // the car looking for room to pull aside doesn't block itself
   function carBlocks(x, y) {
     for (const c of cars) {
-      if (!c.on || c.overPlayer) continue;
+      if (!c.on || c.overPlayer || c === selfCar) continue;
       const r = rect(c);
       if (x > r[0] && x < r[2] && y > r[1] && y < r[3]) return true;
     }
@@ -192,6 +193,59 @@ FRG.Life = (function () {
   function ahead(c, x, y, dist, half) {
     const rx = x - c.x, ry = y - c.y, along = rx * c.dx + ry * c.dy, side = Math.abs(rx * c.dy - ry * c.dx);
     return along > 0.2 && along < dist && side < (half || 0.6);
+  }
+
+  // the car on its route, moved sideways by c.off (+ = to its left on the map, along (-dy, dx))
+  function place(c) { Object.assign(c, carPos(c)); if (c.off) { c.x -= c.dy * c.off; c.y += c.dx * c.off; } }
+  // how far car c could move sideways (side +1 or -1) and stay on the road, clear of walls and other cars
+  function room(c, side) {
+    const ground = (x, y) => M.ground(Math.floor(x), Math.floor(y)) === "road";
+    let ok = 0;
+    selfCar = c;
+    for (let k = 0.1; k <= 0.91; k += 0.1) {
+      const o = (c.off || 0) + side * k, x = c.x - c.dy * (o - (c.off || 0)), y = c.y + c.dx * (o - (c.off || 0));
+      const r = rect({ x, y, dx: c.dx, dy: c.dy });
+      const pts = [[r[0], r[1]], [r[2], r[1]], [r[0], r[3]], [r[2], r[3]], [(r[0] + r[2]) / 2, r[1]], [(r[0] + r[2]) / 2, r[3]], [r[0], (r[1] + r[3]) / 2], [r[2], (r[1] + r[3]) / 2]];
+      if (pts.some(([px, py]) => !ground(px, py) || FRG.World.blocked(px, py))) break;
+      ok = o;
+    }
+    selfCar = null;
+    return ok;
+  }
+  /* A player driving (bike, dirt bike or car) toward a car: the car sees where you'll be in the next couple of
+     seconds. If you'd pass close, it brakes and pulls aside, to whichever side leaves you the most room, and
+     eases back into its lane once you're by. */
+  function dodge(c, pl, s, riding) {
+    let threat = false, lat = 0;
+    if (riding && Math.abs(pl.v) > 1.2) {
+      const pvx = Math.cos(pl.h) * pl.v, pvy = Math.sin(pl.h) * pl.v;
+      const rx = pl.x - c.x, ry = pl.y - c.y, vx = pvx - c.dx * c.v, vy = pvy - c.dy * c.v, vv = vx * vx + vy * vy;
+      if (vv > 0.01 && rx * rx + ry * ry < 200) {
+        const t = Math.max(0, Math.min(2.2, -(rx * vx + ry * vy) / vv)), qx = rx + vx * t, qy = ry + vy * t;
+        if (Math.hypot(qx, qy) < 1.4 && (t > 0 || Math.hypot(rx, ry) < 2)) {
+          threat = true;
+          lat = qx * -c.dy + qy * c.dx;   // where you'll be, to the car's left (+) or right (-)
+        }
+      }
+    }
+    if (threat) {
+      c.dodgeT = 1.2;
+      // only look for a new spot when needed (the player switched sides, or no spot yet)
+      if (c.offWant == null || Math.sign(lat - c.offWant) !== Math.sign(c.offSide || 0)) {
+        const a = room(c, 1), b = room(c, -1);
+        c.offWant = Math.abs(lat - a) >= Math.abs(lat - b) ? a : b;
+        c.offSide = Math.sign(lat - c.offWant) || 1;
+      }
+    } else if ((c.dodgeT -= s) <= 0) { c.offWant = null; c.offSide = 0; }
+    const want = c.offWant == null ? 0 : c.offWant;
+    const d = want - (c.off || 0), step = 2.2 * s;
+    if (Math.abs(d) > 0.001) {
+      // going back to the lane: only if that spot is still clear
+      if (c.offWant == null && Math.abs(d) > step) { const r = room(c, Math.sign(d)); if (Math.abs(r - (c.off || 0)) < step * 0.9) return threat; }
+      c.off = (c.off || 0) + Math.max(-step, Math.min(step, d));
+      if (Math.abs(c.off) < 0.002) c.off = 0;
+    }
+    return threat;
   }
 
   /* ------------------------------------------------------------------ update */
@@ -251,13 +305,14 @@ FRG.Life = (function () {
       if (c.rest > 0) { c.rest -= s; if (!late) c.rest = 0; c.on = false; continue; }
       c.on = late ? !c.def.loop && !c.def.day : day || !c.def.day;
       if (!c.on) continue;
-      Object.assign(c, carPos(c));
+      place(c);
       const r = rect(c);
       c.overPlayer = pl.x > r[0] - 0.25 && pl.x < r[2] + 0.25 && pl.y > r[1] - 0.25 && pl.y < r[3] + 0.25;
-      let stop = c.overPlayer || ahead(c, pl.x, pl.y, 2.3, 0.75);
+      const dodging = dodge(c, pl, s, ctx.riding);
+      let stop = c.overPlayer || dodging || ahead(c, pl.x, pl.y, 2.3, 0.75);
       if (!stop) for (const o of cars) if (o !== c && o.on && o.x != null && ahead(c, o.x, o.y, 2.6)) { stop = true; break; }
       if (stop) c.wait += s; else c.wait = 0;
-      if (stop && c.wait > 5 && !c.overPlayer && !ahead(c, pl.x, pl.y, 2.3, 0.75)) stop = false;   // never stuck behind each other for long
+      if (stop && c.wait > 5 && !c.overPlayer && !dodging && !ahead(c, pl.x, pl.y, 2.3, 0.75)) stop = false;   // never stuck behind each other for long
       // slow down for corners
       let d = ((c.d % c.total) + c.total) % c.total, toCorner = 99, last = false;
       for (let k = 0; k < c.segs.length; k++) { const sg = c.segs[k]; if (d <= sg.l) { toCorner = sg.l - d; last = k === c.segs.length - 1; break; } d -= sg.l; }
@@ -266,8 +321,8 @@ FRG.Life = (function () {
       c.v += Math.max(-9 * s, Math.min(3 * s, want - c.v));
       c.d += c.v * s;
       // a car passing through: the next one along is a different car
-      if (!c.def.loop && c.d >= c.total) { c.d -= c.total; c.look = Math.floor(Math.random() * CARS.length); if (late) { c.rest = c.total / top * 9; c.on = false; continue; } }
-      Object.assign(c, carPos(c));
+      if (!c.def.loop && c.d >= c.total) { c.d -= c.total; c.off = 0; c.offWant = null; c.look = Math.floor(Math.random() * CARS.length); if (late) { c.rest = c.total / top * 9; c.on = false; continue; } }
+      place(c);
     }
     updateGames(s, hour, ctx.weather === "Thunderstorm");
     updateBirds(s, ctx);
@@ -296,7 +351,7 @@ FRG.Life = (function () {
       const sp = carSprite(c.look, c.dx, c.dy);
       const fade = Math.min(1, Math.max(0, Math.min(c.x + 1, M.W + 1 - c.x, c.y + 1, M.H + 1 - c.y)) / 2);
       if (fade <= 0) continue;
-      out.push({ s: sp, x: c.x - sp.w / 2, y: c.y - sp.d / 2, alpha: fade < 1 ? fade : null });
+      out.push({ s: sp, x: c.x - sp.w / 2, y: c.y - sp.d / 2, alpha: fade < 1 ? fade : null, beam: { x: c.x + c.dx * 0.85, y: c.y + c.dy * 0.85, h: Math.atan2(c.dy, c.dx), k: fade } });
     }
     for (const b of birds) {
       if (!b.on) continue;

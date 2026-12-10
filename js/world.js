@@ -341,18 +341,23 @@ FRG.World = (function () {
     const storm = view.weather === "Thunderstorm", wet = view.weather === "Rain" || storm;
     const na = nightAlpha(view.hour) + (storm ? 0.16 : wet || view.weather === "Snow" ? 0.08 : view.weather === "Cloudy" ? 0.04 : 0);
     if (na > 0.01) {
-      if (view.gfx === "full" && nightAlpha(view.hour) > 0.15) {
+      // headlights (on Full and Lite): anything drawn can carry beam { x, y, h, k }, a lamp at tile (x, y) aimed at heading h
+      const beams = view.gfx !== "off" && nightAlpha(view.hour) > 0.15 ? view.people.filter((p) => p.beam) : [];
+      const lamps = view.gfx === "full" && nightAlpha(view.hour) > 0.15;
+      if (lamps || beams.length) {
         if (!light || light.width !== VW || light.height !== VH) { light = document.createElement("canvas"); light.width = VW; light.height = VH; }
         const l = light.getContext("2d");
         l.globalCompositeOperation = "source-over"; l.clearRect(0, 0, VW, VH);
         l.fillStyle = `rgba(14,22,52,${na})`; l.fillRect(0, 0, VW, VH);
         l.globalCompositeOperation = "destination-out";
         const glows = [];
-        for (const it of list) { const L = it.s && FRG.Art.lights[it.name]; if (L) for (const g of L) glows.push([(it.X + g[0] - ox) * z, (it.Y + g[1] - oy) * z, g[2] * z]); }
+        if (lamps) for (const it of list) { const L = it.s && FRG.Art.lights[it.name]; if (L) for (const g of L) glows.push([(it.X + g[0] - ox) * z, (it.Y + g[1] - oy) * z, g[2] * z]); }
         for (const [gx, gy, r] of glows) { const gr = l.createRadialGradient(gx, gy, 2, gx, gy, r); gr.addColorStop(0, "rgba(0,0,0,.9)"); gr.addColorStop(1, "rgba(0,0,0,0)"); l.fillStyle = gr; l.fillRect(gx - r, gy - r, r * 2, r * 2); }
+        for (const b of beams) beam(l, b, "rgba(0,0,0,.85)", z);
         ctx.drawImage(light, 0, 0);
         ctx.globalCompositeOperation = "lighter";
         for (const [gx, gy, r] of glows) { const gr = ctx.createRadialGradient(gx, gy, 1, gx, gy, r * 0.6); gr.addColorStop(0, "rgba(255,190,110,.35)"); gr.addColorStop(1, "rgba(255,190,110,0)"); ctx.fillStyle = gr; ctx.fillRect(gx - r, gy - r, r * 2, r * 2); }
+        for (const b of beams) beam(ctx, b, "rgba(255,244,214,.22)", z);
         ctx.globalCompositeOperation = "source-over";
       } else { ctx.fillStyle = `rgba(14,22,52,${na})`; ctx.fillRect(0, 0, VW, VH); }
     }
@@ -372,6 +377,22 @@ FRG.World = (function () {
     // a lightning flash: the whole sky lights up white for a moment
     if (bolt > 0.01) { ctx.fillStyle = `rgba(235,240,255,${(bolt * 0.55).toFixed(3)})`; ctx.fillRect(0, 0, VW, VH); bolt *= Math.pow(0.0025, view.dt / 1000); }
     return list.length;
+  }
+  // a headlight: a cone of light on the ground ahead of a lamp (drawn in tile space, so it lies flat in the iso view),
+  // and a small bright spot at the lamp itself
+  function beam(c, b, col, z) {
+    const [sx, sy] = pix(b.x, b.y), k = b.k || 1, len = 5.5 * k, w = 0.5 + 1.7 * k;
+    c.save();
+    c.setTransform(I.TW * z, I.TH * z, -I.TW * z, I.TH * z, sx, sy);   // tile x -> down-right, tile y -> down-left
+    c.rotate(b.h);
+    const gr = c.createRadialGradient(0, 0, 0.1, 0, 0, len);
+    gr.addColorStop(0, col); gr.addColorStop(0.55, col.replace(/[\d.]+\)$/, (m) => (parseFloat(m) * 0.55).toFixed(3) + ")")); gr.addColorStop(1, col.replace(/[\d.]+\)$/, "0)"));
+    c.fillStyle = gr;
+    c.beginPath(); c.moveTo(0, -0.18 * k); c.lineTo(len, -w); c.quadraticCurveTo(len * 1.12, 0, len, w); c.lineTo(0, 0.18 * k); c.closePath(); c.fill();
+    c.restore();
+    const r = 9 * k * z, g = c.createRadialGradient(sx, sy - 6 * k * z, 0, sx, sy - 6 * k * z, r);
+    g.addColorStop(0, col); g.addColorStop(1, col.replace(/[\d.]+\)$/, "0)"));
+    c.fillStyle = g; c.fillRect(sx - r, sy - 6 * k * z - r, r * 2, r * 2);
   }
   let bolt = 0;
   function flash(k) { bolt = Math.max(bolt, k || 1); }
