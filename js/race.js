@@ -426,6 +426,7 @@ FRG.Race = (function () {
     live = null;
     document.body.classList.remove("racing");
     const el = $("race-hud"); if (el) el.classList.add("hidden");
+    if (FRG.Dash) FRG.Dash.hide();
     if (FRG.Audio) FRG.Audio.engine(0);
     r.races += mode === "race" ? 1 : 0; r.laps += me.laps.length;
     G().addMinutes(15 + me.laps.length * 3); G().useEnergy(4 + me.laps.length);
@@ -482,7 +483,6 @@ FRG.Race = (function () {
     }
     el.classList.remove("hidden");
     el.innerHTML = `<div class="rh-card"><div class="rh-big" id="rh-pos"></div><div id="rh-lap"></div><div id="rh-time"></div><div id="rh-best" class="item-meta"></div></div>
-      <div class="rh-card rh-speed"><div class="rh-big" id="rh-kmh"></div><div class="rpm"><i id="rh-rpm"></i></div><div id="rh-gear" class="item-meta"></div><div id="rh-warn" class="rh-warn"></div></div>
       <canvas class="rh-map" id="rh-map" width="150" height="120"></canvas>
       <div class="rh-count hidden" id="rh-count"></div>
       <div class="rh-help">Arrows: drive &middot; Esc: stop</div>`;
@@ -516,15 +516,19 @@ FRG.Race = (function () {
       const c = mc.getContext("2d"); c.clearRect(0, 0, 150, 120); c.drawImage(live.minimap.cv, 0, 0);
       for (const car of sim.cars) { const [x, y] = live.minimap.at(car.x, car.y); c.fillStyle = car === me ? MY_COL : car.col; c.beginPath(); c.arc(x, y, car === me ? 4 : 3, 0, 7); c.fill(); if (car === me) { c.strokeStyle = "#1d2733"; c.lineWidth = 1.5; c.stroke(); } }
     }
+    // speed, gear and revs on the big dash at the bottom (FRG.Dash): the shift light fills as the engine winds up
+    if (FRG.Dash) {
+      const RL = Sim().REDLINE, warn = me.limit ? "Rev limiter" : me.fade < 0.9 ? "Brakes fading" : me.off ? "Off the track" : me.slide ? "Sliding" : "";
+      FRG.Dash.draw({ kmh: kmh(me.v), dial: { v: me.rpm, min: 0, max: 6000, red: RL * 0.95, ticks: 6, nums: true, label: "RPM x1000" },
+        gear: me.v < -0.2 ? "R" : String(me.gear + 1), gears: Sim().GEARS.map((g, i) => String(i + 1)), gi: me.gear, gearName: `${Math.round(me.rpm / 100) * 100} rpm`,
+        leds: Math.max(0, Math.min(1, (me.rpm - 2600) / (RL * 0.95 - 2600))), flash: !!me.limit || me.rpm > RL * 0.95,
+        bar: null, hint: warn, hintCol: me.limit || me.off ? "#ff8f7a" : "#ffd27a" });
+    }
     if (k === live.hudK) return; live.hudK = k;
     $("rh-pos").textContent = n > 1 ? `P${pos} / ${n}` : "Practice";
     $("rh-lap").textContent = me.finished ? "Finished" : `Lap ${lapNow} of ${sim.laps}`;
     $("rh-time").textContent = secs(lt);
     $("rh-best").textContent = me.best != null ? `Best ${secs(me.best)}` : "";
-    $("rh-kmh").textContent = `${kmh(me.v)} km/h`;
-    const rp = $("rh-rpm"); rp.style.width = Math.min(100, me.rpm / Sim().REDLINE * 100) + "%"; rp.className = me.rpm > Sim().REDLINE * 0.95 ? "hot" : "";
-    $("rh-gear").textContent = me.v < -0.2 ? "Reverse" : `Gear ${me.gear + 1} &middot; ${Math.round(me.rpm / 100) * 100} rpm`.replace("&middot;", "·");
-    $("rh-warn").textContent = me.limit ? "Rev limiter" : me.fade < 0.9 ? "Brakes fading" : me.off ? "Off the track" : me.slide ? "Sliding" : "";
     const cd = $("rh-count");
     if (sim.countdown > 0) { cd.classList.remove("hidden"); cd.textContent = String(Math.ceil(sim.countdown)); }
     else if (sim.time < 0.8) { cd.classList.remove("hidden"); cd.textContent = "GO"; }

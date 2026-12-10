@@ -58,6 +58,7 @@ FRG.Phone = (function () {
     { id: "flip", from: "wade", when: (c) => c.done >= 2 && c.hr >= 17 && c.hr < 23, text: () => "After 5 pm, try fix and flip. Buy a broken machine from me, fix it on your workbench, sell it for more." },
     { id: "bike", from: "ainsley", when: (c) => c.bike, text: () => `The bike's ready! Press ${key("ride")} to get on and off. It stays where you park it.` },
     { id: "loop", from: "ainsley", when: (c) => (c.bike || c.dirt) && (c.hr >= 20 || c.hr < 2), text: () => "The streets are quiet after 8 pm. Ride a lap of town. Start on the road by the garage and try to beat your time." },
+    { id: "jumps", from: "wade", when: (c) => c.dirt && c.f.backVisited, text: () => "Some kids built dirt jumps on the logging road and out in the back country. Hit them fast to fly. Land straight or you lose speed. And brake hard on dirt for a big skid!" },
     { id: "block", from: "college", when: (c) => !!c.s.blockDue, text: (c) => `Your training block is ready. Take the bus from Main Street to ${c.city}. Come to the trades college.` },
     { id: "lvl1", from: "ainsley", when: (c) => c.lvl >= 1, text: () => "Apprentice! Next, rebuild the class engine on the small-engine stand. And there's something under the small tarp in bay 2..." },
     { id: "dirt", from: "ainsley", when: (c) => c.dirt, text: () => `The dirt bike runs! Press ${key("moto")}. Ride it up the old logging road at the top of the trunk road. Watch your gas.` },

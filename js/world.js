@@ -271,11 +271,13 @@ FRG.World = (function () {
     // zoom: the world is drawn z times bigger, so the view covers VW / z by VH / z world pixels
     zoom += (zoomWant - zoom) * Math.min(1, (view.dt || 16) / 90);
     if (Math.abs(zoom - zoomWant) < 0.004) zoom = zoomWant;
-    const z = zoom, vw = VW / z, vh = VH / z;
+    // zk: the camera pulls back a little at speed (FRG.Game); shake: a short jolt in px (a hard landing, a crash)
+    const z = zoom * (view.zk || 1), vw = VW / z, vh = VH / z;
     const [cx, cy] = I.toScreen(view.cam.x, view.cam.y);
     let ox = cx - vw / 2, oy = cy - vh / 2 - 20 / z;
     ox = ground.width <= vw ? (ground.width - vw) / 2 : Math.max(0, Math.min(ground.width - vw, ox));
     oy = ground.height <= vh ? (ground.height - vh) / 2 : Math.max(0, Math.min(ground.height - vh, oy));
+    if (view.shake) { ox += view.shake[0]; oy += view.shake[1]; }
     ox = Math.round(ox * z) / z; oy = Math.round(oy * z) / z;
     vp.ox = ox; vp.oy = oy; vp.z = z;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -310,7 +312,11 @@ FRG.World = (function () {
       const p = it.person;
       if (p && p.alpha != null) ctx.globalAlpha = p.alpha;
       const k = it.k || 1;
-      if (p && p.flip) { ctx.save(); ctx.translate(it.X + it.img.width * k, it.Y); ctx.scale(-1, 1); ctx.drawImage(it.img, 0, 0, it.img.width * k, it.img.height * k); ctx.restore(); }
+      if (p && p.tilt) {   // a bike in the air: turned about its wheels' contact point (nose up off a jump)
+        const w = it.img.width * k, h = it.img.height * k, bx = it.X + w / 2, by = it.Y + h - (p.footY || 4) * k;
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(p.tilt); ctx.drawImage(it.img, -w / 2, -(h - (p.footY || 4) * k), w, h); ctx.restore();
+      }
+      else if (p && p.flip) { ctx.save(); ctx.translate(it.X + it.img.width * k, it.Y); ctx.scale(-1, 1); ctx.drawImage(it.img, 0, 0, it.img.width * k, it.img.height * k); ctx.restore(); }
       else if (k !== 1) ctx.drawImage(it.img, it.X, it.Y, it.img.width * k, it.img.height * k);
       else ctx.drawImage(it.img || it.s.cv, it.X, it.Y);
       if (p && p.alpha != null) ctx.globalAlpha = 1;
@@ -405,5 +411,8 @@ FRG.World = (function () {
     return out;
   }
 
-  return { init, load, refresh, flash, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
+  // draw straight onto this visit's ground picture (skid marks): fn(c, toScreen). Gone when the map is loaded again.
+  function decal(fn) { if (ground) fn(ground.getContext("2d"), I.toScreen); }
+
+  return { init, load, refresh, flash, decal, map: () => M, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
 })();

@@ -385,3 +385,11 @@ body.tester-open .tester-btn { display: none; }
 .rep-stars { display: inline-flex; gap: 1px; vertical-align: -2px; }
 .rep-line .rep-stars svg path { stroke: rgba(90, 64, 20, .35); stroke-width: 1; }
 .up-own { font-size: 13px; font-weight: 700; color: #6b7480; white-space: nowrap; }
+
+/* the dash: speed, gear and revs big at the bottom middle while you ride or drive (FRG.Dash) */
+.dash { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(440px, 94vw); height: auto; pointer-events: none; filter: drop-shadow(0 3px 10px rgba(0,0,0,.35)); }
+body.dash-on .interact { bottom: 158px; }
+body.dash-on .toast { bottom: 156px; }
+body.dash-on .race-hud .rh-help { left: 0; transform: none; }
+.hud-bike .hb-info:empty { display: none; }
+@media (pointer: coarse) { .dash { width: min(380px, 52vw); } body.dash-on .interact, body.dash-on .toast { bottom: 140px; } }

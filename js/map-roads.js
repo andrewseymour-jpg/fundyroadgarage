@@ -255,6 +255,11 @@ FRG.Maps = FRG.Maps || {};
   });
   // the stream turns to a ford where the road crosses it (not a bridge)
   const LM = FRG.Maps.log, lg = LM.ground;
+  // dirt jumps along the logging road (see FRG.Maps.back): x, y, sprite, kick
+  LM.jumps = [[18.6, 36.2, "logJump@y", 1], [12.5, 14.8, "logJump", 1], [27.5, 7.6, "jumpMound", 1], [38.7, 10.5, "logJump@y", 1.2]]
+    .map(([x, y, sprite, kick]) => ({ x, y, r: 0.55, sprite, kick }));
+  const ld = LM.decor;
+  LM.decor = () => ld().concat(LM.jumps.map((j) => ({ sprite: j.sprite, x: j.x - 0.5, y: j.y - 0.5, w: 1, d: 1, block: false })));
   LM.ground = (x, y) => { const g = lg(x, y); return g === "plank" ? "mud" : g; };
 })();
 

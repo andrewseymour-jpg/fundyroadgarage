@@ -400,6 +400,8 @@ FRG.EV = (function () {
 
   return {
     use, drive, hud, hudKey, toggleHeat, trips, update, newDay, onEnter, objective, neededPart, sprites, blocks, park,
-    owned, plugged, tow, COLOR, CAP, PARK, perKm, rangeKm, ev, addCharge
+    owned, plugged, tow, COLOR, CAP, PARK, perKm, rangeKm, ev, addCharge,
+    // for the dash: the power meter (kW out, or back in when negative), regen on, battery %, range
+    meter: () => ({ kw: meterKw, regen: regenOn, pct: pct(), km: rangeKm(50) })
   };
 })();
