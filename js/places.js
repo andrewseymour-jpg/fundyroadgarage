@@ -483,7 +483,6 @@ FRG.Places = (function () {
       case "barnLook": if (FRG.Storm && FRG.Storm.place("barn")) return; if (FRG.Events && FRG.Events.place("barnLook")) return; return msg("Coldwell Dairy", "<p>Sixty cows, a milking parlour and a hayloft. The barn smells like hay and diesel.</p>");
       case "shoreBench": return msg("Shore trail", `<p>${G().state.timeMin / 60 % 24 < 12 ? "The tide is out. Red mud flats stretch for a kilometre." : "The tide is coming in fast. Twice a day, the bay fills and empties."} Gulls everywhere.</p>`);
       case "lookout": case "mine": case "cove": case "campfire": return FRG.Trail.place(s.id);
-      case "swings": return msg("Playground", "<p>You swing for a minute. Nobody's watching. It's great.</p>");
       case "pool": return msg("Outdoor pool", st().season === "Summer" ? "<p>Open 1 to 8 every day. Lessons in the morning.</p>" : "<p>Closed for the season. The water is covered for the winter.</p>");
       case "ballField": return msg("Ball field", "<p>The town team plays here on summer nights. Somebody left a glove on the bench.</p>");
       case "desk": return FRG.Jobs.openBoard();

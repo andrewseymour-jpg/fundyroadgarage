@@ -51,6 +51,7 @@ FRG.Phone = (function () {
     { id: "arrows", from: "ainsley", when: (c) => c.s.dayCount >= 1, text: () => "Not sure where to go? Follow the orange arrow. It shows your next step." },
     { id: "firstJob", from: "ainsley", when: (c) => c.done >= 1, text: (c) => `Good work on your first job! Finish ${G().jobsToNext()} more and you can take your first training block in ${c.city}.` },
     { id: "bikeFrame", from: "wade", when: (c) => c.done >= 1 && !c.f.bikeFrame, text: () => "Hey, it's Wade at the salvage yard. I've got an old bike frame here. Fix it up and you can ride around town." },
+    { id: "park", from: "ainsley", when: (c) => c.s.dayCount >= 2 && c.hr >= 12 && c.hr < 18, text: () => "Take a break now and then. Sit on a bench, kick the ball on the school field, try the swings in the park. Just walk up to things." },
     { id: "diner", from: "diner", when: (c) => c.s.energy < 30, text: () => "Running low? A hot meal gives you energy. We're on Main Street." },
     { id: "library", from: "ainsley", when: (c) => c.done >= 2, text: () => "The library on Main Street has repair manuals. A new one opens each time you do a new kind of job." },
     { id: "book", from: "ainsley", when: (c) => c.done >= 3, text: () => "The library has a collection book now. Every machine, part and fault you find goes in it. Fill a page for a $25 bonus." },

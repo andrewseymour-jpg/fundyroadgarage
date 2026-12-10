@@ -232,6 +232,8 @@ FRG.Game = (function () {
     const s = dt / 1000;
     const tired = state.energy <= 0;
     if (tired && state.riding && !onMoto() && !onCar() && !FRG.World.map().transit) { parkRide(state.ride); stepOff(); state.riding = false; refreshLook(); toast("You're out of energy. Eat something at the diner.", "bad"); }
+    // sitting on a bench, on a swing, down the slide (FRG.Play): no walking meanwhile
+    if (FRG.Play && FRG.Play.hold(s, state.riding ? null : inputDir(), player, state.riding)) { player.vx = player.vy = 0; return false; }
     const x0 = player.x, y0 = player.y;
     const moved = !state.riding ? walk(s, tired) : player.z > 0 ? fly(s) : onCar() ? rideCar(s) : onMoto() ? rideMoto(s) : rideBike(s);
     if (state.riding) { checkJump(s); rideFx(s); } else { player.skid = 0; skidLast = null; skidLen = 0; }
@@ -904,14 +906,14 @@ FRG.Game = (function () {
     const mapId = FRG.World.map().id;
     const raceCars = playing && FRG.Race ? FRG.Race.sprites(mapId) : [];
     // in the air: the bike is drawn lifted, with its shadow left on the ground
-    player.lift = player.z > 0 ? player.z : 0;
+    player.lift = player.z > 0 ? player.z : player.seat || 0;   // or up on a seat (FRG.Play)
     const fx = playing && FRG.Fx ? FRG.Fx.sprites() : [];
-    if (player.lift > 0.5 && FRG.Fx) { const img = FRG.Fx.shadow(player.lift); fx.push({ x: player.x - 0.02, y: player.y - 0.02, img, footY: img.height / 2, r: 0.1 }); }
+    if (player.z > 0.5 && FRG.Fx) { const img = FRG.Fx.shadow(player.lift); fx.push({ x: player.x - 0.02, y: player.y - 0.02, img, footY: img.height / 2, r: 0.1 }); }
     // headlights after dark (FRG.World draws them): a car's two lamps, the dirt bike's one, a small bicycle lamp
-    const fw = onCar() ? 0.55 : 0.3;
-    player.beam = state.riding && !racing ? { x: player.x + Math.cos(player.h) * fw, y: player.y + Math.sin(player.h) * fw, h: player.h, k: onCar() ? 1 : onMoto() ? 0.85 : 0.45 } : null;
+    const fw = onCar() ? 0.95 : 0.35;
+    player.beam = state.riding && !racing ? { x: player.x + Math.cos(player.h) * fw, y: player.y + Math.sin(player.h) * fw, h: player.h, k: onCar() ? 1 : onMoto() ? 0.85 : 0.45, z: onCar() ? 12 : onMoto() ? 19 : 15, two: onCar() ? 0.26 : 0 } : null;
     const people = racing ? raceCars.concat(FRG.Life.list(), fx)
-      : player.img ? [player].concat(fx, playing ? npcs().concat(parkedBikes(mapId), FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : [], raceCars) : []) : [];
+      : player.img ? [player].concat(fx, playing ? npcs().concat(parkedBikes(mapId), FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Play ? FRG.Play.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : [], raceCars) : []) : [];
     // the camera follows smoothly, looking a little ahead when you move fast (in a race: your race car)
     const fo = racing ? FRG.Race.focus() : null;
     const vx = fo ? fo.vx : state.riding ? Math.cos(player.h) * player.v : player.vx, vy = fo ? fo.vy : state.riding ? Math.sin(player.h) * player.v : player.vy;
@@ -924,6 +926,7 @@ FRG.Game = (function () {
     cam.zk = (cam.zk || 1) + (zkWant - (cam.zk || 1)) * Math.min(1, dt / 500);
     if (Math.abs(cam.zk - 1) < 0.002) cam.zk = 1;
     FRG.World.render({ people, cam, zk: cam.zk, shake: FRG.Fx ? FRG.Fx.offset() : null, hour: hour(), weather: state.weather, season: state.season, dark: playing && FRG.Storm ? FRG.Storm.dark(mapId) : 0, gfx: FRG.Settings.gfx(), dt });
+    if (playing && !racing && FRG.Play) FRG.Play.draw();
     if (playing && !racing && FRG.Guide) FRG.Guide.draw(dt);
     if (playing) { updateHUD(); updateObjective(); }
     if (FRG.Audio && FRG.Audio.squeal) FRG.Audio.squeal(racing && !modalOpen() ? FRG.Race.squeal() : playing && !modalOpen() && !player.skidLoose ? (player.skid || 0) * 0.8 : 0);
