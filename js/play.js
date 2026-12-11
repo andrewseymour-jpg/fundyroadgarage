@@ -19,15 +19,20 @@ window.FRG = window.FRG || {};
  */
 FRG.Play = (function () {
   const W = () => FRG.World, U = Math.PI / 2;
-  // [x, y, face, z, tx, ty, go]: sit at (x, y) facing `face` (radians), seat z px up; you get there by walking into
-  // (tx, ty) heading `go` (default: backing into it from in front; a picnic bench you step into from behind)
+  // [x, y, face, z, tx, ty, go, under]: sit at (x, y) facing `face` (radians), seat z px up; you get there by walking
+  // into (tx, ty) heading `go` (default: backing into it from in front; a picnic bench you step into from behind).
+  // under: a seat under a roof (the gazebo), so you're drawn in order (seen faintly through the roof), not on top.
+  // A map can list its own seats too (M.seats, in map tiles): the end of the wharf.
   const SEATS = {
     bench: [[0.5, 0.5, U, 12, 0.5, 0.62]],
     picnic: [[0.5, 0.15, U, 8, 0.5, -0.25, U], [0.5, 0.85, -U, 8, 0.5, 1.25, -U]],
     bleachers: [[0.5, 0.49, U, 16, 0.5, 1.22], [1.5, 0.49, U, 16, 1.5, 1.22]],
     bleachersBack: [[0.5, 0.49, -U, 16, 0.5, -0.22], [1.5, 0.49, -U, 16, 1.5, -0.22]],
     busStop: [[0.5, 0.58, U, 9, 0.5, 1.1]],
-    lifeguard: [[0.5, 0.5, 0, 39, 1.12, 0.5]]
+    lifeguard: [[0.5, 0.5, 0, 39, 1.12, 0.5]],
+    // the gazebo: benches along its two back walls, in through the gap in the front rail
+    gazebo: [[0.65, 0.38, U, 11, 0.65, 0.5, -U, true], [1.35, 0.38, U, 11, 1.35, 0.5, -U, true],
+      [0.38, 0.95, 0, 11, 0.5, 0.95, Math.PI, true], [0.38, 1.5, 0, 11, 0.5, 1.5, Math.PI, true]]
   };
   // the playground (from its corner): two swings, and the slide (climb from the back, slide out the front)
   const SWINGS = [[0.95, 0.7], [1.65, 0.7]], SLIDE = { at: [2.25, 1.5], top: [2.25, 2.12], end: [2.25, 3.3], z: 27 };
@@ -64,9 +69,11 @@ FRG.Play = (function () {
   let M = null, seats = [], playgrounds = [], swings = [], props = [], seen = {}, mode = null, cur = null, thought = null, gap = 0;
   function scan() {
     M = W().map(); seats = []; playgrounds = []; swings = []; props = []; seen = {}; mode = null; cur = null; thought = null;
+    const addSeat = ([x, y, face, z, tx, ty, go, under], ox, oy) => seats.push({ x: ox + x, y: oy + y, face, z, tx: ox + tx, ty: oy + ty, go: go == null ? face + Math.PI : go, under: !!under });
+    for (const q of M.seats || []) addSeat(q, 0, 0);
     for (const o of W().objects()) {
       const name = o.name, base = name.replace("@y", "");
-      if (SEATS[name]) for (const [x, y, face, z, tx, ty, go] of SEATS[name]) seats.push({ x: o.dx + x, y: o.dy + y, face, z, tx: o.dx + tx, ty: o.dy + ty, go: go == null ? face + Math.PI : go });
+      if (SEATS[name]) for (const q of SEATS[name]) addSeat(q, o.dx, o.dy);
       if (name === "playground") {
         playgrounds.push({ x: o.dx, y: o.dy });
         for (const [x, y] of SWINGS) swings.push({ x: o.dx + x, y: o.dy + y, a: 0, amp: 0, ph: 0, me: false });
@@ -91,7 +98,7 @@ FRG.Play = (function () {
     const look = sitLook();
     if (mode === "sit") {
       if (input) { stand(p); return false; }
-      p.img = look.frame(FRG.People.dirOf(Math.cos(cur.face), Math.sin(cur.face), 8)); p.seat = cur.z - 11; p.footY = FRG.People.SIT_FOOT_Y; p.top = true;
+      p.img = look.frame(FRG.People.dirOf(Math.cos(cur.face), Math.sin(cur.face), 8)); p.seat = cur.z - 11; p.footY = FRG.People.SIT_FOOT_Y; p.top = !cur.under;
       return true;
     }
     if (mode === "swing") {
