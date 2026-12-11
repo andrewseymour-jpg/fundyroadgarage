@@ -153,6 +153,9 @@ FRG.Maps.fundy = (function () {
     // up to the swings and the slide (FRG.Play)
     put("sandPit", 3, 14, 3, 3, false); out[out.length - 1].flat = true;
     put("playground", 3, 14, 3, 3); out[out.length - 1].walls = [[0.22, 0.35, 0.38, 1.05], [1.92, 0.35, 2.08, 1.05], [1.85, 1.75, 2.65, 3.0]]; put("gazebo", 7, 10, 2, 2);
+    // the gazebo: only its posts and rails block (benches inside, a gap in the front rail to walk in)
+    out[out.length - 1].walls = [[0.12, 0.12, 0.28, 0.28], [1.72, 0.12, 1.88, 0.28], [0.12, 1.72, 0.28, 1.88], [1.72, 1.72, 1.88, 1.88],
+      [0.12, 1.7, 0.72, 1.82], [1.28, 1.7, 1.88, 1.82], [1.7, 0.12, 1.82, 1.88]];
     for (const [x, y] of [[3, 12], [5, 12], [4, 12]]) put("reeds", x, y, 1, 1, false);
     put("bench", 5, 13, 1, 1, false); put("bench", 9, 12, 1, 1, false);
     put("picnic", 9, 11); put("picnic", 10, 14); put("flowers", 7, 14, 1, 1, false); put("flowers", 7, 17, 1, 1, false);
@@ -276,6 +279,8 @@ FRG.Maps.fundy = (function () {
     id: "fundy", name: "Fundy Road", W: N, H: N, outdoor: true, bg: "#47723e",
     ground, edge: (x, y) => (y >= 41 ? "water" : "woods"), paint, isRoad,
     buildings: BUILDINGS, decor, life: LIFE, looks: LOOKS,
+    // sit on the end of the wharf, legs over the water (FRG.Play): walk out to the end
+    seats: [[30.6, 45.9, Math.PI / 2, 0, 30.6, 45.75, Math.PI / 2], [31.4, 45.9, Math.PI / 2, 0, 31.4, 45.75, Math.PI / 2]],
     spots: [
       { id: "busStop", x: BUS_STOP[0] + 0.5, y: BUS_STOP[1] + 1.2, r: 1.4, label: "Bus stop", verb: "check the bus times" },
       { id: "trailhead", x: TRAILHEAD[0], y: TRAILHEAD[1] + 0.6, r: 1.4, label: "Old logging road", verb: "look", when: () => !(FRG.Game.state.riding && FRG.Game.state.ride === "dirt") },

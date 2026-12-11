@@ -367,7 +367,10 @@ window.FRG = window.FRG || {};
     gazebo: () => I.sprite(2, 2, 70, (c, P) => {
       box(c, P, 0.1, 0.1, 0, 1.8, 1.8, 4, "#c9bfa8");
       [[0.2, 0.2], [1.8, 0.2], [0.2, 1.8], [1.8, 1.8]].forEach(([x, y]) => box(c, P, x - 0.05, y - 0.05, 4, 0.1, 0.1, 34, "#f4efe4"));
-      box(c, P, 0.15, 1.75, 10, 1.7, 0.05, 2, "#f4efe4"); box(c, P, 1.75, 0.15, 10, 0.05, 1.7, 2, "#f4efe4");
+      // benches along the two back walls (sit on them: FRG.Play), drawn before the posts and rails in front
+      box(c, P, 0.3, 0.22, 7, 1.4, 0.28, 4, "#a8784e"); box(c, P, 0.22, 0.6, 7, 0.28, 1.15, 4, "#a8784e");
+      // the rails on the two near sides, with a gap in the front one to walk in
+      box(c, P, 0.15, 1.75, 10, 0.55, 0.05, 2, "#f4efe4"); box(c, P, 1.3, 1.75, 10, 0.55, 0.05, 2, "#f4efe4"); box(c, P, 1.75, 0.15, 10, 0.05, 1.7, 2, "#f4efe4");
       poly(c, [P(-0.05, 2.05, 38), P(2.05, 2.05, 38), P(1, 1, 62)], "#2f7d6d");
       poly(c, [P(2.05, -0.05, 38), P(2.05, 2.05, 38), P(1, 1, 62)], shade("#2f7d6d", 0.8));
       box(c, P, 0.97, 0.97, 62, 0.06, 0.06, 5, "#e0b23b");
