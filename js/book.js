@@ -54,6 +54,10 @@ FRG.Book = (function () {
   };
   // parts: a drawing (if one fits) and a line about it
   const PARTS = {
+    solarKit: ["solarRadio", "A panel charges a battery all day. The battery runs a radio day and night."],
+    pumpHose: ["minePump", "A wide hose with a strainer on the end, so the pump only sucks up water."],
+    hullKit: ["boatHull", "New planks, copper nails that won't rust in salt water, and caulking for the seams."],
+    outboardKit: ["outboard", "A new water pump impeller, a spark plug and fuel line for an old outboard."],
     sparkPlug: ["plugGood", "Makes the spark that lights the fuel in a small engine."],
     wheelBearing: ["wheelBearing", "Steel balls in grease let the wheel spin with little friction."],
     acSeal: ["acSystem", "New O-rings stop the leak, then the system is filled by weight."],
@@ -104,7 +108,7 @@ FRG.Book = (function () {
     headKit: ["fourStroke", "Seals the head to the engine block. Comes with a new exhaust valve."],
     ev12v: ["ev", "An electric car still has a small 12 volt battery to wake it up."]
   };
-  const PART_HINT = { chainLube: "Sold at Bayside Parts. Your old bike frame needs it.", pistonRings: "Sold at Bayside Parts. The dirt bike rebuild needs them." };
+  const PART_HINT = { chainLube: "Sold at Bayside Parts. Your old bike frame needs it.", pistonRings: "Sold at Bayside Parts. The dirt bike rebuild needs them.", solarKit: "Sold at Bayside Parts. The fire lookout's radio needs it.", pumpHose: "Sold at Bayside Parts. The flooded old mine needs it.", hullKit: "Sold at Bayside Parts. Walt's old boat needs it.", outboardKit: "Sold at Bayside Parts. Walt's old boat needs it." };
   const TRAIL = { bowl: "Dirt bike: fuel valve off", plug: "Dirt bike: soaked spark plug", chain: "Dirt bike: chain off" };
   const TRAIL_PIC = { bowl: "carb", plug: "plugFouled", chain: "chainDrive" };
 

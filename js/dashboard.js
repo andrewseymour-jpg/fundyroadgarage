@@ -10,6 +10,8 @@ window.FRG = window.FRG || {};
  *   Write-ups  every 3C write-up and optional note, filterable by outcome and student
  *   Skill wall each student's tier per system (FRG.Grades.skills, the same rule the game uses), in the student list,
  *              the student detail and the class view
+ *   Skills     Mr. Ainsley's skills check (FRG.Assess): start, Level 3 and Red Seal scores per area, next to the
+ *              student's in-game accuracy in the same areas (student list and detail, gradebook CSV)
  *   Flags      low accuracy, heavy guessing, not playing for 5+ class days, Level 1 rebuild not done
  *   Settings   target level, recent-attempt weight, unit focus, practice blocks, class days off
  *   Export     gradebook CSV and raw events CSV
@@ -71,8 +73,41 @@ FRG.Dashboard = (function () {
       jobs, guessed, tested: jobs.length - guessed, hinted, events, hintRate: events.length ? hinted / events.length : null,
       rebuild: !!f.classRebuild, play, writeups: jobs.filter((l) => l.note), skills
     };
+    st.check = checkOf(s);
     st.flags = flagsFor(st);
     return st;
+  }
+  // Mr. Ainsley's skills check (FRG.Assess): the starting baseline, then the same questions at Level 3 and Red Seal
+  const A = FRG.Assess, CHECKS = ["pre", "mid", "post"];
+  function checkOf(s) {
+    if (!A) return null;
+    const a = s.assess && typeof s.assess === "object" ? s.assess : {}, out = { any: false };
+    CHECKS.forEach((k) => {
+      const r = a[k] && typeof a[k] === "object" && a[k].ans && typeof a[k].ans === "object" ? a[k] : null;
+      out[k] = r ? { score: A.total(r), n: Object.keys(r.ans).filter((id) => A.byId(id)).length, unsure: A.unsure(r), areas: A.scores(r), game: r.game || null, day: r.day, at: String(r.at || "").slice(0, 10) } : null;
+      if (r) out.any = true;
+    });
+    out.now = A.gameScores(s.events);
+    return out;
+  }
+  function checkCell(c) {
+    if (!c || !c.any) return `<span class="none">not taken</span>`;
+    const parts = CHECKS.map((k) => (c[k] ? `${c[k].score}/${c[k].n}` : "-"));
+    const first = c.pre || c.mid, last = c.post || c.mid;
+    const gain = first && last && first !== last ? last.score - first.score : null;
+    return `${parts.join(" &rarr; ")}${gain == null ? "" : ` <span class="tag ${gain > 0 ? "good" : gain < 0 ? "bad" : ""}">${gain >= 0 ? "+" : ""}${gain}</span>`}`;
+  }
+  function checkCard(c) {
+    if (!A) return "";
+    if (!c || !c.any) return `<div class="card"><h2>Skills check</h2><p class="dim">Not taken yet. Mr. Ainsley asks ten questions when a new player starts, then the same ten at Apprentice Level 3 and at Red Seal. Nothing is marked in the game.</p></div>`;
+    const cell = (r, id) => (r ? `${r.areas[id].ok}/${r.areas[id].n}` : `<span class="none">-</span>`);
+    const game = (g, id) => (g && g[id] && g[id].pct != null ? `${g[id].pct}%` : `<span class="none">-</span>`);
+    return `<div class="card"><h2>Skills check</h2><p class="help">Ten questions, two per area, the same each time. Answers are never marked in the game. "In the game" is the student's accuracy on graded answers in that area.</p>
+      <div class="scroll"><table><tr><th>Area</th>${CHECKS.map((k) => `<th class="num">${esc(A.KINDS[k])}${c[k] ? `<div class="dim">${esc(c[k].at || "day " + c[k].day)}</div>` : ""}</th>`).join("")}<th class="num">In the game, now</th></tr>
+        ${A.AREAS.map((ar) => `<tr><td><b>${esc(ar.name)}</b></td>${CHECKS.map((k) => `<td class="num">${cell(c[k], ar.id)}</td>`).join("")}<td class="num">${game(c.now, ar.id)}</td></tr>`).join("")}
+        <tr><td><b>Total right</b></td>${CHECKS.map((k) => `<td class="num"><b>${c[k] ? `${c[k].score}/${c[k].n}` : "-"}</b></td>`).join("")}<td></td></tr>
+        <tr><td>"I'm not sure"</td>${CHECKS.map((k) => `<td class="num">${c[k] ? c[k].unsure : "-"}</td>`).join("")}<td></td></tr>
+      </table></div></div>`;
   }
   function flagsFor(st) {
     const out = [];
@@ -153,11 +188,11 @@ FRG.Dashboard = (function () {
     if (detail) return viewStudent(students.find((s) => s.name === detail));
     if (!students.length) return `<div class="card"><p>No students yet.</p></div>`;
     return `<div class="card"><h2>Students</h2><p class="help">Click a student for their detail.</p><div class="scroll"><table>
-      <tr><th>Student</th><th>Level</th><th class="num">Time</th><th>Last played</th><th class="num">Jobs</th><th class="num">Tested / guessed</th><th class="num">Hinted answers</th><th>Overall</th><th>Skill wall</th><th>Flags</th></tr>
+      <tr><th>Student</th><th>Level</th><th class="num">Time</th><th>Last played</th><th class="num">Jobs</th><th class="num">Tested / guessed</th><th class="num">Hinted answers</th><th>Overall</th><th>Skills check<div class="dim">start &rarr; L3 &rarr; Red Seal</div></th><th>Skill wall</th><th>Flags</th></tr>
       ${students.map((s) => `<tr class="click" data-st="${esc(s.name)}"><td><b>${esc(s.name)}</b></td><td>${esc(lvlShort(s.level))}</td>
         <td class="num">${s.hasPlay ? hrs(s.hours) : "-"}</td><td>${esc(s.last || "-")}</td><td class="num">${s.jobs.length}</td>
         <td class="num">${s.tested} / ${s.guessed}</td><td class="num">${s.hintRate == null ? "-" : Math.round(s.hintRate * 100) + "%"}</td>
-        <td>${pctCell(s.overall, 0)}</td><td>${skillTags(s)}</td><td>${s.flags.map((f) => `<span class="tag bad">${esc(f.kind === "low" ? `low (${f.n})` : f.kind === "guess" ? "guessing" : f.kind === "away" ? "away" : "rebuild")}</span>`).join("")}</td></tr>`).join("")}
+        <td>${pctCell(s.overall, 0)}</td><td>${checkCell(s.check)}</td><td>${skillTags(s)}</td><td>${s.flags.map((f) => `<span class="tag bad">${esc(f.kind === "low" ? `low (${f.n})` : f.kind === "guess" ? "guessing" : f.kind === "away" ? "away" : "rebuild")}</span>`).join("")}</td></tr>`).join("")}
     </table></div></div>`;
   }
 
@@ -188,6 +223,7 @@ FRG.Dashboard = (function () {
           </div>
         </div>
       </div>
+      ${checkCard(s.check)}
       <div class="card"><h2>Skill wall</h2><div class="scroll"><table><tr><th>System</th><th>Tier</th><th class="num">Jobs done</th><th class="num">Clean at 70 / 80 / 90%</th><th>Next tier</th></tr>
         ${G.SYSTEMS.map((y) => { const k = s.skills[y.id], t = k.shown;
           const next = t >= 3 ? "Top tier" : G.skillNext({ next: { left: Math.max(1, G.TIERS[t].n - k.count[t]), min: G.TIERS[t].min } }, y);
@@ -265,7 +301,9 @@ FRG.Dashboard = (function () {
       <div class="card"><h2>Raw events</h2><p class="help">Every graded answer: student, date, game day, level, outcome, score, weight, hinted, job, step, and whether it counts toward the grade.</p>
         <button class="btn" id="x-events">Download events CSV</button></div>
       <div class="card"><h2>Write-ups</h2><p class="help">Every job's write-up and note.</p>
-        <button class="btn" id="x-writeups">Download write-ups CSV</button></div>`;
+        <button class="btn" id="x-writeups">Download write-ups CSV</button></div>
+      ${A ? `<div class="card"><h2>Skills check answers</h2><p class="help">Every answer from Mr. Ainsley's skills check: student, which check, question, area, the answer picked, and whether it was right, wrong or "not sure".</p>
+        <button class="btn" id="x-checks">Download skills check CSV</button></div>` : ""}`;
   }
 
   /* ------------------------------------------------------------------ CSV */
@@ -282,9 +320,11 @@ FRG.Dashboard = (function () {
   const stamp = () => G.today();
   function gradebookRows() {
     const head = ["Student", "Level", "Hours", "Last played", "Jobs", "Tested", "Guessed", "Overall %"]
-      .concat(G.OUTCOMES.map((o) => o.id + " %"), G.UNITS.map((u) => u + " %"), G.SYSTEMS.map((y) => y.name + " tier"));
+      .concat(G.OUTCOMES.map((o) => o.id + " %"), G.UNITS.map((u) => u + " %"), G.SYSTEMS.map((y) => y.name + " tier"),
+        A ? CHECKS.map((k) => `Skills check: ${A.KINDS[k]} (of 10)`) : []);
     return [head].concat(students.map((s) => [s.name, lvlName(s.level), s.hasPlay ? s.hours.toFixed(1) : "", s.last || "", s.jobs.length, s.tested, s.guessed, s.overall == null ? "" : s.overall]
-      .concat(G.OUTCOMES.map((o) => (s.grades[o.id] && s.grades[o.id].pct != null ? s.grades[o.id].pct : "")), G.UNITS.map((u) => (s.units[u] == null ? "" : s.units[u])), G.SYSTEMS.map((y) => (s.skills[y.id].shown ? G.TIERS[s.skills[y.id].shown - 1].name : "")))));
+      .concat(G.OUTCOMES.map((o) => (s.grades[o.id] && s.grades[o.id].pct != null ? s.grades[o.id].pct : "")), G.UNITS.map((u) => (s.units[u] == null ? "" : s.units[u])), G.SYSTEMS.map((y) => (s.skills[y.id].shown ? G.TIERS[s.skills[y.id].shown - 1].name : "")),
+        A ? CHECKS.map((k) => (s.check && s.check[k] ? s.check[k].score : "")) : [])));
   }
   function eventRows() {
     const rows = [["Student", "Date", "Game day", "Level", "Outcome", "Score %", "Weight", "Hinted", "Job", "Step", "Counts"]];
@@ -293,6 +333,22 @@ FRG.Dashboard = (function () {
       rows.push([s.name, e[E.date], e[E.day], e[E.level], e[E.outcome], e[E.score], e[E.weight], e[E.hinted] ? "yes" : "no", e[E.job], e[E.step],
         practice ? "practice" : e[E.level] <= set.target ? "grade" : "enrichment"]);
     }));
+    return rows;
+  }
+  function checkRows() {
+    const rows = [["Student", "Check", "Date", "Game day", "Level", "Question", "Area", "Outcome", "Answer picked", "Result"]];
+    students.forEach((s) => {
+      const a = s.save.assess && typeof s.save.assess === "object" ? s.save.assess : {};
+      CHECKS.forEach((k) => {
+        const r = a[k]; if (!r || !r.ans || typeof r.ans !== "object") return;
+        Object.keys(r.ans).forEach((id) => {
+          const q = A.byId(id); if (!q) return;
+          const p = Number(r.ans[id]);
+          rows.push([s.name, A.KINDS[k], String(r.at || "").slice(0, 10), r.day == null ? "" : r.day, r.level == null ? "" : r.level, q.q, A.AREAS.find((x) => x.id === q.area).name, q.out || "",
+            p === -1 ? A.NOT_SURE : q.o[p] == null ? "" : q.o[p], p === 0 ? "right" : p === -1 ? "not sure" : "wrong"]);
+        });
+      });
+    });
     return rows;
   }
   function writeupRows() {
@@ -317,6 +373,7 @@ FRG.Dashboard = (function () {
     if ($("s-save")) $("s-save").onclick = saveSettings;
     if ($("x-grades")) $("x-grades").onclick = () => download(`${code}-gradebook-${stamp()}.csv`, gradebookRows());
     if ($("x-events")) $("x-events").onclick = () => download(`${code}-events-${stamp()}.csv`, eventRows());
+    if ($("x-checks")) $("x-checks").onclick = () => download(`${code}-skills-check-${stamp()}.csv`, checkRows());
     if ($("x-writeups")) $("x-writeups").onclick = () => download(`${code}-writeups-${stamp()}.csv`, writeupRows());
   }
   function rebuild() {

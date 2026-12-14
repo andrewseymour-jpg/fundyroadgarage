@@ -71,9 +71,10 @@ FRG.RaceSim = (function () {
     return race;
   }
 
-  // how fast the steering can turn the nose (rad/s) at a speed: quick when slow, and at speed a little more than the
-  // tyres can follow (gw, the turn rate grip allows), so a held key turns hard and the tail can step out a bit
-  const steerMax = (sp, gw) => Math.min(3.2, 44 / (sp + 9), gw == null ? 9 : gw * 1.4 + 0.25);
+  // how fast the steering can turn the nose (rad/s) at a speed: quick when slow, and at speed just past what the
+  // tyres can follow (gw, the turn rate grip allows), so a held key turns tight and the front leads; brake while
+  // turning (x1.5) to step the tail out for a drift
+  const steerMax = (sp, gw) => Math.min(3.8, 56 / (sp + 9), gw == null ? 9 : gw * 1.2 + 0.3);
   const FRONT = 0.38;   // tiles from the middle of the car to the front wheels
   const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   function lateral(race, c) {
@@ -162,7 +163,7 @@ FRG.RaceSim = (function () {
     // the front tyres give up too as the slide grows (a steady drift, not a spin); brake while turning to throw the
     // tail out on purpose (the weight moves onto the front tyres)
     const into = Math.max(0, Math.min(1, (wrap(c.h - c.vh) * Math.sign(c.steer)) / 0.55));
-    const dh = c.steer * steerMax(sp, gripW) * (1 - 0.6 * into) * (inp.brake && sp > 8 ? 1.35 : 1) * (back ? -1 : 1) * dt;
+    const dh = c.steer * steerMax(sp, gripW) * (1 - 0.4 * into) * (inp.brake && sp > 8 ? 1.5 : 1) * (back ? -1 : 1) * dt;
     if (sp > 0.5 && !back) {                       // pivot on the front axle: the rear swings out, not the nose
       c.x += (Math.cos(c.h) - Math.cos(c.h + dh)) * FRONT; c.y += (Math.sin(c.h) - Math.sin(c.h + dh)) * FRONT;
     }
@@ -170,7 +171,7 @@ FRG.RaceSim = (function () {
     let slip = wrap(c.h - c.vh);
     // the tyres pull the path round toward the nose: hard while gripping, a little less once sliding
     const sliding = Math.abs(slip) > 0.16;
-    const pull = Math.min(Math.abs(slip) * 14, gripW * (sliding ? 0.9 : 1.05));
+    const pull = Math.min(Math.abs(slip) * 14, gripW * (sliding ? 1.06 : 1.18));
     const turn = Math.sign(slip) * Math.min(Math.abs(slip), pull * dt);
     c.vh += turn; slip -= turn;
     // no spinning out: the nose never gets more than 0.6 rad from the path

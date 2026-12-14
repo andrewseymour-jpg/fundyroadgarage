@@ -393,3 +393,23 @@ body.dash-on .toast { bottom: 156px; }
 body.dash-on .race-hud .rh-help { left: 0; transform: none; }
 .hud-bike .hb-info:empty { display: none; }
 @media (pointer: coarse) { .dash { width: min(380px, 52vw); } body.dash-on .interact, body.dash-on .toast { bottom: 140px; } }
+
+/* ---------------- town lap stopwatch (FRG.Loop) */
+.lap-watch { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); pointer-events: none; z-index: 4;
+  background: rgba(29, 39, 51, .9); color: var(--paper); border-radius: 10px; padding: 6px 16px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.lap-watch .lw-label { font-size: 11px; color: var(--amber); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.lap-watch .lw-time { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.lap-watch .lw-sub { font-size: 12px; color: #c9d1d9; font-variant-numeric: tabular-nums; }
+.lap-watch.good .lw-time { color: #9ff0b8; }
+.lap-watch.alarm { border-color: #ff8f7a; }
+.lap-watch.alarm .lw-label, .lap-watch.alarm .lw-time { color: #ff8f7a; }
+#fire-watch { top: 150px; }
+.lk canvas { width: 100%; height: auto; display: block; border-radius: 8px; cursor: grab; touch-action: none; }
+.lk-note { margin: 8px 0 4px; min-height: 1.4em; }
+.lk-ask .pick.right { border-color: #9ff0b8; }
+.lk-ask .pick.wrong { border-color: #ff8f7a; opacity: .6; }
+@media (max-width: 900px) { .lap-watch { top: 130px; } }
+
+/* ---------------- Mr. Ainsley's skills check (FRG.Assess): a picked answer, never marked right or wrong */
+.pick.chosen { border-color: var(--amber-d); background: #fbecd2; box-shadow: 0 0 0 2px rgba(232,162,58,.35); }
+.pick.as-unsure { color: #5b6571; font-style: italic; }

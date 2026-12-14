@@ -292,6 +292,12 @@ FRG.Tester = (function () {
       ${FRG.Book ? `<h4>Collection book</h4>
       <p class="t-dim">${Object.entries(FRG.Book.counts()).map(([k, c]) => `${({ m: "Machines", p: "Parts", f: "Faults" })[k]} ${c.got}/${c.of}`).join(", ")}</p>
       <div><button class="t-b" id="t-bk-fill">Fill all</button><button class="t-b" id="t-bk-clear">Clear</button><button class="t-b" id="t-bk-re">Back-fill from log</button><button class="t-b" id="t-bk-open">Open</button></div>` : ""}
+      ${FRG.Assess ? `<h4>Mr. Ainsley's skills check</h4>
+      <p class="t-dim">${Object.entries(FRG.Assess.KINDS).map(([k, n]) => { const r = (st().assess || {})[k]; return `${n}: ${r ? `${r.score}/${Object.keys(r.ans).length} (${FRG.Assess.unsure(r)} not sure)` : "not taken"}`; }).join(" &middot; ")}. Due now: ${esc(FRG.Assess.due() || "none")}.</p>
+      <div>${Object.entries(FRG.Assess.KINDS).map(([k, n]) => `<button class="t-b" data-as="${k}">Run ${esc(n.toLowerCase())}</button>`).join("")}<button class="t-b" id="t-as-clear">Clear</button></div>` : ""}
+      ${FRG.Backwoods ? `<h4>Back country</h4>
+      <p class="t-dim">${esc(FRG.Backwoods.status())}</p>
+      <div>${[["fire", "Fire at the lookout"], ["call", "Start the fire call"], ["radio", "Radio task"], ["mine", "Mine flooding"], ["boat", "Boat to fix"], ["fixed", "Boat fixed, at the cove"], ["reset", "Reset"]].map(([k, n]) => `<button class="t-b" data-bw="${k}">${n}</button>`).join("")}</div>` : ""}
       <h4>Flags</h4>
       <div class="t-flags">${keys.map((k) => `<label><input type="checkbox" data-f="${k}" ${f[k] ? "checked" : ""}> ${k}</label>`).join("")}</div>
       <h4>Town events</h4>
@@ -307,6 +313,9 @@ FRG.Tester = (function () {
       $("t-bk-re").onclick = () => { const n = FRG.Book.refill(); G().toast(`Back-filled ${n.length} entries from the save.`); render(); };
       $("t-bk-open").onclick = () => { afterJump(); FRG.Book.open(); };
     }
+    b.querySelectorAll("[data-as]").forEach((x) => (x.onclick = () => { if (!busy()) { afterJump(); FRG.Assess.run(x.dataset.as); } }));
+    b.querySelectorAll("[data-bw]").forEach((x) => (x.onclick = () => { if (busy()) return; afterJump(); FRG.Backwoods.test(x.dataset.bw); render(); }));
+    if ($("t-as-clear")) $("t-as-clear").onclick = () => { st().assess = {}; G().toast("Skills check cleared."); render(); };
     b.querySelectorAll("[data-f]").forEach((x) => (x.onchange = () => { const fl = st().flags; if (x.checked) fl[x.dataset.f] = true; else delete fl[x.dataset.f]; G().objectiveChanged(); }));
     b.querySelectorAll("[data-ev]").forEach((x) => (x.onclick = () => {
       if (busy()) return;
@@ -487,11 +496,12 @@ FRG.Tester = (function () {
     else if (src === "bus") FRG.Places.BUS_QS.forEach((Q, i) => out.push({ from: `Bus ride ${i + 1}`, Q: Object.assign({ pic: Q.pic || "bus" }, Q) }));
     else if (src === "flip" && FRG.Flip) Object.entries(FRG.Flip.FAULTS).forEach(([k, list]) => list.forEach((fl) => fl.steps.forEach((st, i) => st.q && out.push({ from: `Fix and flip: ${FRG.Flip.KINDS[k].name}, ${fl.tag}`, Q: Object.assign({ pic: FRG.Flip.KINDS[k].pic }, st) }))));
     else if (src === "events" && FRG.Events) FRG.Events.DEFS.forEach((d) => d.tasks.forEach((t) => t.steps.forEach((s) => s.q && out.push({ from: `${d.title}: ${t.title}`, Q: Object.assign({}, s, { pic: s.read || s.pic, picOpts: s.opts, answer: s.answer || 0 }) }))));
+    else if (src === "assess" && FRG.Assess) FRG.Assess.POOL.forEach((q) => out.push({ from: `Skills check: ${FRG.Assess.AREAS.find((a) => a.id === q.area).name}`, Q: { outcome: q.out || "", pic: q.pic, picOpts: q.picOpts, q: q.q, options: q.o, answer: 0, why: "Baseline question: not marked in the game." } }));
     else if (src === "errands" && FRG.Errands) Object.values(FRG.Errands.LIST).forEach((E) => E.steps.forEach((st, i) => st.q && out.push({ from: `${E.title}, step ${i + 1}`, Q: st })));
     return out;
   }
   function tabQuestions(b) {
-    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["cast", "Townsfolk"], ["race", "Racing"], ["events", "Town events"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"], ["flip", "Fix and flip"]]);
+    const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["assess", "Skills check"], ["cast", "Townsfolk"], ["race", "Racing"], ["events", "Town events"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"], ["flip", "Fix and flip"]]);
     const list = questions(qSrc);
     b.innerHTML = `<label class="t-lab">From <select id="t-src">${srcs.map(([k, n]) => `<option value="${k}" ${k === qSrc ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label><input type="checkbox" id="t-ans" ${showAns ? "checked" : ""}> Show the answers (to review the content)</label>
