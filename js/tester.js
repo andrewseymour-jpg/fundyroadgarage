@@ -295,6 +295,9 @@ FRG.Tester = (function () {
       ${FRG.Assess ? `<h4>Mr. Ainsley's skills check</h4>
       <p class="t-dim">${Object.entries(FRG.Assess.KINDS).map(([k, n]) => { const r = (st().assess || {})[k]; return `${n}: ${r ? `${r.score}/${Object.keys(r.ans).length} (${FRG.Assess.unsure(r)} not sure)` : "not taken"}`; }).join(" &middot; ")}. Due now: ${esc(FRG.Assess.due() || "none")}.</p>
       <div>${Object.entries(FRG.Assess.KINDS).map(([k, n]) => `<button class="t-b" data-as="${k}">Run ${esc(n.toLowerCase())}</button>`).join("")}<button class="t-b" id="t-as-clear">Clear</button></div>` : ""}
+      ${FRG.Backwoods ? `<h4>Back country</h4>
+      <p class="t-dim">${esc(FRG.Backwoods.status())}</p>
+      <div>${[["fire", "Fire at the lookout"], ["call", "Start the fire call"], ["radio", "Radio task"], ["mine", "Mine flooding"], ["boat", "Boat to fix"], ["fixed", "Boat fixed, at the cove"], ["reset", "Reset"]].map(([k, n]) => `<button class="t-b" data-bw="${k}">${n}</button>`).join("")}</div>` : ""}
       <h4>Flags</h4>
       <div class="t-flags">${keys.map((k) => `<label><input type="checkbox" data-f="${k}" ${f[k] ? "checked" : ""}> ${k}</label>`).join("")}</div>
       <h4>Town events</h4>
@@ -311,6 +314,7 @@ FRG.Tester = (function () {
       $("t-bk-open").onclick = () => { afterJump(); FRG.Book.open(); };
     }
     b.querySelectorAll("[data-as]").forEach((x) => (x.onclick = () => { if (!busy()) { afterJump(); FRG.Assess.run(x.dataset.as); } }));
+    b.querySelectorAll("[data-bw]").forEach((x) => (x.onclick = () => { if (busy()) return; afterJump(); FRG.Backwoods.test(x.dataset.bw); render(); }));
     if ($("t-as-clear")) $("t-as-clear").onclick = () => { st().assess = {}; G().toast("Skills check cleared."); render(); };
     b.querySelectorAll("[data-f]").forEach((x) => (x.onchange = () => { const fl = st().flags; if (x.checked) fl[x.dataset.f] = true; else delete fl[x.dataset.f]; G().objectiveChanged(); }));
     b.querySelectorAll("[data-ev]").forEach((x) => (x.onclick = () => {

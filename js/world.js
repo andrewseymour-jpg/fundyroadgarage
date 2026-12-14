@@ -8,6 +8,7 @@ window.FRG = window.FRG || {};
  *   load(id)              builds the map's ground picture, object list and collision grid (FRG.Maps[id])
  *   refresh()             rebuilds the object list (something appeared or went away)
  *   map()                 the loaded map's definition
+ *   moveWet(p, dx, dy, r), floats(x, y, r)   the same for a boat: only open water
  *   blocked(x, y)         true where nobody can stand (water, walls, buildings, trees, fences...)
  *   move(p, dx, dy, r)    moves p by (dx, dy) tiles, sliding along walls; r = body radius in tiles
  *   nearest(p)            the closest thing to use: { kind: "door" | "spot" | "npc" | "exit", ref, label, verb } or null
@@ -187,6 +188,21 @@ FRG.World = (function () {
     if (dynamic && dynamic(x, y)) return true;
     if (parked && parked(x, y)) return true;
     return BLOCKS.has(M.ground(X, Y));
+  }
+  // a boat (FRG.Backwoods): only open water, and nothing solid on it (moored boats, the wharf)
+  function dry(x, y) {
+    const X = Math.floor(x), Y = Math.floor(y);
+    if (X < 0 || Y < 0 || X >= M.W || Y >= M.H) return true;
+    if (solid[Math.floor(y * Q) * M.W * Q + Math.floor(x * Q)]) return true;
+    return M.ground(X, Y) !== "water";
+  }
+  const floats = (x, y, R) => !dry(x - R, y - R) && !dry(x + R, y - R) && !dry(x - R, y + R) && !dry(x + R, y + R);
+  function moveWet(p, dx, dy, r) {
+    const R = r || 0.4;
+    let moved = false;
+    if (dx && floats(p.x + dx, p.y, R)) { p.x += dx; moved = true; }
+    if (dy && floats(p.x, p.y + dy, R)) { p.y += dy; moved = true; }
+    return moved;
   }
   const fits = (x, y, R) => !blocked(x - R, y - R) && !blocked(x + R, y - R) && !blocked(x - R, y + R) && !blocked(x + R, y + R);
   function move(p, dx, dy, r) {
@@ -445,5 +461,5 @@ FRG.World = (function () {
   // draw straight onto this visit's ground picture (skid marks): fn(c, toScreen). Gone when the map is loaded again.
   function decal(fn) { if (ground) fn(ground.getContext("2d"), I.toScreen); }
 
-  return { init, load, refresh, flash, decal, map: () => M, objects: () => objs, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
+  return { init, load, refresh, flash, decal, map: () => M, objects: () => objs, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, moveWet, floats, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
 })();

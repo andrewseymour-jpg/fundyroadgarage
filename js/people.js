@@ -10,6 +10,7 @@ window.FRG = window.FRG || {};
  *                           0 = +x, down-right on screen); phase 0..1 through one walk cycle (two steps); phase < 0 = standing
  *   cyclist(look)           { frame(dir16, pedal) -> canvas }      dir 0..15; pedal 0..1 through one crank turn
  *   moto(look)              { frame(dir16, spin) -> canvas }       the dirt bike; spin 0..1 through a wheel turn
+ *   boat(look)              { frame(dir16) -> canvas }             the cove boat with you at the tiller (look null: empty)
  *   car(colour, opt)        { frame(dir16) -> canvas }             the electric car; opt { stripe, spoiler } for race cars
  *   sitter(look)            { frame(dir), swing(a) }               sitting on a seat; on a swing turned a radians
  *   FOOT_Y, BIKE_FOOT_Y     how far below the canvas bottom-centre the ground point is (for FRG.World.render footY)
@@ -466,5 +467,56 @@ FRG.People = (function () {
     return (kcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawCar(col, dir, opt)) });
   }
 
-  return { K, walker, sitter, SIT_FOOT_Y: SIT_H - SIT_AY, cyclist, moto, parked, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+  // the cove boat (FRG.Backwoods): a small wooden boat with an outboard on the stern, you sitting at the tiller.
+  // Bow toward the heading. Drawn full size (about 2.3 tiles long); the rider is a sitter drawn at K inside it.
+  const BW = 170, BH = 130, BAX = 85, BAY = 88;
+  function drawBoat(look, dir) {
+    const cv = document.createElement("canvas"); cv.width = BW; cv.height = BH;
+    const c = cv.getContext("2d");
+    const h = dir * Math.PI / 8, T = projector(h, BAX, BAY), P = T.P, fx = Math.cos(h), fy = Math.sin(h);
+    const L = 52, Wd = 17, N = 12;
+    const half = (u) => (u <= L * 0.2 ? Wd * (u < -L * 0.8 ? 0.88 + 0.12 * (u + L) / (L * 0.2) : 1) : Wd * Math.sqrt(Math.max(0, 1 - ((u - L * 0.2) / (L * 0.8)) ** 2)));
+    const railZ = (u) => 13 + (u > 0 ? 7 * (u / L) ** 2 : 0);
+    const us = []; for (let k = 0; k <= N; k++) us.push(-L + (2 * L * k) / N);
+    const side = (sd, z, f) => us.map((u) => P(u, sd * half(u) * (f || 1), z == null ? railZ(u) : z));
+    const fillPts = (pts, col) => { c.fillStyle = col; c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); c.fill(); };
+    const strokePts = (pts, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.stroke(); };
+    const near = T.nearSide, sternNear = -(fx + fy) > 0;
+    // a light ring of water around the hull
+    fillPts(side(1, 0, 1.25).concat(side(-1, 0, 1.25).reverse()), "rgba(255,255,255,.22)");
+    const motor = () => {
+      const u0 = -L - 3;
+      fillPts([P(u0, -1.5, 1), P(u0 - 3, -1.5, 1), P(u0 - 3, 1.5, 14), P(u0, 1.5, 14)], "#4a535c");          // the leg
+      const cowl = (dz) => [[u0 - 1, -5], [u0 - 12, -5], [u0 - 12, 5], [u0 - 1, 5]].map(([u, v]) => P(u, v, dz));
+      const lo = cowl(14), hi = cowl(27);
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; fillPts([lo[i], lo[j], hi[j], hi[i]], i % 2 ? "#a8432f" : "#c8553d"); }
+      fillPts(hi, "#d7664c");
+      strokePts([P(u0 - 1, 0, 22), P(u0 + 12, 0, 20)], "#2a2f36", 2);                                         // the tiller
+    };
+    if (!sternNear) motor();
+    // the inside: rail opening, floor, a seat across the middle
+    fillPts(side(1).concat(side(-1).reverse()), "#6b5442");
+    fillPts(side(1, 4, 0.78).concat(side(-1, 4, 0.78).reverse()), "#8a6e55");
+    { const q = [P(-4, -Wd + 2, 10), P(4, -Wd + 2, 10), P(4, Wd - 2, 10), P(-4, Wd - 2, 10)]; fillPts(q, "#9c7b5e"); }
+    if (look) {
+      const fr = sitter(look).frame(((Math.round(dir / 2) % 8) + 8) % 8), at = P(-L + 17, 0, 3), k = K;
+      c.drawImage(fr, at[0] - SIT_AX * k, at[1] - SIT_AY * k, SIT_W * k, SIT_H * k);
+    }
+    // the near side, outside: white planks, a red stripe at the water
+    fillPts(side(near).concat(side(near, 1, 0.92).reverse()), "#e9eef2");
+    fillPts(side(near, 5, 0.97).concat(side(near, 1, 0.92).reverse()), "#b8432f");
+    c.strokeStyle = "rgba(40,50,60,.25)"; c.lineWidth = 1; strokePts(side(near, 9, 0.99), "rgba(40,50,60,.25)", 1);
+    if (sternNear) { fillPts([P(-L, -half(-L), railZ(-L)), P(-L, half(-L), railZ(-L)), P(-L, half(-L) * 0.9, 1), P(-L, -half(-L) * 0.9, 1)], "#d5dde3"); motor(); }
+    strokePts(side(1), "#5e4a3a", 2.5); strokePts(side(-1), "#5e4a3a", 2.5);
+    return cv;
+  }
+  const bcache = {};
+  function boat(look) {
+    const k = look ? [look.skin, look.hair, look.shirt, look.pants].join("|") : "empty";
+    if (bcache[k]) return bcache[k];
+    const frames = {};
+    return (bcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawBoat(look, dir)) });
+  }
+
+  return { K, walker, sitter, boat, BOAT_FOOT_Y: BH - BAY, SIT_FOOT_Y: SIT_H - SIT_AY, cyclist, moto, parked, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
 })();

@@ -64,6 +64,7 @@ FRG.Game = (function () {
   function placePlayer(pos) {
     const M = FRG.World.map();
     let p = pos && Number.isFinite(pos.x) && Number.isFinite(pos.y) ? pos : { x: M.spawn[0], y: M.spawn[1] };
+    if (state.riding && state.ride === "boat") { player.x = p.x; player.y = p.y; return; }   // the boat is put on open water by FRG.Backwoods
     // never leave the player stuck inside something: step outward to the nearest open spot
     if (FRG.World.blocked(p.x, p.y)) {
       search: for (let r = 1; r < 12; r++) for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) {
@@ -73,11 +74,12 @@ FRG.Game = (function () {
     }
     player.x = p.x; player.y = p.y;
   }
+  const onBoat = () => state.riding && state.ride === "boat";
   const onMoto = () => state.riding && state.ride === "dirt";
   const onCar = () => state.riding && state.ride === "ev";
   function refreshLook() {
-    player.look = !state.riding ? FRG.People.walker(state.appearance) : onCar() ? FRG.People.car(FRG.EV.COLOR) : onMoto() ? FRG.People.moto(state.appearance) : FRG.People.cyclist(state.appearance);
-    player.r = onCar() ? 0.42 : state.riding ? 0.3 : 0.2; player.footY = !state.riding ? FRG.People.FOOT_Y : onCar() ? FRG.People.CAR_FOOT_Y : onMoto() ? FRG.People.MOTO_FOOT_Y : FRG.People.BIKE_FOOT_Y;
+    player.look = !state.riding ? FRG.People.walker(state.appearance) : onBoat() ? FRG.People.boat(state.appearance) : onCar() ? FRG.People.car(FRG.EV.COLOR) : onMoto() ? FRG.People.moto(state.appearance) : FRG.People.cyclist(state.appearance);
+    player.r = onBoat() ? 0.5 : onCar() ? 0.42 : state.riding ? 0.3 : 0.2; player.footY = !state.riding ? FRG.People.FOOT_Y : onBoat() ? FRG.People.BOAT_FOOT_Y : onCar() ? FRG.People.CAR_FOOT_Y : onMoto() ? FRG.People.MOTO_FOOT_Y : FRG.People.BIKE_FOOT_Y;
     if (onMoto()) player.gear = Math.min(player.gear, MGEARS.length - 1); else if (state.riding) player.gear = Math.min(player.gear, GEARS.length - 1);
     if (state.riding) { player.h = Math.atan2(player.vy, player.vx) || [0, 1, 2, 3, 4, 5, 6, 7][player.dir] * Math.PI / 4; player.v = Math.hypot(player.vx, player.vy); }
     else { player.vx = Math.cos(player.h) * player.v * 0.3; player.vy = Math.sin(player.h) * player.v * 0.3; player.dir = FRG.People.dirOf(Math.cos(player.h), Math.sin(player.h), 8); player.v = 0; }
@@ -142,6 +144,7 @@ FRG.Game = (function () {
   }
   function goMap(id, at) {
     const fade = $("fade"); fade.classList.add("on");
+    if (onBoat() && !(FRG.Backwoods && FRG.Backwoods.hopping())) { if (FRG.Backwoods) FRG.Backwoods.strand(); state.riding = false; }
     if (!FRG.Maps[id].outdoor && state.riding) {
       if (onCar()) exitCar(true);
       // ride into the garage and the bike goes in with you; anywhere else it stays outside the door
@@ -177,6 +180,7 @@ FRG.Game = (function () {
   // B: the bicycle. V: the dirt bike. The same key gets you off again.
   function toggleRide(kind) {
     kind = kind || "bike";
+    if (onBoat()) { if (FRG.Backwoods) FRG.Backwoods.tieUp(); return; }
     if (onCar()) { toast(`Press ${FRG.Settings.keyLabel("interact")} to get out of the car.`); return; }
     if (state.riding && FRG.Roads && FRG.Roads.stuck()) return;
     if (state.riding && player.z > 0) return;   // not in the air
@@ -231,12 +235,12 @@ FRG.Game = (function () {
   function movePlayer(dt) {
     const s = dt / 1000;
     const tired = state.energy <= 0;
-    if (tired && state.riding && !onMoto() && !onCar() && !FRG.World.map().transit) { parkRide(state.ride); stepOff(); state.riding = false; refreshLook(); toast("You're out of energy. Eat something at the diner.", "bad"); }
+    if (tired && state.riding && !onMoto() && !onCar() && !onBoat() && !FRG.World.map().transit) { parkRide(state.ride); stepOff(); state.riding = false; refreshLook(); toast("You're out of energy. Eat something at the diner.", "bad"); }
     // sitting on a bench, on a swing, down the slide (FRG.Play): no walking meanwhile
     if (FRG.Play && FRG.Play.hold(s, state.riding ? null : inputDir(), player, state.riding)) { player.vx = player.vy = 0; return false; }
     const x0 = player.x, y0 = player.y;
-    const moved = !state.riding ? walk(s, tired) : player.z > 0 ? fly(s) : onCar() ? rideCar(s) : onMoto() ? rideMoto(s) : rideBike(s);
-    if (state.riding) { checkJump(s); rideFx(s); } else { player.skid = 0; skidLast = null; skidLen = 0; }
+    const moved = !state.riding ? walk(s, tired) : onBoat() ? rideBoat(s) : player.z > 0 ? fly(s) : onCar() ? rideCar(s) : onMoto() ? rideMoto(s) : rideBike(s);
+    if (state.riding && !onBoat()) { checkJump(s); rideFx(s); } else { player.skid = 0; skidLast = null; skidLen = 0; }
     const M = FRG.World.map();
     if (M.transit) state.timeMin += Math.hypot(player.x - x0, player.y - y0) * M.minPerTile;
     setPlayerImg();
@@ -450,6 +454,35 @@ FRG.Game = (function () {
     updateBikeHud();
     return dist > 0;
   }
+  /* the cove boat (FRG.Backwoods): up = throttle, down = slow and then back up, left / right = steer. An outboard
+     steers by pushing the stern, so it turns even when slow. The water drags you to a stop off the throttle. */
+  let wakeT = 0;
+  function rideBoat(s) {
+    const I = vehicleInput(), top = 6.2;
+    steer(s, I.steer * (player.v < -0.05 ? -1 : 1), 0.7 + 1.3 * Math.min(1, Math.abs(player.v) / 3));
+    if (I.go) player.v = player.v < 0 ? Math.min(0, player.v + 5 * s) : Math.min(top, player.v + 3.4 * (1 - player.v / (top + 0.6)) * s);
+    else if (I.brake) player.v = player.v > 0.05 ? Math.max(0, player.v - 3.5 * s) : Math.max(-1.6, player.v - 1.8 * s);
+    const drag = (0.35 + 0.04 * player.v * player.v) * s;
+    if (!I.go && player.v > 0) player.v = Math.max(0, player.v - drag); else if (!I.brake && player.v < 0) player.v = Math.min(0, player.v + drag * 2);
+    player.throttle = I.go ? 1 : 0;
+    player.rpm = (player.rpm || 900) + ((I.go ? 5200 : I.brake ? 2200 : 900) - (player.rpm || 900)) * Math.min(1, s * 4);
+    const x0 = player.x, y0 = player.y;
+    FRG.World.moveWet(player, Math.cos(player.h) * player.v * s, Math.sin(player.h) * player.v * s, player.r);
+    const dist = Math.hypot(player.x - x0, player.y - y0);
+    if (Math.abs(player.v) > 0.4 && dist < Math.abs(player.v) * s * 0.5) {           // ran into the shore, a wharf or a boat
+      if (Math.abs(player.v) > 2.5 && bumpT <= 0) { bumpT = 0.8; if (FRG.Audio) FRG.Audio.sfx("crash"); if (FRG.Fx) FRG.Fx.shake(2); }
+      player.v *= 0.2;
+    }
+    bumpT -= s;
+    // the wake: white water off the stern
+    if (FRG.Fx && Math.abs(player.v) > 1 && (wakeT -= s) <= 0) {
+      wakeT = 0.09;
+      const c = Math.cos(player.h), n = Math.sin(player.h);
+      FRG.Fx.puff(player.x - c * 1.15, player.y - n * 1.15, { col: "rgba(255,255,255,.75)", size: 4 + Math.abs(player.v) * 0.6, up: 2, spread: 0.35, back: [-c * player.v * 0.15, -n * player.v * 0.15], life: 1.1 });
+    }
+    updateBikeHud();
+    return dist > 0;
+  }
   function outOfGas() {
     const inv = state.inv || (state.inv = {});
     if (inv.gasCan > 0) {
@@ -473,7 +506,7 @@ FRG.Game = (function () {
   // the readout changes every frame; the "get off" button stays put so it can be clicked
   function hudBox(el) {
     let info = el.querySelector(".hb-info");
-    const kind = state.ride, label = onCar() ? `Get out (${FRG.Settings.keyLabel("interact")})` : `Get off (${FRG.Settings.keyLabel(onMoto() ? "moto" : "ride")})`;
+    const kind = state.ride, label = onBoat() ? `Tie up (${FRG.Settings.keyLabel("interact")})` : onCar() ? `Get out (${FRG.Settings.keyLabel("interact")})` : `Get off (${FRG.Settings.keyLabel(onMoto() ? "moto" : "ride")})`;
     if (!info || el.dataset.kind !== kind) {
       el.dataset.kind = kind;
       el.innerHTML = `<div class="hb-info"></div>${kind === "ev" ? `<button class="btn btn-sm" data-heat="1">Heater</button><button class="btn btn-sm" data-trip="1">Trip</button>` : ""}<button class="btn btn-sm" data-off="1"></button>`;
@@ -502,7 +535,14 @@ FRG.Game = (function () {
   function dashData() {
     const up = FRG.Settings.keyLabel("gearUp"), dn = FRG.Settings.keyLabel("gearDown"), v = player.v;
     let d;
-    if (onCar()) {
+    if (onBoat()) {
+      const rpm = player.rpm || 900, back = v < -0.1;
+      d = { kmh: Math.round(Math.abs(v) * 3.6),
+        dial: { v: rpm, min: 0, max: 6000, ticks: 6, nums: true, label: "RPM x1000" },
+        gear: back ? "R" : player.throttle ? "F" : "N", gearLabel: "OUTBOARD", gears: ["R", "N", "F"], gi: back ? 0 : player.throttle ? 2 : 1, gearName: "Two-stroke, 50:1 mix",
+        bar: { label: "Gas: full tank", frac: 1, col: "#e8a33d", sub: "Tie up at the cove, the wharf or the lighthouse" },
+        hint: back ? "Backing up" : player.throttle ? "Under way" : v > 0.3 ? "Drifting" : "Idling", hintCol: "" };
+    } else if (onCar()) {
       const m = FRG.EV.meter ? FRG.EV.meter() : { kw: 0, regen: false, pct: 0, km: 0 }, back = v < -0.1;
       d = { kmh: Math.round(Math.abs(v) * 4),
         dial: { v: m.kw, min: -20, max: 40, zero: 0, ticks: 6, label: m.kw < -0.2 ? "REGEN" : "POWER", zones: [[-20, 0, "rgba(127,224,160,.22)"]] },
@@ -748,6 +788,13 @@ FRG.Game = (function () {
     const n = near;
     if (n && n.kind === "exit" && n.ref.road && FRG.Roads.take(n.ref)) return;
     if (n && n.kind === "exit" && FRG.Storm && !FRG.Storm.canGo(n.ref.to)) { toast("The road is snowed in. The plow has to go through first.", "bad"); return; }
+    // in the boat: go round to the next map, or tie up at a landing (a spot that handles it); nothing else from the water
+    if (onBoat()) {
+      if (n && n.kind === "exit") { goExit(n.ref); return; }
+      if (n && n.kind === "spot" && n.ref.boat) { FRG.Places.spot(n.ref); return; }
+      if (FRG.Backwoods) FRG.Backwoods.tieUp();
+      return;
+    }
     // in the car: drive through to the next map, or park and get out (then use whatever is here)
     if (onCar()) {
       if (n && n.kind === "exit") { goExit(n.ref); return; }
@@ -898,6 +945,7 @@ FRG.Game = (function () {
       updateBanner();
       autoExit();
       if (FRG.Loop) FRG.Loop.update(dt, player);
+      if (FRG.Backwoods) FRG.Backwoods.update(dt, player);
       if (FRG.Phone) FRG.Phone.update(dt);
       if (FRG.Skills) FRG.Skills.update(dt);
       if (FRG.Events) FRG.Events.update(dt);
@@ -913,7 +961,7 @@ FRG.Game = (function () {
     const fw = onCar() ? 0.95 : 0.35;
     player.beam = state.riding && !racing ? { x: player.x + Math.cos(player.h) * fw, y: player.y + Math.sin(player.h) * fw, h: player.h, k: onCar() ? 1 : onMoto() ? 0.85 : 0.45, z: onCar() ? 12 : onMoto() ? 19 : 15, two: onCar() ? 0.26 : 0 } : null;
     const people = racing ? raceCars.concat(FRG.Life.list(), fx)
-      : player.img ? [player].concat(fx, playing ? npcs().concat(parkedBikes(mapId), FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Play ? FRG.Play.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : [], raceCars) : []) : [];
+      : player.img ? [player].concat(fx, playing ? npcs().concat(parkedBikes(mapId), FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Play ? FRG.Play.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : [], FRG.Backwoods ? FRG.Backwoods.sprites(mapId) : [], raceCars) : []) : [];
     // the camera follows smoothly, looking a little ahead when you move fast (in a race: your race car)
     const fo = racing ? FRG.Race.focus() : null;
     const vx = fo ? fo.vx : state.riding ? Math.cos(player.h) * player.v : player.vx, vy = fo ? fo.vy : state.riding ? Math.sin(player.h) * player.v : player.vy;
@@ -1121,7 +1169,7 @@ FRG.Game = (function () {
     if (missing.length) { $("login-status").textContent = "Missing game file(s): " + missing.join(", "); return; }
     FRG.World.init($("game-canvas"));
     FRG.World.setParked((x, y) => playing && !!FRG.EV && FRG.EV.blocks(x, y));
-    FRG.World.setExtraSpots((id) => (playing ? bikeSpots(id) : []));
+    FRG.World.setExtraSpots((id) => (playing ? bikeSpots(id).concat(FRG.Backwoods ? FRG.Backwoods.spots(id) : []) : []));
     FRG.World.load("fundy");
     placePlayer(null);
     setupInput();
@@ -1135,7 +1183,7 @@ FRG.Game = (function () {
     get state() { return state; },
     get player() { return player; },
     fps: () => fps,
-    bikeInGarage, start, toast, openModal, closeModal, save, newDay, sleep, goMap, takeBikeOut, enterCar, exitCar, addMinutes, useEnergy, GAS_PRICE, TANK, KM_PER_TILE,
+    bikeInGarage, start, toast, openModal, closeModal, save, newDay, sleep, goMap, takeBikeOut, refreshLook, updateBikeHud, modalOpen, onBoat, enterCar, exitCar, addMinutes, useEnergy, GAS_PRICE, TANK, KM_PER_TILE,
     objective, objectiveChanged, checkLevel, jobsToNext, LEVELS
   };
 })();
