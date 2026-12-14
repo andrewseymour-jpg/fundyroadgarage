@@ -419,10 +419,18 @@ FRG.Backwoods = (function () {
   ROUTES.forEach((r) => { const M = FRG.Maps[r.map]; M.exits = (M.exits || []).concat([Object.assign({ when: onBoat }, r)]); });
   let hop = false;
   const hopping = () => hop;
+  // take the boat to the next map (an exit: { to, at, h }), still moving at speed sp along heading h
+  function sail(ex, sp) {
+    const v = sp == null ? Math.max(1.5, Math.hypot(G().player.bx || 0, G().player.by || 0)) : sp;
+    hop = true; try { G().goMap(ex.to, ex.at); } finally { hop = false; }
+    const pl = G().player, h = ex.h != null ? ex.h : pl.h;
+    G().refreshLook();
+    pl.h = h; pl.v = v; pl.bx = Math.cos(h) * v; pl.by = Math.sin(h) * v; pl.w = 0;
+  }
   function board(k) {
     const L = LANDINGS[k], s = st(), p = G().player;
     s.riding = true; s.ride = "boat";
-    p.x = L.moor[0]; p.y = L.moor[1]; p.h = L.moor[2]; p.v = 0; p.vx = p.vy = 0;
+    p.x = L.moor[0]; p.y = L.moor[1]; p.h = L.moor[2]; p.v = 0; p.vx = p.vy = 0; p.bx = p.by = p.w = p.thr = p.helm = 0;
     G().refreshLook(); p.h = L.moor[2]; p.v = 0; G().updateBikeHud(true);
     boat().at = null;
     G().toast(`Up to go, down to slow and back up, left and right to steer. Tie up at the cove, the wharf or the lighthouse.`, "good");
@@ -455,10 +463,12 @@ FRG.Backwoods = (function () {
         else if (!st().riding && boat().at === k) out.push({ id: "boat_" + k, x: L.at[0], y: L.at[1], r: 1.6, label: "Walt's boat", verb: "get in", use: () => board(k) });
       }
     }
+    if (FRG.Regatta) out.push(...FRG.Regatta.spots(map));
     if (map === "garage" && calling()) out.push({ id: "firePhone", x: 10.1, y: 5.8, r: 1.3, label: "Fire phone", verb: "call in the fire", use: fireCall });
     return out;
   }
-  function sprites(map) {
+  function sprites(map) { return mySprites(map).concat(FRG.Regatta ? FRG.Regatta.sprites(map) : []); }
+  function mySprites(map) {
     const b = boat();
     if (!b || !b.fixed || !b.at || onBoat()) return [];
     const L = LANDINGS[b.at];
@@ -484,13 +494,12 @@ FRG.Backwoods = (function () {
       const b = boat(); if (b) b.last = b.last || "cove";
       for (const r of ROUTES) {
         if (r.map !== st().map || Math.hypot(p.x - r.x, p.y - r.y) > r.r * 0.8 || p.v < 0.6) continue;
-        hop = true; G().goMap(r.to, r.at); hop = false;
-        const pl = G().player; pl.h = r.h; pl.v = 2.5;
-        G().refreshLook(); pl.h = r.h; pl.v = 2.5;
+        sail(r, 2.5);
         break;
       }
       for (const [k, L] of Object.entries(LANDINGS)) if (L.map === st().map && Math.hypot(p.x - L.at[0], p.y - L.at[1]) < 2.2 && b) b.last = k;
     }
+    if (FRG.Regatta) FRG.Regatta.update(dt, p);
   }
 
   /* ======================================================================= goals */
@@ -511,6 +520,8 @@ FRG.Backwoods = (function () {
     const b = boat();
     if (b && b.fixed && !(b.been && b.been.wharf)) return "Take Walt's boat round the point to the wharf in town.";
     if (b && b.fixed && !(b.been && b.been.light)) return "Take Walt's boat out to the lighthouse.";
+    const race = FRG.Regatta ? FRG.Regatta.objective() : "";
+    if (race) return race;
     if (fireReady() && seen("lookout")) return "Chief Tobin asked you to watch for smoke. Climb the fire lookout in the back country.";
     return "";
   }
@@ -527,7 +538,7 @@ FRG.Backwoods = (function () {
     S.urgent = () => urgent() || oUrg();
     S.objective = () => {
       const mine = objective(), pr = S.story().prog;
-      const going = mine && (neededPart() || pr.lookout_radio != null || pr.mine_pump != null || pr.cove_boat != null || /boat round|boat out/.test(mine));
+      const going = mine && (neededPart() || pr.lookout_radio != null || pr.mine_pump != null || pr.cove_boat != null || /boat round|boat out|Boat race|buoy course/.test(mine));
       return (going ? mine : "") || oObj() || mine;
     };
     S.neededPart = () => oPart() || neededPart();
@@ -661,6 +672,6 @@ FRG.Backwoods = (function () {
     refreshDecor(); G().objectiveChanged();
   }
 
-  return { status, test, place, update, spots, sprites, tieUp, strand, hopping, objective, urgent, neededPart, LANDINGS, ROUTES, fireReady, calling,
+  return { status, test, place, update, spots, sprites, tieUp, strand, hopping, sail, onBoat, objective, urgent, neededPart, LANDINGS, ROUTES, fireReady, calling,
     openView, fireCall, radio, mine, fixBoat, board, B };
 })();

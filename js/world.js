@@ -359,7 +359,7 @@ FRG.World = (function () {
     const na = nightAlpha(view.hour) + (storm ? 0.16 : wet || view.weather === "Snow" ? 0.08 : view.weather === "Cloudy" ? 0.04 : 0);
     if (na > 0.01) {
       // headlights (on Full and Lite): anything drawn can carry beam { x, y, h, k }, a lamp at tile (x, y) aimed at heading h
-      const beams = view.gfx !== "off" && nightAlpha(view.hour) > 0.15 ? view.people.filter((p) => p.beam) : [];
+      const beams = view.gfx !== "off" && nightAlpha(view.hour) > 0.15 ? view.people.map((p) => p.beam).filter((b) => b && isFinite(b.x + b.y + b.h)) : [];
       const lamps = view.gfx === "full" && nightAlpha(view.hour) > 0.15;
       if (lamps || beams.length) {
         if (!light || light.width !== VW || light.height !== VH) { light = document.createElement("canvas"); light.width = VW; light.height = VH; }

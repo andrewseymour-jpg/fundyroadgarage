@@ -454,28 +454,22 @@ FRG.Game = (function () {
     updateBikeHud();
     return dist > 0;
   }
-  /* the cove boat (FRG.Backwoods): up = throttle, down = slow and then back up, left / right = steer. An outboard
-     steers by pushing the stern, so it turns even when slow. The water drags you to a stop off the throttle. */
+  /* the cove boat (FRG.Backwoods): up = throttle, down = reverse, left / right = swing the outboard. The physics are
+     FRG.Regatta.step (shared with the computer boats in the bay): pushed from the stern, so it turns with throttle,
+     slides in a turn and glides a long way. */
   let wakeT = 0;
   function rideBoat(s) {
-    const I = vehicleInput(), top = 6.2;
-    steer(s, I.steer * (player.v < -0.05 ? -1 : 1), 0.7 + 1.3 * Math.min(1, Math.abs(player.v) / 3));
-    if (I.go) player.v = player.v < 0 ? Math.min(0, player.v + 5 * s) : Math.min(top, player.v + 3.4 * (1 - player.v / (top + 0.6)) * s);
-    else if (I.brake) player.v = player.v > 0.05 ? Math.max(0, player.v - 3.5 * s) : Math.max(-1.6, player.v - 1.8 * s);
-    const drag = (0.35 + 0.04 * player.v * player.v) * s;
-    if (!I.go && player.v > 0) player.v = Math.max(0, player.v - drag); else if (!I.brake && player.v < 0) player.v = Math.min(0, player.v + drag * 2);
-    player.throttle = I.go ? 1 : 0;
-    player.rpm = (player.rpm || 900) + ((I.go ? 5200 : I.brake ? 2200 : 900) - (player.rpm || 900)) * Math.min(1, s * 4);
-    const x0 = player.x, y0 = player.y;
-    FRG.World.moveWet(player, Math.cos(player.h) * player.v * s, Math.sin(player.h) * player.v * s, player.r);
-    const dist = Math.hypot(player.x - x0, player.y - y0);
-    if (Math.abs(player.v) > 0.4 && dist < Math.abs(player.v) * s * 0.5) {           // ran into the shore, a wharf or a boat
-      if (Math.abs(player.v) > 2.5 && bumpT <= 0) { bumpT = 0.8; if (FRG.Audio) FRG.Audio.sfx("crash"); if (FRG.Fx) FRG.Fx.shake(2); }
-      player.v *= 0.2;
-    }
+    const I = vehicleInput(), R = FRG.Regatta;
+    if (R.hold(player)) { player.throttle = I.go ? 1 : 0; player.rpm = (player.rpm || 900) + ((I.go ? 5200 : 900) - (player.rpm || 900)) * Math.min(1, s * 4); updateBikeHud(); return false; }
+    // pushed from the back (FRG.Regatta.step): the stern swings to turn, it slides, and it glides
+    const r = R.step(player, I, s, (dx, dy) => FRG.World.moveWet(player, dx, dy, player.r));
+    player.throttle = Math.max(0, player.thr || 0);
+    player.rpm = (player.rpm || 900) + ((I.go ? 5200 : I.brake ? 2600 : 900) - (player.rpm || 900)) * Math.min(1, s * 4);
+    const dist = r.moved;
+    if (r.hit > 2.5 && bumpT <= 0) { bumpT = 0.8; if (FRG.Audio) FRG.Audio.sfx("crash"); if (FRG.Fx) FRG.Fx.shake(2); }
     bumpT -= s;
     // the wake: white water off the stern
-    if (FRG.Fx && Math.abs(player.v) > 1 && (wakeT -= s) <= 0) {
+    if (FRG.Fx && Math.hypot(player.bx || 0, player.by || 0) > 1 && (wakeT -= s) <= 0) {
       wakeT = 0.09;
       const c = Math.cos(player.h), n = Math.sin(player.h);
       FRG.Fx.puff(player.x - c * 1.15, player.y - n * 1.15, { col: "rgba(255,255,255,.75)", size: 4 + Math.abs(player.v) * 0.6, up: 2, spread: 0.35, back: [-c * player.v * 0.15, -n * player.v * 0.15], life: 1.1 });
@@ -790,7 +784,7 @@ FRG.Game = (function () {
     if (n && n.kind === "exit" && FRG.Storm && !FRG.Storm.canGo(n.ref.to)) { toast("The road is snowed in. The plow has to go through first.", "bad"); return; }
     // in the boat: go round to the next map, or tie up at a landing (a spot that handles it); nothing else from the water
     if (onBoat()) {
-      if (n && n.kind === "exit") { goExit(n.ref); return; }
+      if (n && n.kind === "exit") { FRG.Backwoods.sail(n.ref); return; }
       if (n && n.kind === "spot" && n.ref.boat) { FRG.Places.spot(n.ref); return; }
       if (FRG.Backwoods) FRG.Backwoods.tieUp();
       return;
