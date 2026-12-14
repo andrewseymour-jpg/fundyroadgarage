@@ -343,7 +343,7 @@ FRG.World = (function () {
     const na = nightAlpha(view.hour) + (storm ? 0.16 : wet || view.weather === "Snow" ? 0.08 : view.weather === "Cloudy" ? 0.04 : 0);
     if (na > 0.01) {
       // headlights (on Full and Lite): anything drawn can carry beam { x, y, h, k }, a lamp at tile (x, y) aimed at heading h
-      const beams = view.gfx !== "off" && nightAlpha(view.hour) > 0.15 ? view.people.filter((p) => p.beam) : [];
+      const beams = view.gfx !== "off" && nightAlpha(view.hour) > 0.15 ? view.people.filter((p) => p.beam).map((p) => p.beam) : [];
       const lamps = view.gfx === "full" && nightAlpha(view.hour) > 0.15;
       if (lamps || beams.length) {
         if (!light || light.width !== VW || light.height !== VH) { light = document.createElement("canvas"); light.width = VW; light.height = VH; }
@@ -384,6 +384,7 @@ FRG.World = (function () {
   // z the lamps' height (px), two: half the gap between two lamps (tiles; none = one lamp). The cone fades in a
   // little ahead of the lamps, so it never seems to shine out of the body; the lamps show only from the front.
   function beam(c, b, col, z) {
+    if (!Number.isFinite(b.x) || !Number.isFinite(b.y) || !Number.isFinite(b.h)) return;   // one bad beam mustn't break the frame
     const [sx, sy] = pix(b.x, b.y), k = b.k || 1, len = 5.5 * k, w = 0.5 + 1.7 * k;
     const fade = (f) => col.replace(/[\d.]+\)$/, (m) => (parseFloat(m) * f).toFixed(3) + ")");
     c.save();
