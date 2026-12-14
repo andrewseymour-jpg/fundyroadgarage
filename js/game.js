@@ -30,7 +30,7 @@ FRG.Game = (function () {
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
-      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {}, book: {}, upgrades: {}, comebacks: [], rewards: {},
+      events: [], play: {}, classSet: {}, race: {}, bikes: {}, flip: {}, loop: {}, phone: {}, machines: {}, regulars: {}, skills: {}, featured: {}, book: {}, upgrades: {}, comebacks: [], rewards: {}, assess: {},
       savedAt: 0
     };
   }
@@ -843,7 +843,7 @@ FRG.Game = (function () {
       goMap("fundy", [h.door[0], h.door[1] + 0.3]);
       toast("You were up too late and woke up at home, still tired.", "");
     }
-    setTimeout(() => { if (modalOpen()) return; if (FRG.Storm && FRG.Storm.active() && !FRG.Story.story().storm.told) FRG.Storm.morning(); else if (FRG.Shop.billDue()) FRG.Shop.showBill(); }, 900);
+    setTimeout(() => { if (modalOpen()) return; if (FRG.Assess && FRG.Assess.due()) FRG.Assess.run(FRG.Assess.due()); else if (FRG.Storm && FRG.Storm.active() && !FRG.Story.story().storm.told) FRG.Storm.morning(); else if (FRG.Shop.billDue()) FRG.Shop.showBill(); }, 900);
     save(true);
   }
   function sleep() {
@@ -1078,13 +1078,17 @@ FRG.Game = (function () {
       startBtn.disabled = false;
       hudKey = ""; updateHUD(); objectiveChanged();
       if (FRG.Phone) FRG.Phone.reset();
-      if (isNew) {
+      const intro = () => {
         openModal("Fundy Road Garage", `<p>Your great-uncle has left you his old garage on the Fundy shore. The bays are full of junk, the sign is peeling, and the town still needs someone to fix its cars.</p>
           <p>Walk with <span class="kbd">W A S D</span> or the arrow keys, hold <span class="kbd">Shift</span> to hurry, and press <span class="kbd">E</span> to go in, talk or use things.</p>
           <p>Your goal is always at the top of the screen. Start by going into the garage.</p>
           <div class="dialog-actions"><button class="btn btn-primary" id="m-ok">Let's go</button></div>`);
         $("m-ok").onclick = closeModal; $("m-ok").focus();
-      }
+      };
+      // Mr. Ainsley's skills check (a baseline on a new save, then again at Level 3 and Red Seal) comes first
+      const check = FRG.Assess && FRG.Assess.due(state);
+      if (check) FRG.Assess.run(check, isNew ? intro : null);
+      else if (isNew) intro();
     };
     ["input-class-code", "input-name", "input-pin"].forEach((id) => $(id).addEventListener("keydown", (e) => { if (e.key === "Enter" && !startBtn.disabled) { e.preventDefault(); startBtn.click(); } }));
 
