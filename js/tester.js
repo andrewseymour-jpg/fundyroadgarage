@@ -2,7 +2,8 @@ window.FRG = window.FRG || {};
 
 /**
  * FRG.Tester: a panel for the teacher (and for development) to jump around the game and try any question or
- * mission. Only there when the page is opened as index.html?test. It does nothing otherwise.
+ * mission. There when the page is opened as index.html?test, or after clicking your name (top left) 5 times and
+ * typing the class's teacher PIN. It does nothing otherwise.
  *
  *   Safety: by default answers are NOT graded and nothing is saved (local or cloud), so a test never changes a
  *     student's record. Two switches at the top turn grading and saving back on. Answers given while testing are
@@ -25,7 +26,7 @@ window.FRG = window.FRG || {};
  *   State:      the whole save as JSON, to copy or edit.
  */
 FRG.Tester = (function () {
-  const on = /[?&#]test\b/.test(location.search + location.hash);
+  let on = /[?&#]test\b/.test(location.search + location.hash);
   const G = () => FRG.Game, st = () => FRG.Game.state, $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const opt = { grade: false, save: false };
@@ -565,5 +566,47 @@ FRG.Tester = (function () {
   }
 
   if (on) window.addEventListener("DOMContentLoaded", () => { guard(); build(); document.body.classList.add("testing"); });
-  return { on, open: () => on && toggle(true), opt };
+
+  /* ------------------------------------------------------------------ the hidden way in, for teachers
+     Click your name (top left) 5 times quickly, then type the class's teacher PIN: the one set when the class code
+     was made on the teacher dashboard (checked by FRG.CloudSync.teacherCheck, with the same lockout). Then the panel
+     works as with ?test (nothing graded or saved) until the page is reloaded. */
+  function enable() {
+    if (on) return;
+    on = true; guard(); build(); document.body.classList.add("testing");
+  }
+  function askPin(err) {
+    const code = String((st() && st().classCode) || "").toUpperCase().trim();
+    G().openModal("Teacher test panel", `<p>Teachers only. Type the teacher PIN for class <b>${esc(code)}</b>: the one you set when you made the class code.</p>
+      <p><input id="tp-pin" type="password" maxlength="24" autocomplete="off" style="width:100%;max-width:240px"></p>
+      <p class="item-meta" id="tp-err" style="color:#9b2c1f;min-height:1.2em">${esc(err || "")}</p>
+      <div class="dialog-actions"><button class="btn" id="tp-no">Cancel</button><button class="btn btn-primary" id="tp-go">Unlock</button></div>`);
+    const inp = $("tp-pin"), go = $("tp-go");
+    $("tp-no").onclick = () => G().closeModal();
+    const submit = async () => {
+      if (go.disabled) return;
+      go.disabled = true; $("tp-err").textContent = "Checking...";
+      let r; try { r = await FRG.CloudSync.teacherCheck(code, inp.value); } catch (e) { r = { ok: false, error: e.message }; }
+      if (!$("tp-pin")) return;                       // the window was closed while checking
+      if (!r.ok) { askPin(r.error || "That didn't work."); return; }
+      G().closeModal(); enable(); toggle(true);
+      G().toast("Test panel on. Nothing you do is graded or saved until you reload the page.", "good");
+    };
+    go.onclick = submit;
+    ["keydown", "keyup"].forEach((t) => inp.addEventListener(t, (e) => { e.stopPropagation(); if (t === "keydown" && e.key === "Enter") { e.preventDefault(); submit(); } }));
+    setTimeout(() => inp.focus(), 0);
+  }
+  let clicks = [];
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest("#hud-name")) return;
+    const now = Date.now();
+    clicks = clicks.filter((t) => now - t < 2500); clicks.push(now);
+    if (clicks.length < 5) return;
+    clicks = [];
+    if (on) { toggle(true); return; }
+    if (G().modalOpen && G().modalOpen()) return;
+    askPin();
+  });
+
+  return { get on() { return on; }, open: () => on && toggle(true), enable, opt };
 })();

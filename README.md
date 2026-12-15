@@ -120,7 +120,12 @@ Open `index.html`, or host the folder on GitHub Pages.
 
 ## Testing the game (teacher tester)
 
-Open `index.html?test` (for example `https://<your-site>/index.html?test`). A red **Tester** button appears (or press F2). By default nothing you do while testing is graded or saved, so you can sign in with any name, or press **Quick start as "Tester"**. Two switches at the top turn grading and saving back on.
+There are two ways in:
+
+- **In any game:** click your name in the top left corner 5 times quickly, then type the class's teacher PIN (the one you set when you made the class code on the teacher dashboard). Too many wrong PINs lock it for 10 minutes, the same as the dashboard. It stays open until the page is reloaded; press F2 or click your name 5 times again to show it.
+- **With a link:** open `index.html?test` (for example `https://<your-site>/index.html?test`). A red **Tester** button appears (or press F2).
+
+By default nothing you do while testing is graded or saved, so you can sign in with any name, or press **Quick start as "Tester"**. Two switches at the top turn grading and saving back on. If you opened it in a student's game, reload the page before the student plays again: until then their progress isn't saved.
 
 - **Go to:** every map with its doors, spots, people and exits. **Go** stands you there; **Open** uses it right away. Going to a person also sets the time and day they're there.
 - **World:** time of day, next morning, weather, season, level, +$100, full energy, make a training block due.
