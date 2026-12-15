@@ -393,6 +393,41 @@ function headers(extra = {}) {
     }
   }
 
+  // the teacher test panel in the game: is this the class's teacher PIN? Like teacherLogin, but it never creates a
+  // class (no setup code is sent, so a new class code just fails). Wrong PINs count toward the same lockout.
+  // -> {ok, error?}
+  async function teacherCheck(classCode, pin) {
+    const code = String(classCode || "").toUpperCase().trim();
+    if (!code) return { ok: false, error: "Sign in with a class code first." };
+    if (String(pin || "").trim().length < 4) return { ok: false, error: "Type the teacher PIN (4 or more characters)." };
+    const h = teacherHash(code, pin), notSet = "This class code hasn't been set up on the teacher dashboard yet.";
+    if (!isConfigured()) {
+      let have = null; try { have = localStorage.getItem("frg_teacher_" + code); } catch (e) {}
+      if (!have) return { ok: false, error: notSet };
+      return have === h ? { ok: true } : { ok: false, error: "Wrong teacher PIN for this class." };
+    }
+    try {
+      if (useRpc) {
+        const r = await rpc("frg_teacher_login", { p_class: code, p_teacher_hash: h, p_setup_code: null }, 6000);
+        if (!r.missing) {
+          if (r.httpError) return { ok: false, error: `Couldn't reach the class records (HTTP ${r.httpError}).` };
+          const st = r.data && r.data.status;
+          if (st === "ok") return { ok: true };
+          if (st === "wrong") return { ok: false, error: "Wrong teacher PIN for this class." };
+          if (st === "locked") return { ok: false, error: lockedMsg(r.data) };
+          return { ok: false, error: notSet };
+        }
+      }
+      const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/frg_classes?class_code=eq.${encodeURIComponent(code)}&select=teacher_hash`, { headers: headers() });
+      if (!res.ok) return { ok: false, error: `Couldn't reach the class table (HTTP ${res.status}).` };
+      const rows = await res.json();
+      if (!rows.length) return { ok: false, error: notSet };
+      return rows[0].teacher_hash === h ? { ok: true } : { ok: false, error: "Wrong teacher PIN for this class." };
+    } catch (err) {
+      return { ok: false, error: "Network problem: " + err.message };
+    }
+  }
+
   // full student saves (PIN never selected) for a class; needs a teacherLogin first when the cloud is set up
   async function fetchClassSaves(classCode) {
     const code = String(classCode || "").toUpperCase().trim();
@@ -503,6 +538,7 @@ function headers(extra = {}) {
   }
 
   return {
+    teacherCheck,
     raceBoard,
     classInfo,
     setClassOff,
