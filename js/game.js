@@ -411,6 +411,7 @@ FRG.Game = (function () {
     gravel: [0.8, 0.7], dirt: [0.9, 0.6], grass: [1.6, 0.45], lawn: [1.6, 0.45], rock: [2.4, 0.35], mud: [3, 0.3], sand: [3, 0.3] };
   const REGEN = 3.2;   // speed lost each second when you let off: 3.2 tiles/s, about 13 km/h a second
   const ASSIST = { road: 1, concrete: 1, gravel: 1, dirt: 1, plank: 1, brick: 1 };
+  const carSteer = { key: 0, flip: 1 };
   function rideCar(s) {
     const I = vehicleInput();
     const surf = FRG.World.groundAt(player) || "road";
@@ -418,7 +419,14 @@ FRG.Game = (function () {
     const top = 12.5 * topF * (state.weather === "Snow" ? 0.75 : 1);
     const v0 = player.v;
     const turn = Math.min(1, Math.abs(player.v) / 2) * (2.4 - 0.9 * Math.min(1, Math.abs(player.v) / 12));
-    steer(s, I.steer * (player.v < 0 ? -1 : 1), turn);
+    // Left and right go that way on screen. The arrow is read when you press it: coming down the screen toward you,
+    // the car's own right is screen left, so the turn flips. Held, it keeps turning the same way (no flip mid-turn).
+    if (I.steer !== carSteer.key) {
+      carSteer.key = I.steer;
+      const down = Math.cos(player.h) + Math.sin(player.h);   // the nose points down the screen
+      carSteer.flip = down > 0.25 ? -1 : 1;
+    }
+    steer(s, I.steer * carSteer.flip * (player.v < 0 ? -1 : 1), turn);
     // lane help: on a road, with the wheel straight, the car settles back in line with the road (in town roads run
     // along x or y; out of town it follows the curve), so a small wobble doesn't end in the ditch
     if (!I.steer && Math.abs(player.v) > 1.5 && ASSIST[surf]) {
@@ -593,7 +601,8 @@ FRG.Game = (function () {
     const c = Math.cos(player.h), n = Math.sin(player.h), rx = player.x - c * 0.24, ry = player.y - n * 0.24;   // the back wheel
     const loose = !!LOOSE[g] || (snow && g !== "road");
     player.skidLoose = loose;
-    if (skidding(I)) {
+    if (onCar()) carSkid(s, I, g, v, c, n, snow, loose);
+    else if (skidding(I)) {
       player.skid = Math.min(1, v / 9);
       if (skidLast) {
         FRG.Fx.skid(skidLast[0], skidLast[1], rx, ry, snow && g !== "road" ? SKID.snow : SKID[g] || SKID.road, onMoto() ? 4.5 : 3);
@@ -617,6 +626,25 @@ FRG.Game = (function () {
     }
   }
   // a skid just ended: how long was the mark? (in metres, at the scale the speed is shown in)
+  /* the electric car: hard braking (from about 20 km/h) or a launch from a stop (the motor's full pull at once)
+     leaves two black marks from the rear tires, and they squeal */
+  let carLast = null, launchT = 0, wasGo = false;
+  function carSkid(s, I, g, v, c, n, snow, loose) {
+    if (I.go && !wasGo && v < 0.5 && !I.brake) launchT = 0.55;   // floored from a stop: a short chirp
+    wasGo = I.go; launchT = I.go && player.v >= 0 ? launchT - s : 0;
+    const braking = I.brake && player.v > 4, launching = launchT > 0 && v > 0.2;
+    if (!braking && !launching) { if (carLast) skidDone(); carLast = null; return; }
+    player.skid = braking ? Math.min(1, v / 10) : 0.55;
+    const lx = -n * 0.2, ly = c * 0.2, bx = player.x - c * 0.55, by = player.y - n * 0.55;   // the two rear tires
+    const now = [[bx + lx, by + ly], [bx - lx, by - ly]];
+    const col = snow && g !== "road" ? SKID.snow : SKID[g] || SKID.road;
+    if (carLast) {
+      for (let i = 0; i < 2; i++) FRG.Fx.skid(carLast[i][0], carLast[i][1], now[i][0], now[i][1], col, launching && !braking ? 2.6 : 3.2);
+      skidLen += Math.hypot(now[0][0] - carLast[0][0], now[0][1] - carLast[0][1]);
+    }
+    carLast = now;
+    if (loose && Math.random() < s * 20) FRG.Fx.puff(bx, by, { col: dust(g, snow), size: 7, up: 14, spread: 0.8, life: 0.8 });
+  }
   function skidDone() {
     const m = Math.round(skidLen * (onMoto() ? 1.1 : 0.6) * 10) / 10;
     skidLen = 0;
@@ -952,8 +980,14 @@ FRG.Game = (function () {
     const fx = playing && FRG.Fx ? FRG.Fx.sprites() : [];
     if (player.z > 0.5 && FRG.Fx) { const img = FRG.Fx.shadow(player.lift); fx.push({ x: player.x - 0.02, y: player.y - 0.02, img, footY: img.height / 2, r: 0.1 }); }
     // headlights after dark (FRG.World draws them): a car's two lamps, the dirt bike's one, a small bicycle lamp
-    const fw = onCar() ? 0.95 : 0.35;
-    player.beam = state.riding && !racing ? { x: player.x + Math.cos(player.h) * fw, y: player.y + Math.sin(player.h) * fw, h: player.h, k: onCar() ? 1 : onMoto() ? 0.85 : 0.45, z: onCar() ? 12 : onMoto() ? 19 : 15, two: onCar() ? 0.26 : 0 } : null;
+    // The lamps sit on the drawn picture, which turns in 16 steps: put them at the front of that picture (fw tiles
+    // ahead of the middle, z px up), and aim the light along the real heading. Boat: a bow lamp low on the stem.
+    player.beam = state.riding && !racing ? (() => {
+      const boatOn = onBoat(), fw = boatOn ? 1.1 : onCar() ? 0.88 : onMoto() ? 0.42 : 0.36;
+      const hq = Math.round(player.h / (Math.PI / 8)) * (Math.PI / 8);
+      return { x: player.x + Math.cos(hq) * fw, y: player.y + Math.sin(hq) * fw, h: player.h, hq,
+        k: onCar() ? 1 : boatOn ? 0.8 : onMoto() ? 0.85 : 0.45, z: onCar() ? 13 : boatOn ? 16 : onMoto() ? 19 : 15, two: onCar() ? 0.24 : 0 };
+    })() : null;
     const people = racing ? raceCars.concat(FRG.Life.list(), fx)
       : player.img ? [player].concat(fx, playing ? npcs().concat(parkedBikes(mapId), FRG.Life.list(), FRG.EV ? FRG.EV.sprites(mapId) : [], FRG.Play ? FRG.Play.sprites(mapId) : [], FRG.Story ? FRG.Story.sprites(mapId) : [], FRG.Backwoods ? FRG.Backwoods.sprites(mapId) : [], raceCars) : []) : [];
     // the camera follows smoothly, looking a little ahead when you move fast (in a race: your race car)
