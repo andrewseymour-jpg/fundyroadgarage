@@ -433,12 +433,13 @@ FRG.Backwoods = (function () {
     p.x = L.moor[0]; p.y = L.moor[1]; p.h = L.moor[2]; p.v = 0; p.vx = p.vy = 0; p.bx = p.by = p.w = p.thr = p.helm = 0;
     G().refreshLook(); p.h = L.moor[2]; p.v = 0; G().updateBikeHud(true);
     boat().at = null;
-    G().toast(`Up to go, down to slow and back up, left and right to steer. Tie up at the cove, the wharf or the lighthouse.`, "good");
+    p.troll = false;
+    G().toast(`Up to go, down to slow and back up, left and right to steer. ${FRG.Settings.keyLabel("gearUp")} to troll (go slow). Tie up at the cove, the wharf or the lighthouse.`, "good");
     if (FRG.Audio) FRG.Audio.sfx("shift");
   }
   function tieUpAt(k) {
     const L = LANDINGS[k], s = st(), p = G().player, b = boat();
-    s.riding = false; p.v = 0;
+    s.riding = false; p.v = 0; p.troll = false;
     b.at = k;
     p.x = L.land[0]; p.y = L.land[1];
     G().refreshLook(); G().updateBikeHud(true);
