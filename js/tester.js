@@ -56,7 +56,7 @@ FRG.Tester = (function () {
   /* ------------------------------------------------------------------ the panel */
   let el = null, tab = "go", mapSel = null, qSrc = "jobs", showAns = false;
   const panelOpen = () => el && !el.classList.contains("hidden");
-  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["regulars", "Regulars"], ["shop", "Shop"], ["questions", "Questions"], ["rides", "Rides"], ["phone", "Phone"], ["skills", "Skills"], ["race", "Racing"], ["state", "State"]];
+  const TABS = [["go", "Go to"], ["world", "World"], ["progress", "Progress"], ["jobs", "Jobs"], ["regulars", "Regulars"], ["shop", "Shop"], ["questions", "Questions"], ["rides", "Vehicles"], ["phone", "Phone"], ["skills", "Skills"], ["race", "Racing"], ["state", "State"]];
   function build() {
     const btn = document.createElement("button");
     btn.id = "tester-btn"; btn.className = "tester-btn"; btn.textContent = "Tester";
@@ -108,6 +108,13 @@ FRG.Tester = (function () {
     b.click();
     // a new name asks for a look first: press Start again on that screen
     setTimeout(() => { const b2 = $("btn-start"); if (b2 && !(st() && st().shopName)) b2.click(); setTimeout(() => { if (document.getElementById("m-ok")) $("m-ok").click(); lastClick = 0; toggle(true); }, 600); }, 400);
+  }
+  // racing set up: sponsor, car, a race fund (FRG.Race.objective() fills the race save's defaults first, or they'd wipe these)
+  function raceReady(tried) {
+    if (FRG.Race) FRG.Race.objective(st().map);
+    const R = st().race || (st().race = {});
+    Object.assign(R, { sponsor: 1, car: 1, sponsors: R.sponsors && R.sponsors.length ? R.sponsors : ["Bayside Parts"] }); R.fund = Math.max(1000, R.fund || 0);
+    if (tried) R.laps = Math.max(1, R.laps || 0);
   }
   const busy = () => (FRG.Race && FRG.Race.active() ? (G().toast("Stop the race first (Esc)."), true) : false);
   const afterJump = () => { G().closeModal(); G().objectiveChanged(); };
@@ -179,7 +186,16 @@ FRG.Tester = (function () {
   }
 
   /* ------------------------------------------------------------------ Rides: the bicycle, the dirt bike, the electric car */
-  function getOff() { const s = st(); if (!s.riding) return; if (s.ride === "ev") G().exitCar(true); else { s.riding = false; delete s.bikes[s.ride]; } }
+  function getOff() {
+    const s = st(); if (!s.riding) return;
+    if (s.ride === "ev") G().exitCar(true);
+    else if (s.ride === "boat") {
+      // tie the boat up at the landing it came from and put you ashore there
+      const bw = FRG.Backwoods, bt = bw.B().boat; s.riding = false; bw.strand();
+      const L = bw.LANDINGS[(bt && bt.at) || "wharf"]; if (bt) bt.at = bt.at || "wharf"; G().goMap(L.map, L.land);
+    }
+    else { s.riding = false; delete s.bikes[s.ride]; }
+  }
   // the phone: send any text now, clear them, and see where the goal arrow points
   function tabPhone(b) {
     const s = st(), p = s.phone || (s.phone = {}), got = (id) => (p.got || []).some((g) => g[0] === id), T = FRG.Guide.target();
@@ -196,7 +212,12 @@ FRG.Tester = (function () {
     const s = st(), f = s.flags || (s.flags = {}), bk = s.bikes || (s.bikes = {}), S = FRG.Story.story(), e = S.ev, P = FRG.EV.PARK.fundy;
     const where = (k) => (s.riding && s.ride === k ? "riding it" : bk[k] ? `parked at ${FRG.Maps[bk[k].map] ? FRG.Maps[bk[k].map].name : bk[k].map}` : "in the garage");
     const evLine = !e ? "not in the game yet (comes at Level 3)" : !e.owned ? `Ines's car, stage "${esc(e.stage)}"` : `yours, ${Math.round((e.kwh / FRG.EV.CAP) * 100)}%${s.riding && s.ride === "ev" ? ", driving" : ""}${e.weak12 ? ", weak 12 V battery" : ""}`;
-    b.innerHTML = `<p class="t-dim">Get each ride without playing the story, then test it. Keys: bicycle ${esc(FRG.Settings.keyLabel("ride"))}, dirt bike ${esc(FRG.Settings.keyLabel("moto"))}, car: Use to get in and out.</p>
+    const VEH = [["bike", "Bicycle"], ["dirt", "Dirt bike"], ["ev", "Electric car"], ["boatWharf", "Boat at the wharf"], ["boatCove", "Boat at the cove"], ["boatLight", "Boat at the lighthouse"], ["boatBay", "Boat at the race buoys"], ["truck", "Shop truck (trips)"], ["race", "Race car (pit garage)"]];
+    b.innerHTML = `<h4>Jump in</h4>
+      <p class="t-dim">Puts you in the vehicle right away, ready to drive. It unlocks that vehicle if you don't have it yet.</p>
+      <div>${VEH.map(([k, n]) => `<button class="t-b" data-veh="${k}">${n}</button>`).join("")}</div>
+      <div><button class="t-b" id="r-all">Complete all quests and events</button></div>
+      <p class="t-dim">Get each ride without playing the story, then test it. Keys: bicycle ${esc(FRG.Settings.keyLabel("ride"))}, dirt bike ${esc(FRG.Settings.keyLabel("moto"))}, car: Use to get in and out.</p>
       <h4>Bicycle</h4><div class="t-dim">${f.bikeBuilt ? where("bike") : "not built yet"}</div>
       <div><button class="t-b" id="r-bike">Ride the bicycle now</button></div>
       <h4>Dirt bike</h4><div class="t-dim">${f.dirtReady ? `${where("dirt")}, gas ${(s.fuel || 0).toFixed(1)} of ${G().TANK} L` : "not fixed yet"}</div>
@@ -219,6 +240,33 @@ FRG.Tester = (function () {
       Object.assign(S.ev, { stage: "owned", owned: true, kwh: FRG.EV.CAP, weak12: false });
       if (!(s.riding && s.ride === "ev")) Object.assign(S.ev, { map: "fundy", x: P[0], y: P[1], h: P[2] });
     };
+    const boatAt = (k) => {
+      const bw = FRG.Backwoods, L = bw.LANDINGS[k], bkS = S.back && typeof S.back === "object" ? S.back : (S.back = {});
+      bkS.boat = Object.assign(bkS.boat || {}, { fixed: true, been: Object.assign({ wharf: true, light: true }, bkS.boat && bkS.boat.been) });
+      bkS.boat.at = k; G().goMap(L.map, L.land); bw.board(k);
+    };
+    const jumpIn = (k) => {
+      if (busy()) return; getOff(); afterJump();
+      if (k === "bike") { f.bikeFrame = f.bikeBuilt = true; delete bk.bike; G().takeBikeOut("bike"); }
+      else if (k === "dirt") { dirtOwned(); delete bk.dirt; s.fuel = G().TANK; G().takeBikeOut("dirt"); }
+      else if (k === "ev") { evOwned(); G().goMap("fundy", [P[0], P[1] + 1.2]); G().enterCar(P[0], P[1], P[2]); }
+      else if (k === "boatWharf") boatAt("wharf");
+      else if (k === "boatCove") boatAt("cove");
+      else if (k === "boatLight") boatAt("light");
+      else if (k === "boatBay") FRG.Regatta.test();
+      else if (k === "truck") {
+        const pk = S.pickup; pk.uncovered = true; pk.done = FRG.Story.SYSTEMS.map((x) => x.id);
+        FRG.Story.TAPES.forEach((_, i) => S.tapes.includes(i) || S.tapes.push(i)); S.truckAt = null;
+        G().goMap("garage", FRG.Maps.garage.spawn); setTimeout(() => FRG.Story.truckTrips(), 120);
+      } else if (k === "race") {
+        raceReady();
+        if (closedNow()) s.timeMin = Math.floor(s.timeMin / 1440) * 1440 + 11 * 60;
+        G().goMap("speedway", [9, 58.6]); setTimeout(() => FRG.Race.pit(), 120);
+      }
+      G().objectiveChanged(); FRG.World.refresh(); render();
+    };
+    b.querySelectorAll("[data-veh]").forEach((x) => (x.onclick = () => jumpIn(x.dataset.veh)));
+    $("r-all").onclick = completeAll;
     $("r-bike").onclick = () => { if (busy()) return; getOff(); f.bikeFrame = f.bikeBuilt = true; delete bk.bike; afterJump(); G().takeBikeOut("bike"); render(); };
     $("r-dirt").onclick = () => { if (busy()) return; getOff(); dirtOwned(); delete bk.dirt; s.fuel = G().TANK; afterJump(); G().takeBikeOut("dirt"); render(); };
     $("r-back").onclick = () => { if (busy()) return; getOff(); dirtOwned(); delete bk.dirt; s.fuel = G().TANK; afterJump(); G().takeBikeOut("dirt"); G().goMap("back", FRG.Maps.back.spawn); render(); };
@@ -280,9 +328,46 @@ FRG.Tester = (function () {
     s.level = P.level; s.levelTitle = G().LEVELS[P.level]; s.blockDue = 0; s.levelJobs = 0;
     const J = FRG.Jobs.state(); J.done = P.done;
     if (P.fuel) s.fuel = G().TANK;
-    if (P.race) Object.assign(s.race, { sponsor: 1, car: 1, fund: Math.max(1000, s.race.fund || 0), sponsors: ["Bayside Parts"] });
+    if (P.race) raceReady();
     G().objectiveChanged();
     G().toast(`Progress set: ${name}.`, "good");
+    render();
+  }
+  // every quest and event finished, so every vehicle is yours: Red Seal, the bikes, the pickup (shop truck), the electric
+  // car, the storm, the town events, the back country (Walt's boat), the errands, every townsperson's scenes, racing
+  function completeAll() {
+    if (busy()) return;
+    getOff();
+    const s = st(), f = s.flags || (s.flags = {}), S = FRG.Story.story(), now = s.dayCount, ago = Math.max(1, now - 3);
+    STORY_FLAGS.forEach((k) => (f[k] = true));
+    f.backSeen = ["lookout", "cove", "mine"];
+    delete f.rebuild;
+    if (FRG.Errands) { const E = f.errands || (f.errands = {}); Object.keys(FRG.Errands.LIST).forEach((k) => (E[k] = 1)); }
+    if ((s.level || 0) < 5) { s.level = 5; s.levelTitle = G().LEVELS[5]; }
+    s.blockDue = 0; s.fuel = G().TANK;
+    const J = FRG.Jobs.state(); J.done = Math.max(J.done || 0, 70);
+    S.pickup.uncovered = true; S.pickup.done = FRG.Story.SYSTEMS.map((x) => x.id); S.tapes = FRG.Story.TAPES.map((_, i) => i);
+    S.arc.lube = S.arc.lube || ago; S.fleet = Math.max(S.fleet || 0, 3);
+    const P = FRG.EV.PARK.fundy, e = S.ev || (S.ev = { heater: false, l2: false });
+    Object.assign(e, { stage: "owned", owned: true, kwh: FRG.EV.CAP, weak12: false });
+    if (!e.map) Object.assign(e, { map: "fundy", x: P[0], y: P[1], h: P[2] });
+    S.storm = { day: ago, tasks: { plow: 1, ambulance: 1, power: 1, dairy: 1 }, told: true, done: true, doneDay: ago };
+    if (FRG.Events) FRG.Events.DEFS.forEach((d) => {
+      const t = {}; d.tasks.forEach((x) => (t[x.id] = 1));
+      S.events[d.id] = { day: ago, tasks: t, told: true, done: true, doneDay: ago, prize: d.id === "fair" ? 1 : undefined };
+    });
+    const bk = S.back && typeof S.back === "object" ? S.back : (S.back = {});
+    bk.fire = { phase: "done", day: ago }; bk.radio = { told: true, done: true }; bk.mine = { done: true, day: ago };
+    bk.boat = { fixed: true, at: (bk.boat && bk.boat.at) || "wharf", been: { wharf: true, light: true } };
+    bk.regatta = Object.assign({ races: 0, wins: 0, best: null }, bk.regatta);
+    if (!bk.regatta.wins) Object.assign(bk.regatta, { races: Math.max(1, bk.regatta.races), wins: 1 });
+    for (const id of Object.keys(FRG.Cast.PEOPLE)) {
+      const fr = s.friends || (s.friends = {}), r = fr[id] || (fr[id] = { pts: 0, day: 0, seen: 0 });
+      Object.assign(r, { pts: 50, seen: 3, met: true });
+    }
+    raceReady(true);
+    afterJump(); FRG.World.refresh();
+    G().toast("Everything is done: all quests, events and vehicles.", "good");
     render();
   }
   function tabProgress(b) {
@@ -290,6 +375,7 @@ FRG.Tester = (function () {
     const keys = [...new Set(STORY_FLAGS.concat(Object.keys(f).filter((k) => typeof f[k] === "boolean")))];
     b.innerHTML = `<p class="t-dim">Presets set the level and the main story flags. The goal line on screen shows what's next.</p>
       <div>${Object.keys(PRESETS).map((n) => `<button class="t-b" data-p="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      <div><button class="t-b" id="t-all"><b>Complete all quests and events</b></button> <span class="t-dim">(Red Seal, every vehicle unlocked)</span></div>
       ${FRG.Book ? `<h4>Collection book</h4>
       <p class="t-dim">${Object.entries(FRG.Book.counts()).map(([k, c]) => `${({ m: "Machines", p: "Parts", f: "Faults" })[k]} ${c.got}/${c.of}`).join(", ")}</p>
       <div><button class="t-b" id="t-bk-fill">Fill all</button><button class="t-b" id="t-bk-clear">Clear</button><button class="t-b" id="t-bk-re">Back-fill from log</button><button class="t-b" id="t-bk-open">Open</button></div>` : ""}
@@ -308,6 +394,7 @@ FRG.Tester = (function () {
       <div class="t-list">${Object.entries(FRG.Cast.PEOPLE).map(([id, P]) => `<div class="t-row"><span class="t-name">${esc(P.name)}</span> <span class="t-dim">${FRG.Cast.hearts(id)} hearts</span><span class="t-acts"><button class="t-b" data-talk="${id}">Talk</button><button class="t-b" data-friend="${id}">+ Friend</button></span></div>`).join("")}</div>
       <p class="t-dim">Talking runs their next scene. "+ Friend" adds a heart, so their next scene is ready.</p>`;
     b.querySelectorAll("[data-p]").forEach((x) => (x.onclick = () => preset(x.dataset.p)));
+    $("t-all").onclick = completeAll;
     if ($("t-bk-fill")) {
       $("t-bk-fill").onclick = () => { FRG.Book.fill(); G().toast("Collection book filled."); render(); };
       $("t-bk-clear").onclick = () => { FRG.Book.clear(); G().toast("Collection book cleared."); render(); };
@@ -534,7 +621,7 @@ FRG.Tester = (function () {
       <div><button class="t-b" id="t-auto">Computer drives my car (in a race)</button></div>
       <div><button class="t-b" id="t-rqs">Ask the part questions again</button><button class="t-b" id="t-rreset">Reset racing</button></div>`;
     const R = () => st().race;
-    $("t-rready").onclick = () => { Object.assign(R(), { sponsor: 1, car: 1, sponsors: R().sponsors && R().sponsors.length ? R().sponsors : ["Bayside Parts"] }); R().fund = Math.max(1000, R().fund || 0); render(); };
+    $("t-rready").onclick = () => { raceReady(); render(); };
     $("t-rfund").onclick = () => { R().fund = (R().fund || 0) + 500; render(); };
     $("t-rday").onclick = () => { R().lastDay = 0; G().toast("You can race again today."); };
     $("t-rqs").onclick = () => { R().qs = {}; G().toast("Part questions will be asked again."); };
