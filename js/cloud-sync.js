@@ -130,6 +130,10 @@ function headers(extra = {}) {
     if (!res.ok) return { httpError: res.status };
     return { data: await res.json() };
   }
+  // the class table isn't there: Fundy Road Garage's database setup hasn't been run in this Supabase project
+  const tableMsg = (status) => status === 404
+    ? "The Fundy Road Garage class records aren't set up in Supabase yet. Run sql/supabase-secure.sql in the Supabase SQL editor (see the README), then make the class on the teacher dashboard."
+    : `Couldn't reach the class table (HTTP ${status}).`;
   const lockedMsg = (d) => `Too many wrong PINs. Try again in ${Math.max(1, Math.ceil((d.retry_after || 600) / 60))} minute(s).`;
 
   async function saveToCloud(state) {
@@ -377,7 +381,7 @@ function headers(extra = {}) {
       }
       const url = `${SUPABASE_URL}/rest/v1/frg_classes?class_code=eq.${encodeURIComponent(code)}&select=teacher_hash`;
       const res = await fetchWithTimeout(url, { headers: headers() });
-      if (!res.ok) return { ok: false, error: `Couldn't reach the class table (HTTP ${res.status}).` };
+      if (!res.ok) return { ok: false, error: tableMsg(res.status) };
       const rows = await res.json();
       if (rows.length) {
         if (rows[0].teacher_hash !== h) return { ok: false, error: "Wrong teacher PIN for this class." };
@@ -419,7 +423,7 @@ function headers(extra = {}) {
         }
       }
       const res = await fetchWithTimeout(`${SUPABASE_URL}/rest/v1/frg_classes?class_code=eq.${encodeURIComponent(code)}&select=teacher_hash`, { headers: headers() });
-      if (!res.ok) return { ok: false, error: `Couldn't reach the class table (HTTP ${res.status}).` };
+      if (!res.ok) return { ok: false, error: tableMsg(res.status) };
       const rows = await res.json();
       if (!rows.length) return { ok: false, error: notSet };
       return rows[0].teacher_hash === h ? { ok: true } : { ok: false, error: "Wrong teacher PIN for this class." };
