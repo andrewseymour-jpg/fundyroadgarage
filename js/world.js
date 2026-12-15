@@ -177,7 +177,54 @@ FRG.World = (function () {
     (M.buildings || []).forEach((b) => { if (!b.door) b.door = [b.x + b.w / 2, b.y + b.d + 0.55]; });
     winter = isWinter(); builtSeason = seasonNow();
     buildGround(); buildObjects(); fit();
+    fogs = deadEnds(M);
     return M;
+  }
+  /* fog over the roads that lead nowhere: a road that runs into the map's edge with no exit near it gets a bank of
+     fog where it leaves, so the roads you can really take (exits) are the clear ones. Found once per map. */
+  let fogs = [], fogImg = null;
+  function deadEnds(M) {
+    if (!M.outdoor || M.inside || M.transit || !M.ground) return [];
+    const W = M.W, H = M.H, out = [], road = (x, y) => { try { return M.ground(x, y) === "road"; } catch (e) { return false; } };
+    // each side: [length, the border tile i, the way out (dx, dy)]
+    const sides = [[W, (i) => [i, 0], [0, -1]], [W, (i) => [i, H - 1], [0, 1]], [H, (i) => [0, i], [-1, 0]], [H, (i) => [W - 1, i], [1, 0]]];
+    for (const [n, at, [dx, dy]] of sides) {
+      let run = null;
+      for (let i = 0; i <= n; i++) {
+        if (i < n && road(...at(i))) { if (run) run[1] = i; else run = [i, i]; continue; }
+        if (!run) continue;
+        const [cx, cy] = at((run[0] + run[1]) / 2), len = run[1] - run[0] + 1;
+        run = null;
+        if (len > 6) continue;                                   // a road running along the edge, not off it
+        const x = cx + 0.5 + dx * 0.6, y = cy + 0.5 + dy * 0.6;
+        if ((M.exits || []).some((e) => Math.hypot(e.x - x, e.y - y) < 5)) continue;
+        out.push({ x, y, ph: (cx * 7 + cy * 3) % 6 });
+      }
+    }
+    return out;
+  }
+  // one soft bank of fog, drawn once: overlapping puffs, flattened to lie along the ground
+  function fogSprite() {
+    if (fogImg) return fogImg;
+    const w = 440, h = 250, c0 = document.createElement("canvas"); c0.width = w; c0.height = h;
+    const c = c0.getContext("2d");
+    const puffs = [[0, 0, 150, 0.6], [-95, 18, 105, 0.5], [95, 18, 105, 0.5], [-45, -30, 100, 0.45], [55, -28, 100, 0.45], [-150, 40, 70, 0.35], [150, 40, 70, 0.35], [0, 45, 110, 0.4]];
+    for (const [px, py, r, a] of puffs) {
+      c.save(); c.translate(w / 2 + px, h / 2 + py); c.scale(1, 0.62);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+      g.addColorStop(0, `rgba(236,240,244,${a})`); g.addColorStop(0.55, `rgba(232,237,242,${a * 0.6})`); g.addColorStop(1, "rgba(230,235,240,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.restore();
+    }
+    return (fogImg = c0);
+  }
+  // sorted in with everything else, so a building in front still hides it
+  function fogItems(t) {
+    if (!fogs.length) return [];
+    const img = fogSprite();
+    return fogs.map((f) => {
+      const [sx, sy] = I.toScreen(f.x, f.y), drift = Math.sin(t / 2400 + f.ph) * 8;
+      return { img, X: Math.round(sx - img.width / 2 + drift), Y: Math.round(sy - img.height / 2 - 18), x: f.x - 0.05, y: f.y - 0.05, x1: f.x + 0.05, y1: f.y + 0.05, key: f.x + f.y };
+    });
   }
   function refresh() { if (M) buildObjects(); }
 
@@ -324,6 +371,7 @@ FRG.World = (function () {
       if (it.X > x1 || it.Y > y1 || it.X + it.img.width < x0 || it.Y + it.img.height < y0) continue;
       (p.top ? over : list).push(it);
     }
+    for (const it of fogItems(performance.now())) if (!(it.X > x1 || it.Y > y1 || it.X + it.img.width < x0 || it.Y + it.img.height < y0)) list.push(it);
     const drawn = depthSort(list);
     for (const it of drawn.concat(over)) {
       const p = it.person;
@@ -400,7 +448,10 @@ FRG.World = (function () {
   // z the lamps' height (px), two: half the gap between two lamps (tiles; none = one lamp). The cone fades in a
   // little ahead of the lamps, so it never seems to shine out of the body; the lamps show only from the front.
   function beam(c, b, col, z) {
-    const [sx, sy] = pix(b.x, b.y), k = b.k || 1, len = 5.5 * k, w = 0.5 + 1.7 * k;
+    // driving away from the camera, the body stands up between you and the road ahead: start the cone past it,
+    // so it lights the road, not the roof
+    const away = Math.max(0, -(Math.cos(b.h) + Math.sin(b.h)) / Math.SQRT2), push = away * 0.9 * (b.two ? 1 : 0.6);
+    const [sx, sy] = pix(b.x + Math.cos(b.h) * push, b.y + Math.sin(b.h) * push), k = b.k || 1, len = 5.5 * k, w = 0.5 + 1.7 * k;
     const fade = (f) => col.replace(/[\d.]+\)$/, (m) => (parseFloat(m) * f).toFixed(3) + ")");
     c.save();
     c.setTransform(I.TW * z, I.TH * z, -I.TW * z, I.TH * z, sx, sy);   // tile x -> down-right, tile y -> down-left
@@ -411,8 +462,9 @@ FRG.World = (function () {
     const s0 = (b.two || 0.1) * 1.2;
     c.beginPath(); c.moveTo(0, -s0); c.lineTo(len, -w); c.quadraticCurveTo(len * 1.12, 0, len, w); c.lineTo(0, s0); c.closePath(); c.fill();
     c.restore();
-    if (Math.cos(b.h) + Math.sin(b.h) < -0.25) return;   // facing away: the lamps are on the far side
-    const nx = -Math.sin(b.h), ny = Math.cos(b.h), r = 6 * Math.min(1, k + 0.3) * z;
+    const hl = b.hq != null ? b.hq : b.h;   // the lamps turn with the picture (16 steps), the light with the heading
+    if (Math.cos(hl) + Math.sin(hl) < -0.25) return;   // facing away: the lamps are on the far side
+    const nx = -Math.sin(hl), ny = Math.cos(hl), r = 6 * Math.min(1, k + 0.3) * z;
     for (const sd of b.two ? [-1, 1] : [0]) {
       const [lx, ly] = pix(b.x + nx * sd * (b.two || 0), b.y + ny * sd * (b.two || 0), b.z || 10);
       const g = c.createRadialGradient(lx, ly, 0, lx, ly, r);
@@ -461,5 +513,5 @@ FRG.World = (function () {
   // draw straight onto this visit's ground picture (skid marks): fn(c, toScreen). Gone when the map is loaded again.
   function decal(fn) { if (ground) fn(ground.getContext("2d"), I.toScreen); }
 
-  return { init, load, refresh, flash, decal, map: () => M, objects: () => objs, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, moveWet, floats, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx };
+  return { init, load, refresh, flash, decal, map: () => M, objects: () => objs, setDynamic: (fn) => { dynamic = fn; }, setParked: (fn) => { parked = fn; }, mark, setExtraSpots: (fn) => { extraSpots = fn; }, fit, render, blocked, move, moveWet, floats, nearest, surface, groundAt, waterDist, size: () => [VW, VH], zoomStep, zoom: () => zoom, pix, ctx: () => ctx, fogs: () => fogs };
 })();
