@@ -411,7 +411,13 @@ FRG.Game = (function () {
     gravel: [0.8, 0.7], dirt: [0.9, 0.6], grass: [1.6, 0.45], lawn: [1.6, 0.45], rock: [2.4, 0.35], mud: [3, 0.3], sand: [3, 0.3] };
   const REGEN = 3.2;   // speed lost each second when you let off: 3.2 tiles/s, about 13 km/h a second
   const ASSIST = { road: 1, concrete: 1, gravel: 1, dirt: 1, plank: 1, brick: 1 };
-  const carSteer = { key: 0, flip: 1 };
+  // Left and right go that way on screen. The arrow is read when you press it: coming down the screen toward you,
+  // the vehicle's own right is screen left, so the turn flips. Held, it keeps turning the same way (no flip mid-turn).
+  function screenSteer(m, steer) {
+    if (steer !== m.key) { m.key = steer; m.flip = Math.cos(player.h) + Math.sin(player.h) > 0.25 ? -1 : 1; }   // the nose points down the screen
+    return steer * m.flip;
+  }
+  const carSteer = { key: 0, flip: 1 }, boatSteer = { key: 0, flip: 1 };
   function rideCar(s) {
     const I = vehicleInput();
     const surf = FRG.World.groundAt(player) || "road";
@@ -419,14 +425,7 @@ FRG.Game = (function () {
     const top = 12.5 * topF * (state.weather === "Snow" ? 0.75 : 1);
     const v0 = player.v;
     const turn = Math.min(1, Math.abs(player.v) / 2) * (2.4 - 0.9 * Math.min(1, Math.abs(player.v) / 12));
-    // Left and right go that way on screen. The arrow is read when you press it: coming down the screen toward you,
-    // the car's own right is screen left, so the turn flips. Held, it keeps turning the same way (no flip mid-turn).
-    if (I.steer !== carSteer.key) {
-      carSteer.key = I.steer;
-      const down = Math.cos(player.h) + Math.sin(player.h);   // the nose points down the screen
-      carSteer.flip = down > 0.25 ? -1 : 1;
-    }
-    steer(s, I.steer * carSteer.flip * (player.v < 0 ? -1 : 1), turn);
+    steer(s, screenSteer(carSteer, I.steer) * (player.v < 0 ? -1 : 1), turn);
     // lane help: on a road, with the wheel straight, the car settles back in line with the road (in town roads run
     // along x or y; out of town it follows the curve), so a small wobble doesn't end in the ditch
     if (!I.steer && Math.abs(player.v) > 1.5 && ASSIST[surf]) {
@@ -468,11 +467,15 @@ FRG.Game = (function () {
   let wakeT = 0;
   function rideBoat(s) {
     const I = vehicleInput(), R = FRG.Regatta;
+    // gears R N T F: T (trolling) putts along by itself; Up is F (full) and back to T when you let go; Down drops to N
+    if (I.brake && player.troll) { player.troll = false; updateBikeHud(true); }
+    I.troll = !!player.troll; player.boatGo = I.go;
+    I.steer = screenSteer(boatSteer, I.steer);
     if (R.hold(player)) { player.throttle = I.go ? 1 : 0; player.rpm = (player.rpm || 900) + ((I.go ? 5200 : 900) - (player.rpm || 900)) * Math.min(1, s * 4); updateBikeHud(); return false; }
     // pushed from the back (FRG.Regatta.step): the stern swings to turn, it slides, and it glides
     const r = R.step(player, I, s, (dx, dy) => FRG.World.moveWet(player, dx, dy, player.r));
     player.throttle = Math.max(0, player.thr || 0);
-    player.rpm = (player.rpm || 900) + ((I.go ? 5200 : I.brake ? 2600 : 900) - (player.rpm || 900)) * Math.min(1, s * 4);
+    player.rpm = (player.rpm || 900) + ((I.go ? 5200 : I.brake ? 2600 : I.troll ? 1600 : 900) - (player.rpm || 900)) * Math.min(1, s * 4);
     const dist = r.moved;
     if (r.hit > 2.5 && bumpT <= 0) { bumpT = 0.8; if (FRG.Audio) FRG.Audio.sfx("crash"); if (FRG.Fx) FRG.Fx.shake(2); }
     bumpT -= s;
@@ -497,11 +500,19 @@ FRG.Game = (function () {
   }
   function shiftGear(n) {
     if (!state.riding) return;
+    if (onBoat()) { setTroll(n > 0); return; }
     const max = (onMoto() ? MGEARS : GEARS).length - 1;
     const g = Math.max(0, Math.min(max, player.gear + n));
     if (g === player.gear) return;
     player.gear = g;
     if (FRG.Audio) FRG.Audio.sfx(onMoto() ? "shift" : "click");
+    updateBikeHud(true);
+  }
+  function setTroll(on) {
+    if (!onBoat() || !!player.troll === on) return;
+    player.troll = on;
+    if (FRG.Audio) FRG.Audio.sfx("click");
+    if (on) toast("Trolling: the motor putts along. Steer with left and right. Up for full speed.");
     updateBikeHud(true);
   }
   let bikeKey = "";
@@ -511,9 +522,10 @@ FRG.Game = (function () {
     const kind = state.ride, label = onBoat() ? `Tie up (${FRG.Settings.keyLabel("interact")})` : onCar() ? `Get out (${FRG.Settings.keyLabel("interact")})` : `Get off (${FRG.Settings.keyLabel(onMoto() ? "moto" : "ride")})`;
     if (!info || el.dataset.kind !== kind) {
       el.dataset.kind = kind;
-      el.innerHTML = `<div class="hb-info"></div>${kind === "ev" ? `<button class="btn btn-sm" data-heat="1">Heater</button><button class="btn btn-sm" data-trip="1">Trip</button>` : ""}<button class="btn btn-sm" data-off="1"></button>`;
+      el.innerHTML = `<div class="hb-info"></div>${kind === "ev" ? `<button class="btn btn-sm" data-heat="1">Heater</button><button class="btn btn-sm" data-trip="1">Trip</button>` : ""}${kind === "boat" ? `<button class="btn btn-sm" data-troll="1">Troll</button>` : ""}<button class="btn btn-sm" data-off="1"></button>`;
       info = el.querySelector(".hb-info");
       el.querySelector("[data-off]").onclick = (e) => { e.currentTarget.blur(); if (onCar()) { if (!FRG.Roads.stuck()) exitCar(); } else if (state.riding) toggleRide(state.ride); };
+      if (kind === "boat") el.querySelector("[data-troll]").onclick = (e) => { e.currentTarget.blur(); setTroll(!player.troll); };
       if (kind === "ev") {
         el.querySelector("[data-heat]").onclick = (e) => { e.currentTarget.blur(); FRG.EV.toggleHeat(); updateBikeHud(true); };
         el.querySelector("[data-trip]").onclick = (e) => { e.currentTarget.blur(); if (FRG.World.map().transit) { toast("Drive on: you're on the road already."); return; } if (Math.abs(player.v) > 0.5) { toast("Stop the car first."); return; } FRG.EV.trips(); };
@@ -529,6 +541,8 @@ FRG.Game = (function () {
     document.body.classList.toggle("riding", !!state.riding);
     if (!state.riding) { if (bikeKey !== "off") { el.classList.add("hidden"); bikeKey = "off"; if (FRG.Dash) FRG.Dash.hide(); } return; }
     if (bikeKey !== state.ride || force) { bikeKey = state.ride; el.classList.remove("hidden"); hudBox(el).innerHTML = ""; }
+    const tb = el.querySelector("[data-troll]");
+    if (tb) { const t = `${player.troll ? "Trolling" : "Troll"} (${FRG.Settings.keyLabel(player.troll ? "gearDown" : "gearUp")})`; if (tb.textContent !== t) tb.textContent = t; tb.classList.toggle("btn-primary", !!player.troll); }
     const heat = el.querySelector("[data-heat]");
     if (heat && FRG.EV.ev()) { const t = `Heater ${FRG.EV.ev().heater ? "on" : "off"}`; if (heat.textContent !== t) heat.textContent = t; }
     if (FRG.Dash) FRG.Dash.draw(dashData());
@@ -541,9 +555,10 @@ FRG.Game = (function () {
       const rpm = player.rpm || 900, back = v < -0.1;
       d = { kmh: Math.round(Math.abs(v) * 3.6),
         dial: { v: rpm, min: 0, max: 6000, ticks: 6, nums: true, label: "RPM x1000" },
-        gear: back ? "R" : player.throttle ? "F" : "N", gearLabel: "OUTBOARD", gears: ["R", "N", "F"], gi: back ? 0 : player.throttle ? 2 : 1, gearName: "Two-stroke, 50:1 mix",
+        gear: back ? "R" : player.boatGo ? "F" : player.troll ? "T" : "N", gearLabel: "OUTBOARD", gears: ["R", "N", "T", "F"], gi: back ? 0 : player.boatGo ? 3 : player.troll ? 2 : 1,
+        gearName: player.troll && !player.boatGo ? `Trolling. ${dn}: stop` : `${up}: troll gear`,
         bar: { label: "Gas: full tank", frac: 1, col: "#e8a33d", sub: "Tie up at the cove, the wharf or the lighthouse" },
-        hint: back ? "Backing up" : player.throttle ? "Under way" : v > 0.3 ? "Drifting" : "Idling", hintCol: "" };
+        hint: back ? "Backing up" : player.boatGo ? "Full speed" : player.troll ? "Trolling" : v > 0.3 ? "Drifting" : "Idling", hintCol: "" };
     } else if (onCar()) {
       const m = FRG.EV.meter ? FRG.EV.meter() : { kw: 0, regen: false, pct: 0, km: 0 }, back = v < -0.1;
       d = { kmh: Math.round(Math.abs(v) * 4),

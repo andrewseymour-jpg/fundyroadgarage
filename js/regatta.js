@@ -28,26 +28,28 @@ FRG.Regatta = (function () {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   /* ======================================================================= the physics */
-  const PUSH = 2.3;                 // full throttle, tiles/s each second
+  const PUSH = 2.5;                 // full throttle, tiles/s each second
+  const TROLL = 0.2;                // the trolling gear (T): the outboard putts along by itself at this much throttle
   function step(b, I, s, move, k) {
     k = k || 1;
-    const want = I.go ? 1 : I.brake ? -0.5 : 0;
-    b.thr = (b.thr || 0) + (want - (b.thr || 0)) * Math.min(1, s * 3.2);          // the outboard spools up
-    b.helm = (b.helm || 0) + (clamp(I.steer || 0, -1, 1) - (b.helm || 0)) * Math.min(1, s * 6);
-    const d = b.helm * 0.6, F = b.thr * PUSH * k;                                   // outboard angle, push
+    const want = I.go ? 1 : I.brake ? -0.5 : I.troll ? TROLL : 0;
+    b.thr = (b.thr || 0) + (want - (b.thr || 0)) * Math.min(1, s * 5);              // the outboard spools up
+    b.helm = (b.helm || 0) + (clamp(I.steer || 0, -1, 1) - (b.helm || 0)) * Math.min(1, s * 9);
+    const d = b.helm * 0.7, F = b.thr * PUSH * k;                                   // outboard angle, push
     const fx = Math.cos(b.h), fy = Math.sin(b.h), nx = -fy, ny = fx;
     let vx = b.bx || 0, vy = b.by || 0;
     let vf = vx * fx + vy * fy, vl = vx * nx + vy * ny;
     vf += F * Math.cos(d) * s;
-    vl -= F * Math.sin(d) * s * 0.45;              // the push on the stern shoves it out of the turn
-    // turning: mostly from the push at the stern; a little from water running past the turned motor
-    const spin = F * Math.sin(d) * 1.25 + vf * d * 0.2;
+    vl -= F * Math.sin(d) * s * 0.3;               // the push on the stern shoves it out of the turn
+    // turning: mostly from the push at the stern (even a putt turns it well); a little from water running past the
+    // turned motor, so it still answers the tiller coasting
+    const spin = (Math.abs(F) * 1.5 + Math.min(Math.abs(F), 0.5) * 4) * Math.sign(F || 1) * Math.sin(d) + vf * d * 0.4;
     const sp = Math.hypot(vx, vy);
-    b.w = (b.w || 0) + (spin - (b.w || 0) * 2.1 + (Math.random() - 0.5) * 0.5 * Math.min(1, sp / 3)) * s;
+    b.w = (b.w || 0) + (spin - (b.w || 0) * 2.8 + (Math.random() - 0.5) * 0.2 * Math.min(1, sp / 3)) * s;
     b.h = wrap(b.h + b.w * s);
     // the water: it glides a long way ahead, and slides sideways a while before the hull bites
-    vf -= Math.sign(vf) * Math.min(Math.abs(vf), (0.22 + 0.05 * vf * vf) * s);
-    vl *= Math.exp(-(1.4 + 0.12 * Math.abs(vf)) * s);
+    vf -= Math.sign(vf) * Math.min(Math.abs(vf), (0.32 + 0.05 * vf * vf) * s);
+    vl *= Math.exp(-(2.4 + 0.12 * Math.abs(vf)) * s);
     b.bx = vf * fx + vl * nx; b.by = vf * fy + vl * ny;
     b.v = vf;
     const x0 = b.x, y0 = b.y, want2 = Math.hypot(b.bx, b.by) * s;
