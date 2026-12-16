@@ -86,7 +86,7 @@ window.FRG = window.FRG || {};
 
   /* ------------------------------------------------------------ tractor */
   add({
-    id: "tractorDrive", title: "Tractor problem", machine: "tractor", thing: "tractor", pay: 90, level: 3,
+    id: "tractorDrive", site: "farm", title: "Tractor problem", machine: "tractor", thing: "tractor", pay: 90, level: 3,
     customers: ["coldwell", "coldwell", "melanson"], picture: "clutchPto",
     complaint: { clutch: "The engine revs up, but the tractor hardly pulls the hay wagon. And there's a hot smell.", pin: "I hit a rock with the mower. Now the tractor runs, but the mower on the back won't turn." },
     tags: { think: "3.14", test: "3.14", diag: "3.14", repair: "3.14", writeup: "3.10" },
@@ -166,7 +166,7 @@ window.FRG = window.FRG || {};
 
   /* ------------------------------------------------------------ log splitter */
   add({
-    id: "splitterWeak", title: "Log splitter won't split", machine: "splitter", thing: "log splitter", pay: 65, level: 3,
+    id: "splitterWeak", site: "farmYard", title: "Log splitter won't split", machine: "splitter", thing: "log splitter", pay: 65, level: 3,
     customers: ["coldwell", "wade", "doucette"], picture: "splitter",
     complaint: { low: "The ram moves slow, then stalls halfway into a log. It whines.", hose: "It's pushing weak, and there's oil all over the trailer." },
     tags: { think: "5.4", test: "5.4", diag: "5.4", repair: "5.4", writeup: "3.10" },

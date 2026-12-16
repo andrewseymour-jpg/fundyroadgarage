@@ -76,12 +76,24 @@ FRG.Iso = (function () {
     poly(c, [P(x, y, z + h), P(x + w, y, z + h), P(x + w, y + d, z + h), P(x, y + d, z + h)], snow ? SNOW_TOP : shade(col, 1.07));
   }
   /** a gabled roof over a w x d block whose walls are z px tall; the ridge runs along x */
-  function roof(c, P, w, d, z, rise, col, over) {
+  // Drawn back to front: the far slope, anything on it (mid: a chimney), the gable end, the near slope, and last the
+  // bits of both slopes that overhang past the gable (x from w to w + o), so the roof edge stays in front of the gable.
+  function roof(c, P, w, d, z, rise, col, over, mid) {
     const o = over == null ? 0.12 : over, m = d / 2;
-    poly(c, [P(-o, -o, z - 3), P(w + o, -o, z - 3), P(w + o, m, z + rise), P(-o, m, z + rise)], snow ? "#d5dde7" : shade(col, 0.8));
-    poly(c, [P(-o, m, z + rise), P(w + o, m, z + rise), P(w + o, d + o, z - 3), P(-o, d + o, z - 3)], snow ? "#f1f4f8" : col);
-    if (snow) poly(c, [P(-o, d + o, z - 3), P(w + o, d + o, z - 3), P(w + o, d + o, z - 6), P(-o, d + o, z - 6)], shade(col, 0.85));
+    const far = snow ? "#d5dde7" : shade(col, 0.8), near = snow ? "#f1f4f8" : col;
+    poly(c, [P(-o, -o, z - 3), P(w + o, -o, z - 3), P(w + o, m, z + rise), P(-o, m, z + rise)], far);
+    if (mid) mid();
     poly(c, [P(w, 0, z), P(w, d, z), P(w, m, z + rise)], "#d9cfb8");
+    poly(c, [P(-o, m, z + rise), P(w + o, m, z + rise), P(w + o, d + o, z - 3), P(-o, d + o, z - 3)], near);
+    if (o > 0) {
+      poly(c, [P(w, -o, z - 3), P(w + o, -o, z - 3), P(w + o, m, z + rise), P(w, m, z + rise)], far);
+      poly(c, [P(w, m, z + rise), P(w + o, m, z + rise), P(w + o, d + o, z - 3), P(w, d + o, z - 3)], near);
+      // the gable's edge under the overhang, a thin shadow line
+      c.save(); c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 1; c.beginPath();
+      const a = P(w + 0.01, 0, z), b = P(w + 0.01, m, z + rise), e = P(w + 0.01, d, z);
+      c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(e[0], e[1]); c.stroke(); c.restore();
+    }
+    if (snow) poly(c, [P(-o, d + o, z - 3), P(w + o, d + o, z - 3), P(w + o, d + o, z - 6), P(-o, d + o, z - 6)], shade(col, 0.85));
   }
   /** a flat roof with a little parapet */
   function flatRoof(c, P, w, d, z, col) {

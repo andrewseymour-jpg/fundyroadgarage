@@ -68,7 +68,7 @@ FRG.Maps.fundy = (function () {
     { id: "parts", name: "Bayside Parts & Supply", sprite: "parts", x: 22, y: 14, w: 4, d: 3, desc: "Parts, tools and shop equipment, and an owner who loves to explain what each part does." },
     { id: "townhall", name: "Town Hall", sprite: "townhall", x: 27, y: 13, w: 5, d: 4, desc: "Council meets here. The fleet contract for the plow, the school bus and the fire truck is decided here." },
     { id: "firehall", name: "Fire Hall", sprite: "firehall", x: 34, y: 14, w: 4, d: 3, desc: "Home of the town's only fire truck." },
-    { id: "church", name: "St. Mary's Church", sprite: "church", x: 40, y: 13, w: 3, d: 4, door: [41.5, 17.8], info: true, desc: "The bell still rings on Sundays. The hall downstairs hosts the bean supper." },
+    { id: "church", name: "St. Mary's Church", sprite: "church", x: 41, y: 13, w: 3, d: 4, door: [42.5, 17.8], info: true, desc: "The bell still rings on Sundays. The hall downstairs hosts the bean supper." },
     { id: "library", name: "Fundy Shore Library", sprite: "library", x: 8, y: 15, w: 3, d: 3, info: true, desc: "Free books, free Wi-Fi, and a shelf of old repair manuals nobody else reads.", verb: "read the tech library" },
     { id: "school", name: "Fundy Shore School", sprite: "school", x: 15, y: 23, w: 6, d: 4, door: [17.15, 27.55], info: true, desc: "Grades primary to 12. The bus parks in the lot. Your EPT class meets in the shop at the back of the gym." },
     { id: "arena", name: "Fundy Arena", sprite: "arena", x: 32, y: 23, w: 4, d: 4, info: true, desc: "Public skating on Saturdays and minor hockey all winter. The ice plant hums all day." },
@@ -129,12 +129,12 @@ FRG.Maps.fundy = (function () {
     put("trailSign", 1, 34);                     // the shore trail, out to the farms
     // the garage lot: pumps by the road, a parked pickup, tires and crates
     put("pump", 3, 27); put("pump", 3, 29);
-    put("truckYellow", 4.2, 29.4, 2, 1); put("tires", 3, 23); put("crates", 3, 24.6); put("tires", 9, 22);
+    put("truckYellow", 4.2, 29.4, 2, 1); put("tires", 3, 23); put("crates", 3, 24.6); put("tires", 10.1, 22.3);   // against the garage's side wall, on the ground (not on the building)
     // the lit sign by the road, once bought (FRG.Upgrades)
     out.push({ sprite: "upSign", x: 10.4, y: 28.2, w: 0.4, d: 1.6, when: () => FRG.Upgrades && FRG.Upgrades.has("sign") });
     // street lamps and hydrants along Main Street
     for (let x = 15; x <= 43; x += 4) put("lamp", x, 18, 1, 1);
-    put("hydrant", 21, 18); put("hydrant", 33, 18); put("hydrant", 14, 22);
+    put("hydrant", 21, 18); put("hydrant", 33, 18); put("hydrant", 22, 22);   // (not at 14, 22: hidden behind the school, you bumped into it)
     put("bench", 18, 18, 1, 1, false); put("bench", 29, 18, 1, 1, false);
     put("flowers", 20, 18, 1, 1, false); put("flowers", 26, 18, 1, 1, false); put("flowers", 38, 17, 1, 1, false);
     // parked cars on Main Street

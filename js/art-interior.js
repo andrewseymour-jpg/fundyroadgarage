@@ -151,6 +151,21 @@ FRG.ArtIn = (function () {
     rope: () => I.sprite(1, 1, 30, (c, P) => { box(c, P, 0.1, 0.1, 0, 0.06, 0.06, 18, "#c9a24a"); box(c, P, 0.84, 0.1, 0, 0.06, 0.06, 18, "#c9a24a"); box(c, P, 0.12, 0.12, 15, 0.76, 0.03, 2, "#8c2f2f"); }),
     podium: () => I.sprite(1, 1, 40, (c, P) => { box(c, P, 0.25, 0.25, 0, 0.5, 0.45, 28, WOOD); box(c, P, 0.22, 0.2, 28, 0.56, 0.5, 3, WOOD_D); }),
     flagIn: () => I.sprite(1, 1, 76, (c, P) => { box(c, P, 0.45, 0.45, 0, 0.1, 0.1, 70, "#c9a24a"); wall(c, P, 0.5, 0.55, 1.05, 44, 66, "#c8553d"); wall(c, P, 0.501, 0.7, 0.9, 49, 61, "#f8f5ee"); }),
+    // the arena's ice resurfacer, along x with the driver at the front (x = 2): a battery machine (no exhaust indoors).
+    // The blue snow tank on top, the conditioner (the blade box) at the back, the water towel trailing behind it.
+    resurfacer: () => I.sprite(2, 1, 50, (c, P) => {
+      for (const x of [0.5, 1.55]) I.disc(c, P, x, 0.1, 7, 7, "#15181b");
+      box(c, P, 0.02, 0.1, 0, 0.16, 0.8, 4, "#5d6b78");                          // the water towel, on the ice
+      box(c, P, 0.1, 0.08, 3, 0.26, 0.84, 12, "#8a929c");                        // the conditioner (blade inside)
+      box(c, P, 0.3, 0.12, 5, 1.65, 0.76, 18, "#eeeae0");                        // the body
+      wall(c, P, 0.885, 0.36, 1.9, 10, 13, "#2f5d8c");                           // a stripe
+      box(c, P, 0.34, 0.14, 23, 1.0, 0.72, 16, "#3f6e8c");                       // the snow tank
+      box(c, P, 0.34, 0.14, 39, 1.0, 0.72, 2, "#35607c");
+      box(c, P, 1.45, 0.32, 23, 0.34, 0.36, 4, "#2a2f36"); box(c, P, 1.45, 0.32, 27, 0.08, 0.36, 10, "#2a2f36");   // the seat
+      box(c, P, 1.86, 0.46, 23, 0.06, 0.08, 10, DARK); box(c, P, 1.78, 0.36, 33, 0.14, 0.28, 2, DARK);              // the wheel
+      wall(c, P, 0.885, 0.5, 1.2, 15, 21, "#e0b23b");                            // the battery hatch
+      for (const x of [0.5, 1.55]) { I.disc(c, P, x, 0.9, 7, 9, "#3a4048"); I.disc(c, P, x, 0.92, 7, 7, "#15181b"); I.disc(c, P, x, 0.93, 7, 3, "#8a929c"); }
+    }),
     engineDisplay: () => I.sprite(1, 1, 44, (c, P) => { legs(c, P, 0.2, 0.2, 0.6, 0.6, 14, "#c8553d"); box(c, P, 0.2, 0.25, 14, 0.6, 0.5, 14, "#6b737c"); box(c, P, 0.3, 0.3, 28, 0.4, 0.4, 7, "#3d4852"); })
   });
 

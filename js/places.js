@@ -486,7 +486,8 @@ FRG.Places = (function () {
       case "pool": return msg("Outdoor pool", st().season === "Summer" ? "<p>Open 1 to 8 every day. Lessons in the morning.</p>" : "<p>Closed for the season. The water is covered for the winter.</p>");
       case "ballField": return msg("Ball field", "<p>The town team plays here on summer nights. Somebody left a glove on the bench.</p>");
       case "desk": return FRG.Jobs.openBoard();
-      case "bay": return FRG.Jobs.current() ? FRG.Jobs.work() : msg("Bay 1", "<p>Empty. Take a job from the work orders on the desk.</p>");
+      case "bay": if (FRG.Onsite && FRG.Onsite.site(FRG.Jobs.current())) return msg("Bay 1", `<p>Empty. Your job is at ${esc(FRG.Onsite.where(FRG.Jobs.current()))}.</p>`);
+        return FRG.Jobs.current() ? FRG.Jobs.work() : msg("Bay 1", "<p>Empty. Take a job from the work orders on the desk.</p>");
       case "bench": return bench();
       case "shelf": {
         const inv = st().inv || {};

@@ -17,9 +17,10 @@ FRG.Maps.farm = (function () {
     if (y >= 27) return "water";
     if (y >= 25) return "mud";                                   // the red mud flats
     if (y === 24) return "sand";
-    if (inBox(x, y, 28, 21, 35, 23)) return "road";              // the end of Shore Road
-    if (y === 22) return "gravel";                               // the shore trail
-    if (inBox(x, y, 20, 14, 21, 21)) return "dirt";              // the farm lane
+    // Shore Road comes in from the east and ends where it meets the farm lane (a T, not a square end in the grass)
+    if (inBox(x, y, 22, 21, 35, 22)) return "road";              // the end of Shore Road
+    if (inBox(x, y, 20, 14, 21, 22)) return "dirt";              // the farm lane, down to the road
+    if (y === 22 && x < 20) return "gravel";                     // the shore trail, on west from the lane
     if (inBox(x, y, 10, 5, 24, 13)) return "gravel";             // the farmyard
     if (inBox(x, y, 1, 3, 8, 14)) return "lawn";                 // the pasture
     if (inBox(x, y, 23, 15, 33, 19)) return "hay";               // the hay field
@@ -51,7 +52,7 @@ FRG.Maps.farm = (function () {
     for (const [x, y] of [[24, 16], [27, 15], [29, 18], [31, 16], [25, 18], [33, 17]]) put("hayBale", x, y);
     // the shore trail: a bench, rocks, a sign
     put("bench", 8, 21, 1, 1, false); put("bench", 17, 21, 1, 1, false);
-    put("trailSign", 21, 21); put("rock", 5, 24); put("rock", 13, 24); put("rock", 26, 24);
+    put("trailSign", 18.6, 21); put("rock", 5, 24); put("rock", 13, 24); put("rock", 26, 24);
     for (let x = 0; x < 28; x += 3) put("reeds", x, 23, 1, 1, false);
     put("pole@y", 30, 20); put("pole@y", 24, 20);
     // woods along the top and left, and trees around the edges of the fields
@@ -69,6 +70,11 @@ FRG.Maps.farm = (function () {
     for (const off of [-0.3, 0.3]) { const a = P(21 + off, 21.9), b = P(21 + off, 13.6); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
     c.strokeStyle = "rgba(140,110,50,.25)"; c.lineWidth = 1;
     for (let y = 15.3; y < 20; y += 0.5) { const a = P(23, y), b = P(34, y); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+    // the road's centre line, stopping short of the lane, and a stop line where it ends
+    c.strokeStyle = "#e9c84a"; c.lineWidth = 2; c.setLineDash([10, 10]);
+    { const a = P(23.2, 22), b = P(36, 22); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+    c.setLineDash([]); c.strokeStyle = "rgba(255,255,255,.8)"; c.lineWidth = 3;
+    { const a = P(22.5, 21), b = P(22.5, 23); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
   }
 
   const LOOKS = [{ skin: "#c68e63", hair: "#2a1d14", shirt: "#5a6b3a", pants: "#3a3a3a", hat: "#e0b23b" }, { skin: "#f1c9a5", hair: "#a8452b", shirt: "#3f6e8c", pants: "#5a4a3a" }];

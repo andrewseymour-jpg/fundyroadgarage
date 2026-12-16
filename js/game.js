@@ -329,10 +329,7 @@ FRG.Game = (function () {
     FRG.World.move(player, vx * s, vy * s, player.r);
     const dist = Math.hypot(player.x - x0, player.y - y0);
     // hitting something: you lose most of your speed
-    if (player.v > 0.5 && dist < player.v * s * 0.6) {
-      if (player.v > 3 && bumpT <= 0) crash(player.v);
-      player.v = Math.min(player.v, dist / (s || 1) + 0.3) * 0.6;
-    }
+    bump(x0, y0, dist, s);
     bumpT -= s;
     // the cranks only turn when you pedal (the back wheel freewheels when you coast)
     if (pedalling) player.pedal = (player.pedal + dist / (FRG.People.WHEEL * G.ratio)) % 1;
@@ -353,7 +350,7 @@ FRG.Game = (function () {
     { name: "4th", push: 3.8, top: 13.6 }
   ];
   const MROLL = { road: [0.4, 1], concrete: [0.4, 1], sidewalk: [0.5, 0.95], plank: [0.6, 0.9], tile: [0.5, 1], floor: [0.5, 1], brick: [0.6, 0.9],
-    gravel: [0.9, 0.92], dirt: [0.8, 0.95], grass: [1.2, 0.85], lawn: [1.2, 0.85], rock: [1.8, 0.7], mud: [2.4, 0.6], sand: [2.2, 0.6] };
+    gravel: [0.7, 0.95], dirt: [0.45, 1], grass: [1.2, 0.85], lawn: [1.2, 0.85], rock: [1.8, 0.7], mud: [2.4, 0.6], sand: [2.2, 0.6] };
   const GAS_PRICE = 1.65, TANK = 6, KM_PER_TILE = 0.05;
   function rideMoto(s) {
     const I = vehicleInput(), G = MGEARS[player.gear] || MGEARS[0];
@@ -369,7 +366,7 @@ FRG.Game = (function () {
       else {
         throttle = 1;
         let push = gas ? G.push : 2.5;
-        if (gas && player.gear >= 2 && player.v < MGEARS[player.gear].top * 0.3) push *= 0.3;   // lugging
+        if (gas && player.gear >= 3 && player.v < MGEARS[player.gear].top * 0.22) push *= 0.4;   // lugging (only 4th from very slow)
         if (player.v < top) player.v = Math.min(top, player.v + push * (1 - player.v / (top + 0.5)) * s);
       }
     }
@@ -382,10 +379,7 @@ FRG.Game = (function () {
     const x0 = player.x, y0 = player.y;
     FRG.World.move(player, vx * s, vy * s, player.r);
     const dist = Math.hypot(player.x - x0, player.y - y0);
-    if (player.v > 0.5 && dist < player.v * s * 0.6) {
-      if (player.v > 3 && bumpT <= 0) crash(player.v);
-      player.v = Math.min(player.v, dist / (s || 1) + 0.3) * 0.5;
-    }
+    bump(x0, y0, dist, s);
     bumpT -= s;
     player.spin = ((player.spin || 0) + dist / (2 * Math.PI * 10 / 45.25)) % 1;
     // engine speed follows the wheel through the gear; it idles when stopped
@@ -451,10 +445,7 @@ FRG.Game = (function () {
     FRG.World.move(player, vx * s, vy * s, player.r);
     const dist = Math.hypot(player.x - x0, player.y - y0);
     let bumped = false;
-    if (Math.abs(player.v) > 0.5 && dist < Math.abs(player.v) * s * 0.6) {
-      if (Math.abs(player.v) > 3 && bumpT <= 0) crash(Math.abs(player.v));
-      player.v = Math.sign(player.v) * Math.min(Math.abs(player.v), dist / (s || 1) + 0.3) * 0.4; bumped = true;
-    }
+    bumped = bump(x0, y0, dist, s);
     bumpT -= s;
     if (!FRG.EV.drive({ dist: dist * (FRG.World.map().scale || 1), v0: Math.abs(v0), v1: bumped ? Math.abs(v0) : Math.abs(player.v), s, go })) player.v = 0;
     useEnergy(0.0005 * s);
@@ -604,8 +595,29 @@ FRG.Game = (function () {
   let skidLast = null, skidLen = 0, dustT = 0, tickT = 0, airMsg = null, jumpCool = 0;
   function crash(v) {
     bumpT = 0.8;
-    if (FRG.Audio) FRG.Audio.sfx(v > 6 ? "crashBig" : "crash");
-    if (FRG.Fx) FRG.Fx.shake(2 + v * 0.55);
+    if (FRG.Audio) FRG.Audio.sfx(v > 7 ? "crashBig" : "crash");
+    if (FRG.Fx) FRG.Fx.shake(1 + v * 0.3);
+  }
+  /* riding or driving into something (a wall, a tree, a parked car). Forgiving: a glancing hit slides you along it,
+     turned to follow it, and keeps most of your speed; only a head-on hit stops you, and only a fast one shakes the
+     screen. (x0, y0): where you were before this step's move. Returns true if you hit something. */
+  function bump(x0, y0, dist, s) {
+    const v = Math.abs(player.v), want = v * s;
+    if (v < 0.5 || dist >= want * 0.9) return false;
+    const ratio = dist / (want || 1);
+    if (ratio > 0.15) {
+      // sliding along it: turn to the way you're really going and keep most of the speed
+      const back = player.v < 0 ? Math.PI : 0;
+      let d = Math.atan2(player.y - y0, player.x - x0) + back - player.h; d = Math.atan2(Math.sin(d), Math.cos(d));
+      player.h += d * Math.min(1, s * 6);
+      player.v = Math.sign(player.v) * v * Math.max(0.55, Math.pow(ratio, s * 4));
+      if (v > 7 && bumpT <= 0) { bumpT = 0.8; if (FRG.Audio) FRG.Audio.sfx("crash"); }
+    } else {
+      // straight into it: you stop (a fast one is a real crash)
+      if (v > 5 && bumpT <= 0) crash(v);
+      player.v = Math.sign(player.v) * Math.min(v, 1.2);
+    }
+    return true;
   }
   function rideFx(s) {
     jumpCool -= s;
@@ -673,11 +685,12 @@ FRG.Game = (function () {
   const GRAV = 400;   // px/s/s: what pulls you back down (player.z is px off the ground)
   function checkJump() {
     const M = FRG.World.map();
-    if (!M.jumps || player.z > 0 || jumpCool > 0 || player.v < 2.2) return;
+    if (!M.jumps || player.z > 0 || jumpCool > 0 || player.v < 1.8) return;
     for (const j of M.jumps) if (Math.hypot(player.x - j.x, player.y - j.y) < (j.r || 0.5)) { launch(j); return; }
   }
   function launch(j) {
-    player.vz = player.vz0 = 15 * Math.min(player.v, 11) * (j.kick || 1);
+    // even a slow run-up gets you off the ground; faster goes higher and further
+    player.vz = player.vz0 = 15 * Math.min(Math.max(player.v, 5), 11) * (j.kick || 1);
     player.z = 0.01; player.air = 0; jumpCool = 0.5;
     if (FRG.Audio) FRG.Audio.sfx("whoosh");
     if (FRG.Fx) FRG.Fx.puff(player.x, player.y, { col: dust("dirt", winterOut()), n: 4, size: 5, up: 22, spread: 0.9, life: 0.7 });
@@ -735,7 +748,7 @@ FRG.Game = (function () {
     const urgent = FRG.Story ? FRG.Story.urgent() : "";
     if (urgent) return urgent;
     if (a && a.v.part && a.step === "repair" && !inv[a.v.part]) return `Buy a part at Bayside Parts: ${FRG.JobData.PARTS[a.v.part].name}.`;
-    if (a) return `Finish the job in bay 1: ${a.title}.`;
+    if (a) return FRG.Onsite && FRG.Onsite.site(a) ? `Finish the job at ${FRG.Onsite.where(a)}: ${a.title}.` : `Finish the job in bay 1: ${a.title}.`;
     if (map === "city") return "Take the bus back to Fundy Road from the terminal.";
     if (f.bikeFrame && !f.bikeBuilt) return inv.chainLube ? "Rebuild the bike on the workbench in the garage." : "Buy bike chain oil at Bayside Parts.";
     // Phase 3: the class engine, then the dirt bike, then the back country
@@ -839,9 +852,14 @@ FRG.Game = (function () {
       exitCar(!!n);
       if (!n || n.kind === "spot" && n.ref.id === "evCar") return;
     }
-    if (!n) return;
+    // nothing to use here: sit on a seat or a swing in reach (FRG.Play)
+    if (!n) { if (!state.riding && FRG.Play) FRG.Play.use(player); return; }
     if (n.kind === "exit") { goExit(n.ref); return; }
-    if (n.kind === "door" && n.ref.enter) { goMap(n.ref.enter); return; }
+    if (n.kind === "door" && n.ref.enter) {
+      const shut = FRG.Interiors && FRG.Interiors.shut(n.ref.enter);
+      if (shut) { toast(shut); if (FRG.Audio) FRG.Audio.sfx("bad"); return; }
+      goMap(n.ref.enter); return;
+    }
     if (FRG.Audio) FRG.Audio.sfx(n.kind === "npc" ? "talk" : "click");
     if (n.kind === "door") FRG.Places.door(n.ref);
     else if (n.kind === "spot") FRG.Places.spot(n.ref);
@@ -850,9 +868,10 @@ FRG.Game = (function () {
   function goExit(ex) { goMap(ex.to, ex.at); if (ex.h != null) player.h = ex.h; }
   // riding into an exit you can ride through (the ends of a road, the start of one) takes you through: no key needed
   function autoExit() {
-    const n = near;
+    const n = near, M = FRG.World.map();
+    // walking a road between places (the shore trail): walk into the far end and you're there
+    if (!state.riding && n && n.kind === "exit" && M.transit && Math.hypot(player.vx || 0, player.vy || 0) > 0.5) { goExit(n.ref); return; }
     if (!state.riding || !n || n.kind !== "exit" || Math.abs(player.v) < 0.8) return;
-    const M = FRG.World.map();
     if (M.transit) { goExit(n.ref); return; }
     if (n.ref.road && FRG.Roads.allowed(n.ref.road) && Math.hypot(player.x - n.ref.x, player.y - n.ref.y) < (n.ref.r || 1) * 0.8) interact();
   }
@@ -1212,7 +1231,7 @@ FRG.Game = (function () {
     if (missing.length) { $("login-status").textContent = "Missing game file(s): " + missing.join(", "); return; }
     FRG.World.init($("game-canvas"));
     FRG.World.setParked((x, y) => playing && !!FRG.EV && FRG.EV.blocks(x, y));
-    FRG.World.setExtraSpots((id) => (playing ? bikeSpots(id).concat(FRG.Backwoods ? FRG.Backwoods.spots(id) : []) : []));
+    FRG.World.setExtraSpots((id) => (playing ? bikeSpots(id).concat(FRG.Backwoods ? FRG.Backwoods.spots(id) : [], FRG.Play ? FRG.Play.spots(id) : [], FRG.Onsite ? FRG.Onsite.spots(id) : []) : []));
     FRG.World.load("fundy");
     placePlayer(null);
     setupInput();

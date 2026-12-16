@@ -5,7 +5,7 @@ FRG.Maps = FRG.Maps || {};
 /**
  * FRG.Maps.back: the back country, past the gate at the top of the trunk road. Only the dirt bike gets you here.
  *
- * Old logging roads (dirt, with mud holes) wind through thick woods to three places:
+ * Old logging roads (dirt) wind through thick woods to three places:
  *   - the lookout on the hill (north-west): a fire tower with a view over the bay
  *   - the old mine (north-east): a boarded-up entrance, an ore cart, tailings
  *   - Lighthouse Cove (east): a beach with an old wreck, where the logging road meets the bay
@@ -38,7 +38,7 @@ FRG.Maps.back = (function () {
       return { x: a[0] + dx * t, y: a[1] + dy * t, r: 0.55, kick, sprite: kind === "logJump" && Math.abs(dy) > Math.abs(dx) ? "logJump@y" : kind };
     });
   const inBox = (x, y, x0, y0, x1, y1) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-  const MUD = [[22.3, 30.5, 1.6], [17.2, 15.4, 1.4], [29.5, 17.4, 1.2], [33.5, 37, 1.1]];
+  const MUD = [];   // no mud holes on the roads: they stopped you dead before the jumps
   function ground(x, y) {
     if (x < 0 || y < 0 || x >= N || y >= N) return "woods";
     const cx = x + 0.5, cy = y + 0.5;

@@ -79,7 +79,7 @@ FRG.Art = (function () {
       wallText(c, P, 2, 2.78, 59, "BAYSIDE PARTS & SUPPLY", FONT(8.5), "#1f2328", 3.4);
       lightAt("parts", P, 1, 3.1, 22, 40); lightAt("parts", P, 3, 3.1, 22, 40);
     }),
-    townhall: () => I.sprite(5, 4, 130, (c, P) => {
+    townhall: () => I.sprite(5, 4, 142, (c, P) => {
       box(c, P, 0, 0, 0, 5, 4, 64, "#a5493a");
       wall(c, P, 4.004, 0, 5, 0, 6, "#e9e2d0");
       windowsL(c, P, 4.006, [[0.4, 0.9], [1.3, 1.8], [3.2, 3.7], [4.1, 4.6]], 20, 46, "#f4efe4");
@@ -87,7 +87,8 @@ FRG.Art = (function () {
       windowsR(c, P, 5.005, [[0.6, 1.2], [1.7, 2.3], [2.8, 3.4]], 20, 46, "#f4efe4");
       roof(c, P, 5, 4, 64, 30, "#3d4852");
       box(c, P, 2.1, 1.6, 88, 0.8, 0.8, 26, "#f4efe4");
-      poly(c, [P(2.1, 1.6, 114), P(2.9, 1.6, 114), P(2.5, 2, 136)], "#3d4852");
+      // the cupola's cap: its two faces toward you (the front one, y = 2.4, and the right one, x = 2.9)
+      poly(c, [P(2.1, 2.4, 114), P(2.9, 2.4, 114), P(2.5, 2, 136)], "#3d4852");
       poly(c, [P(2.9, 1.6, 114), P(2.9, 2.4, 114), P(2.5, 2, 136)], shade("#3d4852", 0.8));
       wall(c, P, 4.01, 1.4, 3.6, 52, 62, "#f4efe4");
       wallText(c, P, 2.5, 4.012, 57, "TOWN HALL", FONT(9.5), "#2f3b45", 2.2);
@@ -212,8 +213,8 @@ FRG.Art = (function () {
       door(c, P, 3.006, 1.25, 1.75, 32, doorCol);
       windowsL(c, P, 3.006, [[0.35, 0.95], [2.05, 2.65]], 16, 32, "#fff");
       windowsR(c, P, 3.005, [[0.5, 1.2], [1.8, 2.5]], 16, 32, "#fff");
-      roof(c, P, 3, 3, 44, 30, roofCol);
-      box(c, P, 2.2, 0.5, 52, 0.4, 0.4, 26, "#8a5a44");
+      // the chimney stands on the far slope, so the near slope is drawn over its foot
+      roof(c, P, 3, 3, 44, 30, roofCol, null, () => box(c, P, 2.2, 0.5, 48, 0.4, 0.4, 30, "#8a5a44"));
       lightAt(name, P, 0.65, 3.1, 24, 26); lightAt(name, P, 2.35, 3.1, 24, 26);
     });
   }

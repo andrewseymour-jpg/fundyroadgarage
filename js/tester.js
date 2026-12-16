@@ -467,7 +467,7 @@ FRG.Tester = (function () {
       startJob(FRG.Jobs.makeOrder(tid, vid));
     }));
   }
-  // put an order in bay 1, go to the garage and open it
+  // put an order in bay 1 (or its site), go there and open it
   function startJob(order) {
     const J = FRG.Jobs.state();
     J.board = J.board.filter((o) => o.id !== order.id);
@@ -475,7 +475,9 @@ FRG.Tester = (function () {
     const job = FRG.Jobs.current();
     if ($("t-parts").checked && job.v.part) { const inv = st().inv || (st().inv = {}); inv[job.v.part] = Math.max(1, inv[job.v.part] || 0); }
     afterJump();
-    if (st().map !== "garage") G().goMap("garage");
+    // a job done on site (FRG.Onsite): go to its work spot instead
+    const S = FRG.Onsite && FRG.Onsite.site(job), to = S ? S.map : "garage";
+    if (st().map !== to) G().goMap(to, S ? [S.at[0], S.at[1] + 0.6] : undefined);
     else FRG.World.refresh();
     setTimeout(() => FRG.Jobs.work(), 150);
     render();

@@ -18,6 +18,7 @@ FRG.JobData = (function () {
     pyke: { name: "Jordan Pyke", who: "has a first car", look: { skin: "#f2c9a5", hair: "#c9a24e", shirt: "#8c2f2f", pants: "#4a5a6a" } },
     melanson: { name: "Barb Melanson", who: "school bus driver", look: { skin: "#e8b48a", hair: "#8a8a8a", shirt: "#2f5d8c", pants: "#3a3a3a" } },
     hiltz: { name: "Stu Hiltz", who: "retired stock-car racer", look: { skin: "#f2c9a5", hair: "#8a8a8a", shirt: "#3a3a42", pants: "#5a4a36" } },
+    hubley: { name: "Dale Hubley", who: "arena manager", look: { skin: "#f2c9a5", hair: "#5a3a22", shirt: "#2f5d8c", pants: "#2a3440" } },
     tobin: { name: "Chief Laura Tobin", who: "fire chief", look: { skin: "#7a4a2c", hair: "#1c1a1a", shirt: "#8c2f2f", pants: "#2a3440" } },
     rosie: { name: "Rosie LeBlanc", who: "runs the diner", look: { skin: "#f2c9a5", hair: "#7a2e1e", shirt: "#c94f4f", pants: "#3a3a3a" } },
     dot: { name: "Dot Fraser", who: "runs the parts store", look: { skin: "#e8b48a", hair: "#d9d4c8", shirt: "#2f6b5a", pants: "#3a3a3a" } },

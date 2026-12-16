@@ -268,14 +268,14 @@ window.FRG = window.FRG || {};
     truckGrey: () => I.sprite(2, 1, 40, (c, P) => A.h.auto(c, P, "#8a929c", "truck", false)),
     // Walt's pickup: as found (faded, rusty, flat tires) and restored (the shop truck)
     truckOliveF: carFwd("#5f7f4a", true),
-    truckOldF: () => {
-      const t = carFwd("#7d8a6a", true)();
-      const c = t.cv.getContext("2d"), P = (x, y, z) => [t.ax + (x - y) * 32, t.ay + (x + y) * 16 - (z || 0)];
+    // rust patches on the near side, drawn through the sprite's own P so they stay on the door and fenders when the
+    // truck is turned ("@y" in bay 2)
+    truckOldF: () => I.sprite(2, 1, 40, (c, P) => {
+      A.h.auto(c, P, "#7d8a6a", "truck", true);
       c.globalAlpha = 0.55;
-      for (const [x, z, w] of [[0.3, 9, 0.25], [1.1, 14, 0.18], [1.6, 8, 0.3]]) wall(c, P, 0.925, x, x + w, z, z + 5, "#8a4a26");
+      for (const [x, z, w] of [[0.3, 9, 0.25], [1.1, 14, 0.18], [1.6, 8, 0.3]]) wall(c, P, 0.906, x, x + w, z, z + 5, "#8a4a26");
       c.globalAlpha = 1;
-      return t;
-    },
+    }),
     // the town's trucks, for the fleet jobs in bay 1 (front at x = 0, like the parked cars)
     plowTruck: () => I.sprite(3, 1, 50, (c, P) => {
       box(c, P, 0.15, 0.1, 6, 2.85, 0.8, 8, "#2a2f36");

@@ -197,8 +197,10 @@ FRG.World = (function () {
         run = null;
         if (len > 6) continue;                                   // a road running along the edge, not off it
         const x = cx + 0.5 + dx * 0.6, y = cy + 0.5 + dy * 0.6;
-        if ((M.exits || []).some((e) => Math.hypot(e.x - x, e.y - y) < 5)) continue;
-        out.push({ x, y, ph: (cx * 7 + cy * 3) % 6 });
+        // an exit near it clears it, but only while you can take that exit (Route 2 is for the car: on foot it's fog)
+        const ex = (M.exits || []).filter((e) => Math.hypot(e.x - x, e.y - y) < 5);
+        if (ex.length && ex.every((e) => !e.when)) continue;
+        out.push({ x, y, ph: (cx * 7 + cy * 3) % 6, ex, a: null });
       }
     }
     return out;
@@ -220,11 +222,16 @@ FRG.World = (function () {
   // sorted in with everything else, so a building in front still hides it
   function fogItems(t) {
     if (!fogs.length) return [];
-    const img = fogSprite();
-    return fogs.map((f) => {
+    const img = fogSprite(), out = [];
+    for (const f of fogs) {
+      // fades out while one of its exits is open to you (in the car at Route 2), and back in when it isn't
+      const want = f.ex.some((e) => { try { return !e.when || e.when(); } catch (err) { return false; } }) ? 0 : 1;
+      f.a = f.a == null ? want : f.a + Math.max(-0.04, Math.min(0.04, want - f.a));
+      if (f.a < 0.02) continue;
       const [sx, sy] = I.toScreen(f.x, f.y), drift = Math.sin(t / 2400 + f.ph) * 8;
-      return { img, X: Math.round(sx - img.width / 2 + drift), Y: Math.round(sy - img.height / 2 - 18), x: f.x - 0.05, y: f.y - 0.05, x1: f.x + 0.05, y1: f.y + 0.05, key: f.x + f.y };
-    });
+      out.push({ img, person: f.a < 1 ? { alpha: f.a } : null, X: Math.round(sx - img.width / 2 + drift), Y: Math.round(sy - img.height / 2 - 18), x: f.x - 0.05, y: f.y - 0.05, x1: f.x + 0.05, y1: f.y + 0.05, key: f.x + f.y });
+    }
+    return out;
   }
   function refresh() { if (M) buildObjects(); }
 

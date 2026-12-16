@@ -8,7 +8,7 @@ FRG.Maps = FRG.Maps || {};
  *   hwy     Route 2: Fundy Road (east end of Main Street) to Mercer Falls. The car only. Past a lake, fields and a farm.
  *   shore   Shore Road to Coldwell Dairy: a paved country road (any ride) and a gravel trail along the bay (bikes).
  *           A creek runs down to the bay under two bridges.
- *   log     The old logging road to the back country: the dirt bike only. Mud holes, rock and three stream crossings.
+ *   log     The old logging road to the back country: the dirt bike only. Packed dirt, jumps and a stony ford.
  *
  * Each map is built from a spec by corridor(): ways (smooth winding curves through control points, see smooth()),
  * water, fields and scenery. Map fields used elsewhere:
@@ -217,21 +217,18 @@ FRG.Maps = FRG.Maps || {};
       { x: 0.6, y: 29.5, r: 1.4, to: "farm", at: [32.6, 22.5], h: Math.PI, label: "Coldwell Dairy", verb: "ride to the farm" }
     ],
     starts: {
-      fundy: { ev: [0, "a", 2.6, 1], bike: [1, "a", 2.4, 0], dirt: [1, "a", 2.4, 0] },
-      farm: { ev: [0, "b", 2.6, 1], bike: [1, "b", 2.4, 0], dirt: [1, "b", 2.4, 0] }
+      fundy: { ev: [0, "a", 2.6, 1], bike: [1, "a", 2.4, 0], dirt: [1, "a", 2.4, 0], walk: [1, "a", 2.4, 0] },
+      farm: { ev: [0, "b", 2.6, 1], bike: [1, "b", 2.4, 0], dirt: [1, "b", 2.4, 0], walk: [1, "b", 2.4, 0] }
     },
     waterDist: (p) => Math.max(0, 39 - p.y)
   });
 
   /* ------------------------------------------------------------------ the old logging road */
   const LOG = smooth([[22.5, 48], [22.5, 44], [21, 38], [16, 34], [13, 28], [8, 25], [6, 19], [9, 15], [16, 14.5], [19, 8], [25, 6], [30, 9], [31, 15], [35, 19], [39, 14], [38.5, 6], [38.5, 0], [38.5, -4]]);
-  const MUDS = [[13, 28, 1.3], [6.2, 19, 1.2], [25, 6.2, 1.1], [35, 19, 1.2]];
+  // no mud holes or loose rock on the road itself: it's an easy run up to the jumps (rough ground is off the road)
   corridor({
     id: "log", name: "The Old Logging Road", N: 44, seed: 1901, trees: 0.66, pine: 0.62,
-    ways: [{ pts: LOG, half: 1.1, g: "dirt", rough: (x, y) => {
-      for (const [mx, my, r] of MUDS) if (Math.hypot(x + 0.5 - mx, y + 0.5 - my) < r) return "mud";
-      return (x * 7 + y * 13) % 9 === 0 ? "rock" : null;
-    } }],
+    ways: [{ pts: LOG, half: 1.1, g: "dirt" }],
     base: (x, y) => (y === 11 ? "water" : null),
     decor: (put, ground) => {
       put("signBack", 24, 41);
@@ -260,7 +257,7 @@ FRG.Maps = FRG.Maps || {};
     .map(([x, y, sprite, kick]) => ({ x, y, r: 0.55, sprite, kick }));
   const ld = LM.decor;
   LM.decor = () => ld().concat(LM.jumps.map((j) => ({ sprite: j.sprite, x: j.x - 0.5, y: j.y - 0.5, w: 1, d: 1, block: false })));
-  LM.ground = (x, y) => { const g = lg(x, y); return g === "plank" ? "mud" : g; };
+  LM.ground = (x, y) => { const g = lg(x, y); return g === "plank" ? "gravel" : g; };
 })();
 
 /**
@@ -281,17 +278,21 @@ FRG.Roads = (function () {
   const allowed = (id) => { const r = ride(); return !!r && FRG.Maps[id].rides.includes(r); };
   function take(ex) {
     const id = ex.road, r = ride();
-    if (!r) { if (ex.to) return false; G().toast(NO[id].walk || "Too far to walk."); return true; }
+    // on foot: a road you can walk (it has a walking start, like the shore trail) takes you along it too
+    if (!r) {
+      if (FRG.Maps[id].starts[ex.from] && FRG.Maps[id].starts[ex.from].walk) { go(id, ex.from); return true; }
+      if (ex.to) return false; G().toast(NO[id].walk || "Too far to walk."); return true;
+    }
     if (!FRG.Maps[id].rides.includes(r)) { G().toast(NO[id][r] || "You can't take that this way."); return true; }
     if (FRG.Storm && FRG.Storm.active() && !FRG.Storm.roadsOpen()) { G().toast("The road is snowed in. The plow has to go through first.", "bad"); return true; }
     go(id, ex.from);
     return true;
   }
   function go(id, from) {
-    const M = FRG.Maps[id], s = (M.starts[from] || {})[ride()] || [M.spawn[0], M.spawn[1], 0];
+    const M = FRG.Maps[id], s = (M.starts[from] || {})[ride() || "walk"] || [M.spawn[0], M.spawn[1], 0];
     G().goMap(id, [s[0], s[1]]);
     G().player.h = s[2];
-    G().toast(`${M.name}. No stopping here: ride on to the end.`);
+    G().toast(ride() ? `${M.name}. No stopping here: ride on to the end.` : `${M.name}. Follow the trail along the shore.`);
   }
   function stuck() {
     const M = FRG.World.map();

@@ -411,10 +411,19 @@ FRG.Backwoods = (function () {
     light: { map: "fundy", moor: [42.6, 42.0, 0], land: [42.6, 40.5], at: [42.6, 41.3], name: "Fundy Point Light" }
   };
   // round the point: from the cove's open water to the east end of the bay in town, and back
+  // You go round only by driving right up to the map's edge at the bottom of the screen (edges: "x" the x = 48 edge,
+  // "y" the y = 48 edge; band: [from, to] along that edge), heading out: never just by passing near the corner.
   const ROUTES = [
-    { map: "back", x: 47.2, y: 46.6, r: 1.5, to: "fundy", at: [45.6, 45.6], h: Math.PI, label: "Round the point", verb: "head for town" },
-    { map: "fundy", x: 47.2, y: 44.2, r: 1.5, to: "back", at: [45.4, 45.2], h: -2.4, label: "Round the point", verb: "head for Lighthouse Cove" }
+    { map: "back", x: 47.2, y: 46.6, r: 1.2, edges: ["x", "y"], band: [36, 48], to: "fundy", at: [45.6, 45.6], h: Math.PI, label: "Round the point", verb: "head for town" },
+    { map: "fundy", x: 47.4, y: 44.2, r: 1.2, edges: ["x"], band: [41.5, 46.8], to: "back", at: [45.4, 45.2], h: -2.4, label: "Round the point", verb: "head for Lighthouse Cove" }
   ];
+  const EDGE = 47.15;
+  // the boat is pushing against one of the route's edges, heading out of the map
+  const atEdge = (r, p) => r.edges.some((e) => {
+    const out = e === "x" ? p.x > EDGE && Math.cos(p.h) > 0.15 : p.y > EDGE && Math.sin(p.h) > 0.15;
+    const along = e === "x" ? p.y : p.x;
+    return out && along >= r.band[0] && along <= r.band[1];
+  });
   const onBoat = () => st().riding && st().ride === "boat";
   ROUTES.forEach((r) => { const M = FRG.Maps[r.map]; M.exits = (M.exits || []).concat([Object.assign({ when: onBoat }, r)]); });
   let hop = false;
@@ -494,7 +503,7 @@ FRG.Backwoods = (function () {
     if (onBoat()) {
       const b = boat(); if (b) b.last = b.last || "cove";
       for (const r of ROUTES) {
-        if (r.map !== st().map || Math.hypot(p.x - r.x, p.y - r.y) > r.r * 0.8 || p.v < 0.6) continue;
+        if (r.map !== st().map || !atEdge(r, p) || p.v < 0.3) continue;
         sail(r, 2.5);
         break;
       }

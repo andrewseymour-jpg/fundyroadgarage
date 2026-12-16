@@ -6,7 +6,7 @@ window.FRG = window.FRG || {};
  * opts.quiz (genset, recoil, beltDrive, clutchPto, lightCircuit, startCircuit, charging, cooling, glow): leave out the
  *   words that would answer the question beside the picture.
  * Machine pictures (a job's `picture`): genset, chainsaw, outboard, recoil, valves, beltDrive, chainDrive, clutchPto,
- *   splitter, lift, plowLift, lightCircuit, startCircuit, charging, cooling, ignition, service, glow.
+ *   splitter, lift, plowLift, lightCircuit, startCircuit, charging, cooling, ignition, service, glow, resurfacer (quiz).
  * Read pictures (a test's `read.pic`: the student compares and decides; the picture never names the answer):
  *   filterRead { dirty }, dipRead { level 0..1, dark, what }, fuseRead { blown }, bulbRead { broken }, beltRead { cracked },
  *   coolantRead { level }, chainRead { mm }, feelerRead { mm }, impellerRead { broken }, shearRead { sheared },
@@ -58,6 +58,22 @@ window.FRG = window.FRG || {};
       tag(c, "Water pump", 230, 155, 184, 160, HOT);
       tag(c, "Water inlet", 230, 195, 200, 192);
       tag(c, "Telltale: a stream of water shows it's pumping", 256, 72, 250, 70, HOT, 92);
+    },
+    resurfacer(c, o) {
+      const q = o && o.quiz;
+      title(c, "Ice resurfacer (side view)");
+      c.save(); c.strokeStyle = "rgba(127,180,216,.8)"; c.lineWidth = 2; c.beginPath(); c.moveTo(16, 186); c.lineTo(344, 186); c.stroke(); c.restore();
+      rect(c, 120, 92, 150, 62); rect(c, 150, 52, 110, 40, SOFT); line(c, [[270, 92], [296, 110], [296, 154], [270, 154]]);
+      circ(c, 150, 168, 17); circ(c, 250, 168, 17);
+      rect(c, 78, 140, 42, 40); line(c, [[82, 182], [114, 182]], HOT, 3);
+      line(c, [[96, 150], [96, 110], [170, 60]], SOFT, 1.5);
+      line(c, [[78, 176], [40, 184], [78, 184]], OK, 2);
+      rect(c, 196, 120, 40, 26, SOFT); rect(c, 286, 64, 10, 28);
+      tag(c, "Snow tank: shaved ice is pushed up here", 16, 50, 170, 70, INK, 120);
+      tag(c, "Blade shaves the top of the ice", 16, 118, 98, 182, HOT, 64);
+      tag(c, "Water spreader", 16, 206, 56, 182, OK);
+      tag(c, q ? "Battery" : "Battery: no exhaust indoors", 250, 200, 216, 140, INK, 100);
+      tag(c, "Warm water tank", 290, 40, 232, 100, INK, 60);
     },
     recoil(c, o) {
       const q = o && o.quiz;

@@ -93,28 +93,33 @@ FRG.Jobs = (function () {
   }
   const current = () => full(jobsState().active);
 
+  // a job done where the machine is (FRG.Onsite), not in bay 1
+  const onsite = (f) => (FRG.Onsite ? FRG.Onsite.site(f) : null);
+  const where = (f) => (FRG.Onsite ? FRG.Onsite.where(f) : "bay 1");
+
   function openBoard() {
     refill();
     const J = jobsState();
     const rows = J.board.map((o, i) => { const f = full(o), X = twist(f); return `
       <div class="wo-card ${X ? "feat" : ""}">
         <div>${X ? `<div class="wo-feat">Today's job &middot; ${esc(X.badge(o))}</div>` : ""}<b>${esc(f.title)}</b><div class="item-meta">${esc(f.cust.name)}, ${esc(f.cust.who)} &middot; pays $${FRG.Rep ? FRG.Rep.pay(f.t.pay, o) : f.t.pay}</div>
-        <div class="wo-quote">"${esc(said(f))}"</div>${FRG.Regulars ? FRG.Regulars.boardLine(o) : ""}${FRG.Rep ? FRG.Rep.note(o) : ""}</div>
+        <div class="wo-quote">"${esc(said(f))}"</div>${onsite(f) ? `<div class="item-meta">You do this job at ${esc(where(f))}.</div>` : ""}${FRG.Regulars ? FRG.Regulars.boardLine(o) : ""}${FRG.Rep ? FRG.Rep.note(o) : ""}</div>
         <button class="btn btn-primary btn-sm" data-take="${i}" ${J.active ? "disabled" : ""}>Take this job</button>
       </div>`; }).join("");
     const act = current();
     G().openModal("Work orders", `
-      ${act ? `<p class="wo-active">In bay 1: <b>${esc(act.title)}</b> for ${esc(act.cust.name)}. Finish it before taking another.</p>` : ""}
+      ${act ? `<p class="wo-active">${onsite(act) ? `At ${esc(where(act))}` : "In bay 1"}: <b>${esc(act.title)}</b> for ${esc(act.cust.name)}. Finish it before taking another.</p>` : ""}
       ${FRG.Rep ? `<p class="item-meta">Shop reputation: ${FRG.Rep.starsHtml(14)}</p>` : ""}
       ${rows || `<p>No new work orders. More come in each morning.</p>`}
       <p class="item-meta">Jobs finished: ${J.done}</p>
-      <div class="dialog-actions">${act ? `<button class="btn btn-primary" id="wo-go">Work on the job in bay 1</button>` : ""}<button class="btn" id="wo-close">Close</button></div>`);
+      <div class="dialog-actions">${act && !onsite(act) ? `<button class="btn btn-primary" id="wo-go">Work on the job in bay 1</button>` : ""}<button class="btn" id="wo-close">Close</button></div>`);
     document.querySelectorAll("[data-take]").forEach((b) => (b.onclick = () => {
       const o = J.board.splice(Number(b.dataset.take), 1)[0];
       J.active = o;
       if (FRG.World.map().id === "garage") FRG.World.refresh();
       const fo = full(o);
-      G().toast(`${fo.mname || `${fo.cust.name}'s ${fo.t.thing || (fo.t.machine === "car" ? "car" : fo.t.machine)}`} is in bay 1.`, "good");
+      const what = fo.mname || `${fo.cust.name}'s ${fo.t.thing || (fo.t.machine === "car" ? "car" : fo.t.machine)}`;
+      G().toast(onsite(fo) ? `Go to ${where(fo)} to work on ${what}.` : `${what} is in bay 1.`, "good");
       G().closeModal();
       G().objectiveChanged();
     }));
@@ -159,6 +164,8 @@ FRG.Jobs = (function () {
   function work() {
     const a = current();
     if (!a) { G().toast("There's no job in bay 1. Check the work orders on the desk."); return; }
+    const S = onsite(a);
+    if (S && FRG.World.map().id !== S.map) { G().toast(`This job is at ${where(a)}. Follow the arrow.`); return; }
     o = a;
     show();
   }

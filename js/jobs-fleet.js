@@ -51,7 +51,7 @@ window.FRG = window.FRG || {};
 
   /* ------------------------------------------------------------ the school bus: no heat */
   add({
-    id: "busHeat", title: "School bus: no heat in the back", machine: "bus", thing: "school bus", pay: 110, level: 3,
+    id: "busHeat", site: "schoolLot", title: "School bus: no heat in the back", machine: "bus", thing: "school bus", pay: 110, level: 3,
     customers: ["melanson"], picture: "cooling",
     complaint: { thermostat: "The kids in the back can see their breath. The temperature gauge never gets past the bottom.", coolant: "No heat at all, and the gauge goes high on the hill. Something smells sweet." },
     tags: { think: "5.2", test: "5.2", diag: "5.2", repair: "5.2", writeup: "3.10" },
@@ -91,7 +91,7 @@ window.FRG = window.FRG || {};
 
   /* ------------------------------------------------------------ the fire truck: batteries flat in the morning */
   add({
-    id: "fireDrain", title: "Fire truck: batteries are flat in the morning", machine: "fire", thing: "fire truck", pay: 120, level: 3,
+    id: "fireDrain", site: "firehall", title: "Fire truck: batteries are flat in the morning", machine: "fire", thing: "fire truck", pay: 120, level: 3,
     customers: ["tobin"], picture: "charging",
     complaint: { draw: "Twice this week the truck was dead in the morning. It runs fine once we boost it.", alternator: "The batteries keep going flat, and the battery light flickers on the way to calls." },
     tags: { think: "1.2", test: "1.28", diag: "1.1", repair: "1.2", writeup: "1.2" },
@@ -163,5 +163,46 @@ window.FRG = window.FRG || {};
           why: "A battery stores chemical energy, and cold slows the reaction. Gas cars use waste heat for the heater; an electric car has to use battery energy." } }
     ],
     words: { part: ["tires", "battery"], cond: ["low", "cold"] }
+  });
+
+  /* ------------------------------------------------------------ the arena's ice resurfacer (worked on at the arena) */
+  add({
+    id: "iceResurfacer", site: "arena", title: "Arena: the ice resurfacer leaves bad ice", machine: "resurfacer", thing: "ice resurfacer", pay: 85, level: 2,
+    customers: ["hubley"], picture: "resurfacer",
+    complaint: { blade: "It leaves snow behind, and the ice is still rough after a flood. The kids keep tripping.", spreader: "After a flood there are dry white stripes on the ice. Some of it is smooth, some isn't." },
+    tags: { think: "5.2", test: "3.10", diag: "3.10", repair: "3.10", writeup: "3.10" },
+    think: {
+      tip: "It does two things: a blade shaves the ice, then warm water floods it. Which part does each job?",
+      options: [["blade", "The shaving blade", true], ["spreader", "The water spreader", true], ["hydraulic", "Hydraulics that lower the blade", "maybe"], ["battery", "Battery", "maybe"], ["tires", "Tires", false], ["horn", "The horn", false]]
+    },
+    tests: [
+      { id: "pass", label: "Watch it make a pass on the ice", min: 10, cheap: true, finds: [],
+        says: { blade: "It leaves a ridge of snow, and the ice is still rough.", spreader: "Smooth in some strips, dry and white in others." } },
+      { id: "blade", label: "Lock it out, then feel the blade edge (gloves on)", min: 5, cheap: true,
+        says: { blade: "Rounded and nicked. It slides right over a fingernail.", _: "Sharp and straight. It catches on a fingernail." } },
+      { id: "spreader", label: "Look at the water spreader holes", min: 5, cheap: true,
+        says: { spreader: "Half the little holes are blocked with white crust.", _: "Every hole runs freely." } },
+      { id: "battery", label: "Check the battery charge", min: 3, cheap: true, says: "Full. It charged overnight." },
+      { id: "oil", label: "Check the hydraulic oil", min: 3, cheap: true, says: "Full and clean." }
+    ],
+    testTip: "Watch it work first. Then look at the part that does that job.",
+    diagnose: [["blade", "The blade is dull"], ["spreader", "The water spreader is clogged"], ["battery", "The battery is low"], ["hydraulic", "The hydraulic oil is low"]],
+    variants: [
+      { id: "A", cause: "blade", part: null, waste: { scrap: 1 },
+        repair: { title: "Change the blade", tip: "Key out first: the blade is sharp enough to cut to the bone. Swap in the arena's spare sharp blade.",
+          steps: ["Park it and take the key", "Put on cut-proof gloves", "Raise the conditioner and block it", "Unbolt the dull blade", "Bolt in the sharp blade", "Set the blade height", "Make a test pass"] },
+        writeup: { part: "blade", cond: "dull", action: "replaced it" },
+        question: { outcome: "6.4", pic: "resurfacer", picOpts: { quiz: true }, q: "Why do arenas use battery resurfacers now?",
+          options: ["No exhaust. A gas or propane engine indoors can fill the air with carbon monoxide.", "Batteries make the ice colder.", "A battery machine never needs a sharp blade."],
+          why: "An engine's exhaust has carbon monoxide, a gas you can't see or smell. Indoors it builds up. A battery machine makes none." } },
+      { id: "B", cause: "spreader", part: null,
+        repair: { title: "Clean the water spreader", tip: "Key out. Soak the crust off with vinegar. Never poke the holes bigger.",
+          steps: ["Park it and take the key", "Shut the water valve", "Take off the spreader bar", "Soak it in vinegar", "Clear each hole with a thin wire", "Put the bar back on", "Make a test flood"] },
+        writeup: { part: "water spreader", cond: "clogged", action: "cleaned it" },
+        question: { outcome: "5.2", pic: "resurfacer", q: "The water goes on warm. How does it turn back into ice?",
+          options: ["Cold pipes under the floor take the heat out of it, and the ice plant dumps that heat outside.", "The fans blow the heat away.", "Warm water can't turn into ice."],
+          why: "Heat moves from warm to cold. Cold brine in the pipes carries the heat away to the plant outside." } }
+    ],
+    words: { part: ["blade", "water spreader"], cond: ["dull"] }
   });
 })();

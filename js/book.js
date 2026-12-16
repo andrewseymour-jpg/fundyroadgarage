@@ -48,7 +48,8 @@ FRG.Book = (function () {
     shop: ["Shop hoist", "liftPost", "lift", "Lifts a car so you can work under it. It runs on hydraulic oil.", "Your own garage's lift breaks at Apprentice Level 1."],
     plow: ["Town plow truck", "plowTruck", "plowLift", "A big truck with a hydraulic blade for clearing snow.", "The town brings it in at Apprentice Level 3."],
     bus: ["School bus", "bus", "bus", "A big diesel bus. Its heater uses hot coolant from the engine.", "The town brings it in at Apprentice Level 3."],
-    fire: ["Fire truck", "fireTruck", "charging", "It must start every time. Its batteries and alternator matter a lot.", "The fire hall brings it in at Apprentice Level 3."],
+    fire: ["Fire truck", "fireTruck", "charging", "It must start every time. Its batteries and alternator matter a lot.", "You work on it at the fire hall, from Apprentice Level 3."],
+    resurfacer: ["Ice resurfacer", "resurfacer", "resurfacer", "Shaves the ice, then floods it with warm water. Battery powered, so no exhaust indoors.", "The arena calls you in at Apprentice Level 2."],
     snowblower: ["Snowblower", "snowblowerIn", "snowblower", "An auger throws snow out a chute. A belt carries the engine's power.", null],
     bike: ["Kid's bike", "bikeIn", "bikeGears", "Pedals turn a chain. Gears trade speed for an easier push.", null]
   };

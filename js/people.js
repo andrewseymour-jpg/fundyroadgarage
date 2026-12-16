@@ -404,7 +404,8 @@ FRG.People = (function () {
   // sitting on a seat about 11 px up (world), feet on the ground, hands on the knees. swing: a swing seat hung from a
   // bar 42 px up, turned a radians about the bar (+ = swung forward); the chains and seat are drawn too, and with no
   // look it's just the empty swing.
-  const SIT_W = 84, SIT_H = 112, SIT_AX = 42, SIT_AY = 98;
+  // tall enough for a swing that goes right over the bar (FRG.Play)
+  const SIT_W = 100, SIT_H = 168, SIT_AX = 50, SIT_AY = 154;
   function drawSitter(look, dir, swing, a) {
     const cv = document.createElement("canvas"); cv.width = SIT_W; cv.height = SIT_H;
     const c = cv.getContext("2d");

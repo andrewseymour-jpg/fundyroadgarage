@@ -138,7 +138,7 @@ FRG.Interiors = (function () {
     const door = b.door || [b.x + b.w / 2, b.y + b.d + 0.55];
     b.enter = "in_" + id; delete b.verb; delete b.info;
     return {
-      id: "in_" + id, name: b.name, W, H, outdoor: false, bg: "#1b2027", topPad: 140, inside: s.from, building: s.b,
+      id: "in_" + id, name: b.name, W, H, outdoor: false, hours: s.hours || null, bg: "#1b2027", topPad: 140, inside: s.from, building: s.b,
       ground: () => FLOOR[s.floor || "wood"], paint, buildings: [], decor,
       // ice zones are slippery (the game reads this when you walk)
       ice: (s.zones || []).some((z) => z[0] === "ice") ? (x, y) => (s.zones || []).some(([k, x0, y0, x1, y1]) => k === "ice" && x >= x0 && x < x1 && y >= y0 && y < y1) : null,
@@ -309,6 +309,8 @@ FRG.Interiors = (function () {
       npcs: [neighbour("Mrs. Comeau", LOOK.d, 7, 7, ["Repair manuals are on the back wall. Nobody else reads them.", "Books are free. Late fees are not."], 9, 18)]
     },
     school: {
+      // locked at night: open 7 AM to 6 PM (a building with no hours is always open)
+      hours: [7, 18],
       from: "fundy", b: "school", W: 14, H: 9, door: 4.2, floor: "lino", wall: "#e8eef0", wainscot: "#3f6e8c",
       zones: [["concrete", 9.2, 0, 14, 9]],
       win: [["b", 1, 3], ["b", 4, 6], ["l", 2, 4]],
@@ -331,7 +333,7 @@ FRG.Interiors = (function () {
         { s: "l", a: 7.2, b: 9.2, z0: 52, z1: 72, col: "#f6d58e", frame: "#2a2f36", lines: ["PUBLIC SKATE", "SATURDAY 1-3"], tc: "#1f2328", size: 5 }],
       // the boards all the way round the rink, with a gate on the right side to step onto the ice
       decor: [() => [AI.lowWall(8.4, false, "#f4f1ea"), 0.8, 0.8, 8.4, 0.2], () => [AI.lowWall(8, false, "#f4f1ea"), 1, 6.2, 8, 0.2], () => [AI.lowWall(4, true, "#f4f1ea"), 9, 1, 0.2, 4], () => [AI.lowWall(5.4, true, "#f4f1ea"), 0.8, 1, 0.2, 5.4],
-        ["bleachersIn", 1.4, 7.6, 3, 2], ["bleachersIn", 7.4, 7.6, 3, 2], ["waterCooler", 11, 0.2, 1, 1], ["tireStack", 10.2, 0.2, 1, 1]],
+        ["bleachersIn", 1.4, 7.6, 3, 2], ["bleachersIn", 7.4, 7.6, 3, 2], ["waterCooler", 11, 0.2, 1, 1], ["tireStack", 10.2, 0.2, 1, 1], ["resurfacer@y", 10.2, 1.4, 1, 2]],
       spots: [{ id: "rink", x: 9.6, y: 5.6, r: 1.3, label: "The ice", verb: "look", use: () => say("The ice plant", `<p>The hum is the ice plant. It pumps cold brine through pipes under the floor and keeps the ice frozen, even in summer.</p><p>It works like a fridge: it moves heat out of the ice and dumps it outside.</p>`) }]
     },
     salvage: {
@@ -497,5 +499,13 @@ FRG.Interiors = (function () {
 
   const outside = (mapId) => (FRG.Maps[mapId] && FRG.Maps[mapId].inside) || mapId;
   const building = (mapId) => { const M = FRG.Maps[mapId]; return M && M.inside ? inB(M.inside, M.building) : null; };
-  return { ROOMS, outside, building, LOOK };
+  // shut(mapId): why you can't go in right now (a plain sentence), or null. A room's hours are [open, close] in hours.
+  function shut(mapId) {
+    const M = FRG.Maps[mapId]; if (!M || !M.hours) return null;
+    const [a, b] = M.hours, h = hour();
+    if (h >= a && h < b) return null;
+    const t = (x) => (x === 12 ? "12 noon" : x > 12 ? (x - 12) + " PM" : x + " AM");
+    return `${M.name} is locked. It's open ${t(a)} to ${t(b)}.`;
+  }
+  return { ROOMS, outside, building, LOOK, shut };
 })();

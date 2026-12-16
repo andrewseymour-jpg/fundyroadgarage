@@ -202,7 +202,7 @@ window.FRG = window.FRG || {};
 
   /* ------------------------------------------------------------ outboard overheating */
   add({
-    id: "outboardHot", title: "Outboard motor overheats", machine: "outboard", thing: "outboard motor", pay: 75, level: 2,
+    id: "outboardHot", site: "wharf", title: "Outboard motor overheats", machine: "outboard", thing: "outboard motor", pay: 75, level: 2,
     customers: ["doucette", "wade", "tobin"], picture: "outboard",
     complaint: { intake: "The alarm beeps after ten minutes out on the water. I hit some kelp near the wharf.", impeller: "The alarm beeps and the little stream of water at the back stopped. It's an old motor." },
     tags: { think: "5.2", test: "3.11", diag: "3.11", repair: "3.11", writeup: "3.10" },
