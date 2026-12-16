@@ -415,7 +415,7 @@ FRG.Workshop = (function () {
     const S = SCENES[id];
     opts = opts || {};
     const MAX_MISS = 5;
-    let st = 0, tool = null, mistakes = 0, stepMiss = 0, anim = 1, animMs = 450, hover = null, busy = false, gaming = false, raf = 0, msg = "", msgCls = "";
+    let st = 0, tool = null, mistakes = opts.miss0 || 0, stepMiss = 0, anim = 1, animMs = 450, hover = null, busy = false, gaming = false, raf = 0, msg = "", msgCls = "";
     const stepOf = () => S.steps[st];
     const toolName = (tid) => (S.tools.find((x) => x[0] === tid) || [tid, tid])[1];
     function render() {
@@ -462,7 +462,7 @@ FRG.Workshop = (function () {
       if (!tool) { say("Pick a tool first.", "bad"); return; }
       if ((tool === step.tool || (step.altTool && step.altTool.includes(tool))) && (p.id === step.part || (step.alt && step.alt.includes(p.id)))) return success(step);
       // a wrong try: say why, as specifically as we can
-      mistakes++; stepMiss++;
+      mistakes++; stepMiss++; if (opts.onMiss) opts.onMiss(mistakes);
       if (FRG.Audio) FRG.Audio.sfx("bad");
       const later = S.steps.findIndex((s, i) => i > st && s.tool === tool && s.part === p.id);
       if (later >= 0) say("Not yet. " + (S.steps[later].before || "Something has to happen first."), "bad");
@@ -603,7 +603,7 @@ FRG.Workshop = (function () {
       on(s, act) { if (act === "go" && !s.going) { s.going = true; s.t = 0; } },
       step(s, dt) { if (s.going) { s.t += dt / 2600; if (s.t >= 1) { s.t = 1; s.going = false; } } },
       draw(c, s) {
-        title(c, diesel ? "Diesel: the squeeze lights the fuel" : "Gas engine: the spark lights the fuel");
+        title(c, diesel ? "Diesel engine: squeeze the air" : "Gas engine: squeeze the air and fuel");
         const t = s.t, up = t < 0.5 ? ease(t / 0.5) : t < 0.6 ? 1 : 1 - ease((t - 0.6) / 0.4);
         const top = 60, bottom = 160, py = lerp(bottom, top + 30, up);
         rect(c, 130, top, 80, bottom - top + 30);

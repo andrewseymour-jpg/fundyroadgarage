@@ -72,10 +72,12 @@ FRG.Blocks = (function () {
   };
 
   // 5 questions for this block: 4 from its own bank and 1 from the level before, in a stable mixed order
-  function pick(level, seed) {
+  // avoid: question texts from the last try, left out when the bank has enough others (a retake isn't a memory test)
+  function pick(level, seed, avoid) {
     const mix = (arr, s) => arr.map((q, i) => ({ q, k: Math.sin(s + i * 7.1) })).sort((a, b) => a.k - b.k).map((x) => x.q);
-    const own = mix(BANKS[level] || BANKS[1], seed).slice(0, 4);
-    const back = mix(BANKS[level - 1] || BANKS[2], seed + 3).slice(0, 1);
+    const fresh = (arr, n) => { const f = arr.filter((q) => !(avoid || []).includes(q.q)); return f.length >= n ? f : arr; };
+    const own = mix(fresh(BANKS[level] || BANKS[1], 4), seed).slice(0, 4);
+    const back = mix(fresh(BANKS[level - 1] || BANKS[2], 1), seed + 3).slice(0, 1);
     return mix(own.concat(back), seed + 9);
   }
   return { BANKS, pick };

@@ -138,7 +138,7 @@ FRG.Interiors = (function () {
     const door = b.door || [b.x + b.w / 2, b.y + b.d + 0.55];
     b.enter = "in_" + id; delete b.verb; delete b.info;
     return {
-      id: "in_" + id, name: b.name, W, H, outdoor: false, hours: s.hours || null, bg: "#1b2027", topPad: 140, inside: s.from, building: s.b,
+      id: "in_" + id, name: b.name, W, H, outdoor: false, hours: s.hours || null, asleep: !!s.asleep, bg: "#1b2027", topPad: 140, inside: s.from, building: s.b,
       ground: () => FLOOR[s.floor || "wood"], paint, buildings: [], decor,
       // ice zones are slippery (the game reads this when you walk)
       ice: (s.zones || []).some((z) => z[0] === "ice") ? (x, y) => (s.zones || []).some(([k, x0, y0, x1, y1]) => k === "ice" && x >= x0 && x < x1 && y >= y0 && y < y1) : null,
@@ -206,7 +206,9 @@ FRG.Interiors = (function () {
       zones: L.zones, win: L.win,
       signs: [{ s: "b", a: 3.1, b: 3.9, z0: 48, z1: 68, col: v.pic || "#6f8fa6", frame: "#7d5530" }, { s: "l", a: 1.2, b: 2.2, z0: 50, z1: 66, col: "#c9a46a", frame: "#7d5530" }].concat(v.signs || []),
       decor: L.decor.concat(v.extra || []),
-      spots: v.spots || [], npcs: v.npcs || []
+      spots: v.spots || [], npcs: v.npcs || [],
+      // people's homes are locked at night: you can't walk into a house at 1 AM
+      hours: v.hours || [7, 22], asleep: true
     };
   };
   const neighbour = (name, look, x, y, lines, from, to) => ({ id: "n_" + name, name, x, y, dir: 1, look, lines, when: () => hour() >= (from || 7) && hour() < (to || 22) });
@@ -230,6 +232,7 @@ FRG.Interiors = (function () {
       ]
     },
     mentor: house("fundy", "mentor", {
+      hours: [7, 23],
       wall: "#e2e6d8", wains: "#8c9a7a", rug: "#7a4d3a",
       extra: [["engineDisplay", 2.5, 1.3, 1, 1]],
       spots: [{ id: "cert", x: 3.4, y: 1.2, r: 0.9, label: "Framed certificate", verb: "look", use: () => say("Red Seal certificate", `<p>Automotive Service Technician. Red Seal.</p><p>A Red Seal lets a tradesperson work anywhere in Canada. You get it after an apprenticeship and a national exam.</p>`) },
@@ -372,7 +375,7 @@ FRG.Interiors = (function () {
       npcs: [neighbour("Mr. Nkemelu", LOOK.c, 5.4, 4.9, ["Heat pump went in last fall. Power bill went down by a third.", "A heat pump moves heat. It doesn't make it. Clever, eh?"])] }),
 
     // ---------------------------------------------------------------- the farm
-    farmhouse: house("farm", "farmhouse", { wall: "#efe6cf", wains: "#8c5a44", rug: "#6b8e3a",
+    farmhouse: house("farm", "farmhouse", { hours: [5, 22], wall: "#efe6cf", wains: "#8c5a44", rug: "#6b8e3a",
       extra: [["crate", 0.1, 6, 1, 1]],
       spots: [{ id: "boots", x: 1.2, y: 6.1, r: 0.8, label: "Boots by the door", verb: "look", use: () => say("Boots", "<p>Six pairs of rubber boots. All of them muddy. A farm starts at 5 in the morning.</p>") }] }),
 
@@ -505,6 +508,7 @@ FRG.Interiors = (function () {
     const [a, b] = M.hours, h = hour();
     if (h >= a && h < b) return null;
     const t = (x) => (x === 12 ? "12 noon" : x > 12 ? (x - 12) + " PM" : x + " AM");
+    if (M.asleep) return `The lights are off and nobody answers. Come back after ${t(a)}.`;
     return `${M.name} is locked. It's open ${t(a)} to ${t(b)}.`;
   }
   return { ROOMS, outside, building, LOOK, shut };

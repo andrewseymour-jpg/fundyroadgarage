@@ -104,11 +104,14 @@ FRG.Blueprint = (function () {
       const bottom = plug(c, 150, 90, false, px);
       // feeler gauge blade
       const g = (o && o.target) || 0.76, t = g * 22, lo = g - 0.05, hi = g + 0.05;
-      c.save(); c.fillStyle = mm < lo ? "rgba(255,143,122,.35)" : mm > hi ? "rgba(255,210,122,.25)" : "rgba(159,240,184,.35)";
+      // blind: the hands-on game, before the gauge goes in. Then the drawing shows no size and no verdict (the gauge tells you).
+      const blind = o && o.blind;
+      c.save(); c.fillStyle = blind ? "rgba(255,255,255,.12)" : mm < lo ? "rgba(255,143,122,.35)" : mm > hi ? "rgba(255,210,122,.25)" : "rgba(159,240,184,.35)";
       c.fillRect(130, bottom + px / 2 - t / 2, 120, t); c.restore();
       rect(c, 130, bottom + px / 2 - t / 2, 120, t, SOFT);
       c.fillStyle = INK;
       fitText(c, g.toFixed(2) + " mm feeler gauge", 256, bottom + px / 2, "left", 90);
+      if (blind) return;
       c.font = "800 22px Archivo, Arial"; c.fillStyle = HOT; c.textAlign = "left"; c.fillText(mm.toFixed(2) + " mm", 30, 190);
       c.font = "600 12px Archivo, Arial"; c.fillStyle = INK;
       fitText(c, mm < lo ? "Too tight: the gauge won't fit" : mm > hi ? "Too wide: the gauge is loose" : "Just right: slides with a light drag", 140, 190, "left", 200);

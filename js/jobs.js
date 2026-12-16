@@ -295,7 +295,7 @@ FRG.Jobs = (function () {
       frame(`
         <p><b>${esc(R.title)}</b></p>
         <p>You need a part: <b>${esc(D.PARTS[part].name)}</b>.</p>
-        <p>Get one at Bayside Parts &amp; Supply on Main Street (open 9 to 5). They'll put it on the garage's account.</p>
+        <p>Get one at Bayside Parts &amp; Supply on Main Street (open 8 to 5). They'll put it on the garage's account.</p>
         <div class="dialog-actions"><button class="btn btn-primary" id="s-close">OK</button></div>`, "repair");
       $("s-close").onclick = G().closeModal;
       G().objectiveChanged();
@@ -314,6 +314,8 @@ FRG.Jobs = (function () {
       frame(`<div id="mini"></div>`, "repair", { tip: R.tip, picture: o.t.picture, onHint: () => ctl && ctl.showSteps() });
       ctl = FRG.Workshop.hands($("mini"), $("bp"), R.scene, {
         show: tipShown() || !!o.hints.repair, mm: o.v.mm,
+        // wrong clicks are kept on the order, so closing and opening the repair again doesn't wipe them
+        miss0: jobsState().active.hmiss || 0, onMiss: (n) => { jobsState().active.hmiss = n; },
         game: (name, el, cb) => gapGame(el, { target: 0.76 }, cb)
       }, done);
       return;
@@ -345,7 +347,7 @@ FRG.Jobs = (function () {
         <div><span class="c">Cause</span> The ${sel("w-part", W.part, ans.part)} <span id="w-be">${be(o.hints.writeup ? ans.part : "")}</span> ${sel("w-cond", W.cond, ans.cond)}.</div>
         <div><span class="c">Correction</span> I ${sel("w-act", W.action, ans.action)}.</div>
       </div>
-      <label class="wo-note">Anything else to add? (you can skip this)<textarea id="w-note" maxlength="200" rows="2"></textarea></label>
+      <label class="wo-note">Anything else to add? Your teacher reads this. (You can skip it.)<textarea id="w-note" maxlength="200" rows="2"></textarea></label>
       <p class="wo-feedback" id="s-fb"></p>
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Sign the work order</button></div>`, "writeup",
       { tip: "Write what was wrong (the cause) and what you did about it (the correction). Keep it short." });
@@ -418,8 +420,8 @@ FRG.Jobs = (function () {
     const lvl = G().checkLevel();
     const bookNew = FRG.Book ? FRG.Book.jobDone(o) : [];
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
-    G().openModal("Job done", `
-      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || cut || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""}${cut ? ` - $${cut} for guessing` : ""})` : ""}.`}${a.guessed && !a.back ? " You get less when the fix is a guess." : ""}</p>
+    G().openModal(`Job done (${J.done} so far)`, `
+      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || cut || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""}${cut ? ` - $${cut} for guessing` : ""})` : ""}.`}${a.guessed && !a.back ? " You get less when the fix is a guess." : ""}${paid ? ` $${paid} of it pays down the Bayside Parts account.` : ""}</p>
       ${labour > o.t.pay && !a.back ? `<p class="item-meta">${a.special ? "A special request pays more" : "Your stars mean better pay"}: $${labour} instead of $${o.t.pay}.</p>` : ""}
       ${ut.amount ? `<p class="item-meta">Tip from ${esc(ut.why.join(" and "))}: $${ut.amount}.</p>` : ""}
       ${reg ? reg.html : ""}
@@ -427,11 +429,8 @@ FRG.Jobs = (function () {
       ${tip.amount ? `<p class="item-meta">The tip is for your ${esc(FRG.Skills.tierName(FRG.Skills.tier(tip.sys.id)))} ${esc(tip.sys.name.toLowerCase())} skill.</p>` : ""}
       ${up.map((u) => `<p class="levelup">New on the skill wall: ${esc(u.sys.tool)}, ${esc(FRG.Grades.TIERS[u.tier - 1].name)} (${esc(u.sys.name)}).</p>`).join("")}
       ${fb ? `<p class="wo-feat">${esc(fb.text)}</p>` : ""}
-      ${paid ? `<p>You paid Bayside Parts $${paid} on the garage account.</p>` : ""}
-      <p>${MENTOR} signs your logbook. Jobs done: <b>${J.done}</b>.</p>
       ${lvl ? `<p class="levelup">${esc(lvl)}</p>` : ""}
-      ${bookNew.length ? `<p class="item-meta">New in your collection book: <b>${esc(bookNew.join(", "))}</b>.</p>` : ""}
-      ${libNew.length ? `<p class="item-meta">New in the tech library (Fundy Shore Library): <b>${esc(libNew.join(", "))}</b>.</p>` : ""}
+      ${bookNew.length || libNew.length ? `<p class="item-meta">New: ${[bookNew.length ? `${bookNew.length} in your collection book` : "", libNew.length ? `${esc(libNew.join(", "))} in the library` : ""].filter(Boolean).join(", ")}.</p>` : ""}
       ${rw}
       ${FRG.Rewards ? FRG.Rewards.nextUp() : ""}
       <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
@@ -463,30 +462,25 @@ FRG.Jobs = (function () {
   // set the gap: pry the side electrode open or tap it closed until the 0.76 mm feeler gauge slides in with a light drag
   function gapGame(el, R, onDone) {
     const target = (R && R.target) || 0.76;
-    let mm = 0.5, checks = 0;
+    let mm = 0.5, checks = 0, seen = false;   // seen: the gauge just went in, so the drawing can show what it found
     const LO = target - 0.05, HI = target + 0.05;
     const draw = () => {
-      picture("gap", { mm, target });
-      const pos = (v) => ((v - 0.3) / 0.9) * 100;
-      const bar = el.querySelector(".gap-scale"); if (!bar) return;
-      bar.querySelector(".mark").style.left = pos(mm) + "%";
+      picture("gap", { mm, target, blind: !seen });
     };
     el.innerHTML = `
       <p><b>Set the gap on the new spark plug.</b></p>
       <p>Goal: the <b>${target.toFixed(2)} mm</b> feeler gauge slides into the gap with a light drag.</p>
-      <div class="gap-scale"><span class="band" style="left:${((LO - 0.3) / 0.9) * 100}%;width:${((HI - LO) / 0.9) * 100}%"></span><span class="mark"></span>
-        <span class="lbl" style="left:0">too tight</span><span class="lbl" style="right:0">too wide</span></div>
       <div class="gap-ctrl">
         <button class="btn" id="g-in">Tap it closed a little</button>
         <button class="btn" id="g-out">Pry it open a little</button>
       </div>
       <div class="dialog-actions"><button class="btn btn-primary" id="g-check">Check with the feeler gauge</button></div>
       <p class="wo-feedback" id="g-fb"></p>`;
-    const set = (d) => { mm = Math.max(0.3, Math.min(1.2, Math.round((mm + d) * 100) / 100)); draw(); el.querySelector("#g-fb").textContent = ""; };
+    const set = (d) => { mm = Math.max(0.3, Math.min(1.2, Math.round((mm + d) * 100) / 100)); seen = false; draw(); el.querySelector("#g-fb").textContent = ""; };
     el.querySelector("#g-in").onclick = () => set(-0.05);
     el.querySelector("#g-out").onclick = () => set(0.05);
     el.querySelector("#g-check").onclick = () => {
-      checks++;
+      checks++; seen = true; draw();
       if (mm >= LO && mm <= HI) { if (FRG.Audio) FRG.Audio.sfx("good"); onDone(checks === 1 ? 1 : checks === 2 ? 0.7 : 0.5); }
       else { if (FRG.Audio) FRG.Audio.sfx("bad"); el.querySelector("#g-fb").textContent = mm < LO ? "The gauge won't go in. The gap is too small: pry it open." : "The gauge flops around. The gap is too wide: tap it closed."; }
     };

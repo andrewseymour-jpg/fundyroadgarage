@@ -140,8 +140,8 @@ FRG.Maps.fundy = (function () {
     // parked cars on Main Street
 
     // power poles and wires along the trunk road and Shore Road
-    const TRUNK = [2, 8, 14, 26, 32], SHORE = [8, 14, 21, 35, 43];
-    TRUNK.forEach((y) => put("pole", 10, y, 1, 1));
+    const TRUNK = [2, 8, 14, 24, 32], SHORE = [8, 14, 21, 35, 43];
+    TRUNK.forEach((y) => put("pole", 10, y, 1, 1));   // (not at 26: right beside the office door, you walked into it)
     for (const w of wires(TRUNK)) out.push({ sprite: w.sprite, x: 10, y: w.at, w: 1, d: 1, block: false });
     SHORE.forEach((x) => put("pole@y", x, 34, 1, 1));
     for (const w of wires(SHORE)) out.push({ sprite: w.sprite + "@y", x: w.at, y: 34, w: 1, d: 1, block: false });

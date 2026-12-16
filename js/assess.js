@@ -112,17 +112,19 @@ FRG.Assess = (function () {
   };
 
   /* run(kind, then): the intro card, then the questions. "Later" (or the close button) skips it for now: it comes
-     back at the next sign-in or morning. */
+     back two game days later (snoozed()). */
   function run(kind, then) {
     const s = st(); if (!s || !KINDS[kind]) { if (then) then(); return; }
     const a = rec(s);
     let finished = false;
     const close = $("modal-close"), oldClose = close.onclick;
     const end = () => { if (finished) return; finished = true; close.onclick = oldClose; G().closeModal(); if (then) then(); };
-    close.onclick = end;
+    // "Later": don't ask again for two game days (a student who skipped it isn't asked every single morning)
+    const later = () => { a.snooze = (s.dayCount || 1) + 2; end(); };
+    close.onclick = later;
     G().openModal("Mr. Ainsley's skills check", `${INTRO[kind]}
       <div class="dialog-actions"><button class="btn" id="as-later">Later</button><button class="btn btn-primary" id="as-go">Start</button></div>`);
-    $("as-later").onclick = end;
+    $("as-later").onclick = later;
     $("as-go").onclick = () => {
       const ids = a.qs && a.qs.length && a.qs.every(byId) ? a.qs : pick();
       const ans = {};
@@ -163,5 +165,7 @@ FRG.Assess = (function () {
     $("as-go").focus();
   }
 
-  return { AREAS, POOL, KINDS, NOT_SURE, byId, due, run, scores, total, unsure, gameScores, pick };
+  // snoozed(): the student said Later recently, so the morning card waits (due() still reports it, for the dashboard)
+  const snoozed = (s) => { s = s || st(); return !!(s && s.assess && s.assess.snooze && (s.dayCount || 1) < s.assess.snooze); };
+  return { AREAS, POOL, KINDS, NOT_SURE, byId, due, snoozed, run, scores, total, unsure, gameScores, pick };
 })();

@@ -105,11 +105,11 @@ FRG.Places = (function () {
     const gas = f.dirtFound ? `<h3 class="set-h">Gas (cash only)</h3>
       <div class="shop-row"><div><b>Fill the dirt bike's tank</b><div class="item-meta">${(s.fuel || 0).toFixed(1)} of ${G().TANK} L now &middot; $${G().GAS_PRICE.toFixed(2)} a litre</div></div><button class="btn btn-sm" id="p-gas" ${gasNeed < 0.1 || s.cash < gasCost ? "disabled" : ""}>$${gasCost.toFixed(2)}</button></div>
       <div class="shop-row"><div><b>Spare gas can, 2 L</b><div class="item-meta">Carried with you. Used if you run dry. You have ${inv.gasCan || 0}.</div></div><button class="btn btn-sm" id="p-can" ${s.cash < 4 || (inv.gasCan || 0) >= 2 ? "disabled" : ""}>$4.00</button></div>` : "";
-    // Dot keeps the store 9 to 5 (FRG.Cast: she's out front just before and after). The gas pump is self-serve.
+    // Dot keeps the store 8 to 5 (open early, so a new student's first job doesn't wait) (FRG.Cast: she's out front just before and after). The gas pump is self-serve.
     const hr = s.timeMin / 60;
-    if (hr < 9 || hr >= 17) {
+    if (hr < 8 || hr >= 17) {
       G().openModal("Bayside Parts & Supply", `
-        <p><b>Closed.</b> A sign on the counter: "Open 9 to 5. ${hr < 9 ? "Back at 9" : "Back tomorrow"}. Dot."</p>
+        <p><b>Closed.</b> A sign on the counter: "Open 8 to 5. ${hr < 8 ? "Back at 8" : "Back tomorrow"}. Dot."</p>
         ${gas ? gas.replace("Gas (cash only)", "Gas pump (self-serve, cash)") : ""}
         <div class="dialog-actions"><button class="btn" id="p-ok">Done</button></div>`);
     } else
@@ -374,8 +374,8 @@ FRG.Places = (function () {
       return;
     }
     const title = G().LEVELS[due];
-    const seed = s.dayCount * 13 + due;
-    const qs = FRG.Blocks.pick(due, seed);
+    const seed = s.dayCount * 13 + due + (s.blockTry || 0) * 101;
+    const qs = FRG.Blocks.pick(due, seed, s.blockLast);
     let i = 0, right = 0;
     const ask = () => {
       G().openModal(`Training block: ${title}`, `<div class="wo"><div class="wo-steps">${qs.map((_, k) => `<span class="${k < i ? "done" : k === i ? "now" : ""}">${k + 1}</span>`).join("")}</div><div class="wo-main"><div class="wo-pic"><canvas id="bp" width="720" height="440"></canvas></div><div class="wo-side" id="mini"></div></div></div>`, { wide: true });
@@ -390,13 +390,14 @@ FRG.Places = (function () {
     const done = () => {
       if (right < PASS) {
         s.timeMin += 120;
+        s.blockTry = (s.blockTry || 0) + 1; s.blockLast = qs.map((q) => q.q);   // the next try asks other questions
         G().objectiveChanged();
         msg("Training block: not yet", `<p>You got <b>${right} of ${qs.length}</b>. You need ${PASS} to pass.</p>
-          <p>Read the "why" under each answer: the questions come from the jobs you've done. Look in your logbook, then try again. The block stays open.</p>`);
+          <p>Read the "why" under each answer: the questions come from the jobs you've done. Look in your logbook, then try again. Next time the questions are different.</p>`);
         G().save(true);
         return;
       }
-      s.level = due; s.levelTitle = title; s.levelJobs = 0; s.blockDue = 0;
+      s.level = due; s.levelTitle = title; s.levelJobs = 0; s.blockDue = 0; s.blockTry = 0; s.blockLast = [];
       s.timeMin += 120;
       G().objectiveChanged();
       if (FRG.Audio) FRG.Audio.sfx("heart");

@@ -26,7 +26,7 @@ FRG.Game = (function () {
       classCode: "", shopName: "", pin: "",
       level: 0, levelTitle: LEVELS[0], levelJobs: 0, blockDue: 0,
       cash: 40, owed: 0, rep: 50, energy: 100,
-      dayCount: 1, season: "Autumn", timeMin: 7 * 60, weather: "Sunny",
+      blockTry: 0, blockLast: [], dayCount: 1, season: "Autumn", timeMin: 7 * 60, weather: "Sunny",
       appearance: { skin: "#e8b48a", hair: "#3b2618", shirt: "#2f5d8c", pants: "#2a3440" },
       map: "fundy", pos: null, riding: false, ride: "bike", fuel: 0, motoTiles: 0, motoFuel: 0,
       inv: {}, flags: {}, friends: {}, waste: {}, power: null, jobs: null, evidence: {}, log: [], story: {},
@@ -165,6 +165,7 @@ FRG.Game = (function () {
     player.vx = player.vy = player.v = 0; player.phase = -1; cam.snap = true;
     player.z = player.vz = 0; player.tilt = 0; skidLast = null; if (FRG.Fx) FRG.Fx.clear();
     refreshLook(); near = null; npcPeople = null;
+    arrived = { x: player.x, y: player.y, t: performance.now() };   // no going straight back out the door you came in
     if (FRG.Audio) FRG.Audio.sfx("door");
     setTimeout(() => fade.classList.remove("on"), 60);
     objectiveChanged();
@@ -834,8 +835,12 @@ FRG.Game = (function () {
     el.innerHTML = `<b>${esc(n.label)}</b> <span class="kbd">${esc(FRG.Settings.keyLabel("interact"))}</span> ${esc(n.verb)}`;
     el.classList.remove("hidden");
   }
+  // after going through a door or road, the way back waits until you step away (or 1.5 s): mashing E doesn't ping-pong
+  let arrived = null;
+  const justArrived = () => arrived && Math.hypot(player.x - arrived.x, player.y - arrived.y) < 0.6 && performance.now() - arrived.t < 1500;
   function interact() {
     const n = near;
+    if (n && (n.kind === "exit" || (n.kind === "door" && n.ref.enter)) && justArrived()) return;
     if (n && n.kind === "exit" && n.ref.road && FRG.Roads.take(n.ref)) return;
     if (n && n.kind === "exit" && FRG.Storm && !FRG.Storm.canGo(n.ref.to)) { toast("The road is snowed in. The plow has to go through first.", "bad"); return; }
     // in the boat: go round to the next map, or tie up at a landing (a spot that handles it); nothing else from the water
@@ -944,9 +949,13 @@ FRG.Game = (function () {
     if (passedOut) {
       state.energy = Math.max(state.energy, 50);
       goMap("fundy", [h.door[0], h.door[1] + 0.3]);
-      toast("You were up too late and woke up at home, still tired.", "");
+      // a card, not a quick toast: say what happened and how to avoid it
+      if (!modalOpen()) openModal("You fell asleep", `<p>It got to 2 AM and you fell asleep. You woke up at home at 7 AM${state.energy <= 50 ? ", still tired" : ""}: energy ${Math.round(state.energy)}%.</p>
+        <p class="item-meta">Sleep in your bed at home before 2 AM to wake up with full energy.</p>
+        <div class="dialog-actions"><button class="btn btn-primary" id="po-ok">OK</button></div>`);
+      if ($("po-ok")) $("po-ok").onclick = closeModal;
     }
-    setTimeout(() => { if (modalOpen()) return; if (FRG.Assess && FRG.Assess.due()) FRG.Assess.run(FRG.Assess.due()); else if (FRG.Storm && FRG.Storm.active() && !FRG.Story.story().storm.told) FRG.Storm.morning(); else if (FRG.Shop.billDue()) FRG.Shop.showBill(); }, 900);
+    setTimeout(() => { if (modalOpen()) return; if (FRG.Assess && FRG.Assess.due() && !FRG.Assess.snoozed()) FRG.Assess.run(FRG.Assess.due()); else if (FRG.Storm && FRG.Storm.active() && !FRG.Story.story().storm.told) FRG.Storm.morning(); else if (FRG.Shop.billDue()) FRG.Shop.showBill(); }, 900);
     save(true);
   }
   function sleep() {
@@ -1108,12 +1117,15 @@ FRG.Game = (function () {
     const pv = $("preview-canvas"), pc = pv.getContext("2d");
     function drawPreview() {
       Object.keys(LOOKS).forEach((k) => (state.appearance[k] = $("pick-" + k).value));
-      const f = FRG.People.walker(state.appearance).frame(1, -1);
-      pc.clearRect(0, 0, pv.width, pv.height);
-      pc.fillStyle = "#b9b4a8"; pc.beginPath(); pc.ellipse(pv.width / 2, pv.height - 22, 54, 16, 0, 0, 7); pc.fill();
-      pc.imageSmoothingEnabled = true;
-      // the figure's feet are 6 px above its canvas bottom; draw it 3x
-      pc.drawImage(f, pv.width / 2 - f.width * 1.5, pv.height - 22 - (f.height - 6) * 3, f.width * 3, f.height * 3);
+      // drawn at 3x (times the screen's pixel ratio) as vectors, so it's sharp, not a stretched small picture
+      const dpr = Math.min(3, window.devicePixelRatio || 1), S = 3 * dpr;
+      if (pv.width !== 180 * dpr) { pv.width = 180 * dpr; pv.height = 200 * dpr; }
+      const f = FRG.People.portrait(state.appearance, S);
+      pc.setTransform(1, 0, 0, 1, 0, 0); pc.clearRect(0, 0, pv.width, pv.height);
+      pc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      pc.fillStyle = "#b9b4a8"; pc.beginPath(); pc.ellipse(90, 200 - 22, 54, 16, 0, 0, 7); pc.fill();
+      // the figure's feet are 6 px above its canvas bottom (in 1x units)
+      pc.drawImage(f, 90 - 60, 200 - 22 - (60 - 6) * 3, 120, 180);
     }
     Object.keys(LOOKS).forEach((k) => $("pick-" + k).addEventListener("change", drawPreview));
     drawPreview();
@@ -1131,6 +1143,8 @@ FRG.Game = (function () {
       const pin = $("input-pin").value.trim();
       if (!shopName) { fail("Type your name (the one you'll use all year).", "input-name"); return; }
       const remembered = Mem.find(classCode, shopName);
+      // a real name: letters, spaces, - ' . and numbers (no emoji or symbols). A name already saved on this computer still works.
+      if (!remembered && !/^[\p{L}\p{M}0-9 .'\u2019-]{2,30}$/u.test(shopName)) { fail("Use your real name: letters only, like Sam B.", "input-name"); return; }
       const pinHash = !pin && remembered && remembered.pinHash ? remembered.pinHash : null;
       if (!pin && !pinHash) { fail("Enter your 4-digit PIN.", "input-pin"); return; }
       say("Opening the garage...");
@@ -1144,7 +1158,7 @@ FRG.Game = (function () {
         }
         const attemptKey = `${classCode}|${shopName}`.toLowerCase();
         if (result && result.unreachable && startBtn.dataset.offlineOk !== attemptKey) {
-          say("Couldn't reach the save server, so we can't check for an existing save. Check your connection and try again, or click Start again to play offline (progress is kept on this computer).", "warn");
+          say("Can't reach the save server. Check the Wi-Fi and try again, or click Start again to play offline (saved on this computer).", "warn");
           startBtn.dataset.offlineOk = attemptKey; startBtn.disabled = false; return;
         }
         if (result && result.state) {
@@ -1196,7 +1210,7 @@ FRG.Game = (function () {
         $("m-ok").onclick = closeModal; $("m-ok").focus();
       };
       // Mr. Ainsley's skills check (a baseline on a new save, then again at Level 3 and Red Seal) comes first
-      const check = FRG.Assess && FRG.Assess.due(state);
+      const check = FRG.Assess && !FRG.Assess.snoozed(state) && FRG.Assess.due(state);
       if (check) FRG.Assess.run(check, isNew ? intro : null);
       else if (isNew) intro();
     };

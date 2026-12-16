@@ -95,10 +95,13 @@ FRG.People = (function () {
   }
 
   /* ------------------------------------------------------------------ walking */
-  function drawWalker(look, dir, phase, run) {
+  // S: drawn S times bigger (the sign-in preview), so it stays sharp instead of being stretched
+  function drawWalker(look, dir, phase, run, S) {
     const W = 40, H = 60, AX = 20, AY = 54;
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    S = S || 1;
+    const cv = document.createElement("canvas"); cv.width = W * S; cv.height = H * S;
     const c = cv.getContext("2d");
+    if (S !== 1) c.scale(S, S);
     const h = dir * Math.PI / 4;
     const T = projector(h, AX, AY);
     const shirt = look.shirt || "#2f5d8c", pants = look.pants || "#2a3440", skin = look.skin || "#e8b48a", shoe = "#1e1e24";
@@ -521,5 +524,6 @@ FRG.People = (function () {
     return (bcache[k] = { frame: (dir) => frames[dir] || (frames[dir] = drawBoat(look, dir, paint)) });
   }
 
-  return { K, walker, sitter, boat, BOAT_FOOT_Y: BH - BAY, SIT_FOOT_Y: SIT_H - SIT_AY, cyclist, moto, parked, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
+  const portrait = (look, S) => drawWalker(look || {}, 1, -1, false, S || 3);   // a big sharp standing figure
+  return { K, walker, portrait, sitter, boat, BOAT_FOOT_Y: BH - BAY, SIT_FOOT_Y: SIT_H - SIT_AY, cyclist, moto, parked, car, CAR_FOOT_Y: 96 - 66, MOTO_FOOT_Y: 80 - 64, dirOf, STRIDE, RUN_STRIDE, WHEEL, FOOT_Y: 60 - 54, BIKE_FOOT_Y: 76 - 62 };
 })();

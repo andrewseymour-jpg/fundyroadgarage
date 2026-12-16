@@ -83,6 +83,17 @@ html, body { margin: 0; height: 100%; background: #10161d; color: var(--ink); fo
 .login-status { min-height: 1.3em; font-size: 14px; margin: 10px 0 0; color: var(--steel-2); }
 .login-status.bad { color: var(--bad); } .login-status.warn { color: var(--warn); }
 .login-look canvas { display: block; margin: 0 auto 8px; background: #dfe7ee; border-radius: 10px; width: 180px; height: 200px; }
+/* short screens (Chromebooks with the browser bar, small windows): the whole sign-in fits, messages and outfit menus included */
+@media (max-height: 660px) {
+  .login-title { padding: 10px 18px; }
+  .login-title h1 { font-size: 22px; }
+  .login-cols { padding-top: 10px; gap: 14px; }
+  .login label { margin-bottom: 6px; font-size: 13px; }
+  .login input:not([type=checkbox]), .login select { padding: 5px 8px; font-size: 15px; }
+  .login-look canvas { width: 108px; height: 120px; margin-bottom: 4px; }
+  .login .btn-big { padding-top: 8px; padding-bottom: 8px; }
+  .login-status { margin: 6px 0; font-size: 13px; }
+}
 .recent h3 { margin: 0 0 6px; font-size: 15px; }
 .recent-list { display: grid; gap: 6px; }
 .recent-item { display: flex; gap: 6px; }

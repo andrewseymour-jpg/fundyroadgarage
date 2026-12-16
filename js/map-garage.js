@@ -162,7 +162,7 @@ FRG.Maps.garage = (function () {
     ground, paint, buildings: [], decor,
     spots: [
       { id: "bay", x: 2.6, y: 6.6, r: 1.8, label: () => { const j = job(); return j ? j.title : "Bay 1"; }, verb: () => (job() ? "work on it" : "look") },
-      { id: "desk", x: 10.1, y: 5.8, r: 1.1, label: "Work orders", verb: "check the work orders" },
+      { id: "desk", x: 10.3, y: 5.8, r: 1.1, label: "Work orders", verb: "check the work orders" },
       { id: "bench", x: 1.8, y: 1.6, r: 1.2, label: "Workbench", verb: () => (S().flags && S().flags.bikeFrame && !S().flags.bikeBuilt ? "rebuild the bike" : "look") },
       { id: "shelf", x: 1.4, y: 5.9, r: 1.1, label: "Parts shelf", verb: "look" },
       { id: "pickup", x: 6.6, y: 5.5, r: 1.2, label: () => (restored() ? "The shop truck" : uncovered() ? "The old pickup" : "Under the big tarp"), verb: () => (restored() ? "drive somewhere" : uncovered() ? "work on it" : "look"),
@@ -173,8 +173,8 @@ FRG.Maps.garage = (function () {
       { id: "compressor", x: 4.9, y: 1.45, r: 0.8, label: "Air compressor", verb: () => (FRG.Shop.power().drained === S().dayCount ? "look" : "drain the tank") },
       { id: "skills", x: 6.05, y: 1.0, r: 0.9, label: "Skill wall", verb: "look", use: () => FRG.Skills.open() },
       { id: "waste", x: 1.25, y: 8.1, r: 0.9, label: "Waste corner", verb: "look" },
-      { id: "plans", x: 9.6, y: 6.85, r: 0.5, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() },
-      { id: "thanks", x: 9.55, y: 5.25, r: 0.45, label: "Thank-you board", verb: "read the cards", use: () => FRG.Rewards.open() }
+      { id: "plans", x: 9.5, y: 6.5, r: 0.35, label: "Shop plans", verb: "look at upgrades", use: () => FRG.Upgrades.open() },
+      { id: "thanks", x: 9.5, y: 5.25, r: 0.35, label: "Thank-you board", verb: "read the cards", use: () => FRG.Rewards.open() }
     ],
     npcs: [
       // at the garage by day; evenings he's at home (in_mentor, 7 to 11 pm)

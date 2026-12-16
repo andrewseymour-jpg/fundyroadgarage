@@ -50,7 +50,7 @@ FRG.Cast = (function () {
     dot: {
       name: "Dot Fraser", role: "Runs Bayside Parts & Supply",
       look: { skin: "#e8b48a", hair: "#d9d4c8", shirt: "#2f6b5a", pants: "#3a3a3a" },
-      where: [["fundy", 22.6, 18.5, 1, 8, 9], ["fundy", 22.6, 18.5, 1, 17, 18], ["in_parts", 9.7, 3.4, 1, 9, 17]],
+      where: [["fundy", 22.6, 18.5, 1, 7, 8], ["fundy", 22.6, 18.5, 1, 17, 18], ["in_parts", 9.7, 3.4, 1, 8, 17]],
       inside: "the parts store",
       lines: [
         "Need a part? I've probably got it. If not, I can get it by Thursday.",
