@@ -42,7 +42,7 @@ window.FRG = window.FRG || {};
     variants: [
       { id: "A", cause: "impeller", part: "impeller", waste: { scrap: 1 },
         repair: { title: "Replace the water pump impeller", tip: "Mark the gear position before you drop the lower unit. Grease the new impeller and twist it the way it turns as it goes in.",
-          steps: ["Take the key and pull the plug wires", "Mark and drop the lower unit", "Take off the pump housing", "Pull out the old impeller", "Grease and fit the new impeller", "Put the lower unit back on", "Run it in the test tank and check the telltale"] },
+          steps: ["Take the key and pull the plug wires", "Mark and drop the lower unit", "Take off the pump housing", "Pull out the old impeller", "Grease and fit the new impeller", "Put the lower unit back on", "Run it in the water and check the telltale"] },
         writeup: { part: "impeller", cond: "worn out", action: "replaced it" },
         question: { outcome: "3.11", pic: "impellerRead", picOpts: { broken: true }, q: "The old impeller still pumped a little. Why change it now?", options: ["Rubber gets stiff and cracks with age. If it fails out on the water, the motor cooks.", "New impellers make the boat faster.", "Impellers are changed every week."],
           why: "Some parts wear by time, not by how they look. Changing it on schedule stops a breakdown far from the wharf." } },

@@ -64,7 +64,7 @@ FRG.Flip = (function () {
     ],
     outboard: [
       { tag: "Overheats. No water from the tell-tale.", cost: 25, steps: [
-        { text: "<p>You run it in a test tank. It gets hot fast. No water comes out of the little tell-tale hole.</p>", pic: "outboard" },
+        { text: "<p>You run it in the water. It gets hot fast. No water comes out of the little tell-tale hole.</p>", pic: "outboard" },
         { pic: "outboard", q: "What part do you replace?", options: ["The water pump impeller", "The propeller", "The fuel tank"], outcome: "3.11",
           why: "The rubber impeller pumps cooling water through the engine. When it cracks, no water flows and the engine overheats." },
         { pic: "impellerRead", opts: { broken: true }, order: "Fix it", steps: ["Take the lower unit off", "Slide out the old impeller", "Grease and fit the new impeller", "Test it in a tank of water"], outcome: "3.11" }] },

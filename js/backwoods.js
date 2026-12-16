@@ -358,7 +358,7 @@ FRG.Backwoods = (function () {
       { pic: "outboard", q: "This outboard is a two-stroke. What goes in its tank?", options: ["Gas with two-stroke oil mixed in, 50:1", "Plain gas", "Diesel"], outcome: "3.12",
         why: "A two-stroke has no oil pan. The oil in the fuel oils the engine as it runs." },
       { order: "Test it safely", outcome: "3.11", pic: "outboard", tip: "Never run an outboard out of water: the pump burns up in seconds.",
-        steps: ["Clamp it to a test tank full of water", "Fresh fuel mix in the tank", "Squeeze the bulb to prime it", "Choke on, then pull to start", "Check water squirts out the tell-tale", "Shut it off"] },
+        steps: ["Clamp it on with the leg in the water", "Fresh fuel mix in the tank", "Squeeze the bulb to prime it", "Choke on, then pull to start", "Check water squirts out the tell-tale", "Shut it off"] },
       { pic: "boatHull", opts: { quiz: true }, q: "At low tide the water is far down the beach. When do you launch?", options: ["At high tide, when the water comes up to the boat", "At low tide", "Any time"],
         why: "Fundy tides rise and fall more than 10 m. At high tide the water comes right up to her, and she floats off." }
     ], () => {
