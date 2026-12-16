@@ -211,7 +211,7 @@ window.FRG = window.FRG || {};
       options: [["intake", "Water inlet", true], ["impeller", "Water pump", true], ["thermostat", "Thermostat", "maybe"], ["fuel", "Fuel", "maybe"], ["battery", "Battery", false], ["prop", "The propeller", false]]
     },
     tests: [
-      { id: "tell", label: "Run it in the test tank: watch the telltale", min: 10, finds: [],
+      { id: "tell", label: "Run it in the water: watch the telltale", min: 10, finds: [],
         says: { intake: "Only a weak dribble from the telltale.", impeller: "No stream at all from the telltale.", _: "" } },
       { id: "inlet", label: "Look at the water inlet screens", min: 5, cheap: true,
         says: { intake: "The screens are packed with kelp and weed.", _: "Clear." } },
@@ -226,13 +226,13 @@ window.FRG = window.FRG || {};
     variants: [
       { id: "A", cause: "intake", part: null,
         repair: { title: "Clear the water inlet", tip: "Motor off and tilted up. Pull the weed out by hand, then flush it with a hose.",
-          steps: ["Turn the motor off and take the key", "Tilt the motor up", "Pull the weed out of the screens", "Flush it with fresh water", "Run it in the test tank", "Check for a strong telltale stream"] },
+          steps: ["Turn the motor off and take the key", "Tilt the motor up", "Pull the weed out of the screens", "Flush it with fresh water", "Run it in the water", "Check for a strong telltale stream"] },
         writeup: { part: "water inlet", cond: "clogged", action: "cleaned it" },
         question: { outcome: "5.2", pic: "outboard", q: "How does the water keep the motor cool?", options: ["Cold water flows past the hot engine, takes the heat, and carries it back out to the sea.", "The water puts out the fire inside.", "The water makes the fuel colder."],
           why: "Heat moves from hot to cold. The pump keeps moving cold water in and hot water out, so the heat goes where it's not a problem." } },
       { id: "B", cause: "impeller", part: "impeller", waste: { scrap: 1 },
         repair: { title: "Replace the water pump impeller", tip: "Mark the gear position before you drop the lower unit. Twist the new impeller the same way it turns as it goes in.",
-          steps: ["Take the key and pull the plug wire", "Mark and drop the lower unit", "Take off the pump housing", "Pull out the old impeller", "Grease and fit the new impeller", "Put the lower unit back on", "Run it in the test tank and check the telltale"] },
+          steps: ["Take the key and pull the plug wire", "Mark and drop the lower unit", "Take off the pump housing", "Pull out the old impeller", "Grease and fit the new impeller", "Put the lower unit back on", "Run it in the water and check the telltale"] },
         writeup: { part: "impeller", cond: "worn out", action: "replaced it" },
         question: { outcome: "5.2", pic: "outboard", q: "Why did it get hot so fast with no water?", options: ["Burning fuel makes lots of heat. Without water to carry it away, it builds up in the engine.", "No water makes the fuel richer.", "The propeller rubs on the bottom."],
           why: "Most of a fuel's energy turns into heat. The cooling system has to move that heat away all the time." } }
