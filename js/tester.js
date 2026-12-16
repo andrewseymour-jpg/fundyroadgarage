@@ -30,6 +30,7 @@ FRG.Tester = (function () {
   const G = () => FRG.Game, st = () => FRG.Game.state, $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const opt = { grade: false, save: false };
+  let trusted = false;   // the teacher PIN was typed: only then can the panel save or count grades (?test alone can't)
   const answers = [];
 
   /* ------------------------------------------------------------------ safety: no grades, no saves */
@@ -47,10 +48,10 @@ FRG.Tester = (function () {
       answers.unshift({ outcome, score: Math.round((Number(score) || 0) * 100), job: (meta && meta.job) || "", step: (meta && meta.step) || "", graded: opt.grade });
       if (answers.length > 40) answers.pop();
       if (panelOpen()) renderLog();
-      if (opt.grade) return record.apply(this, arguments);
+      if (opt.grade && trusted) return record.apply(this, arguments);
     };
-    C.saveToCloud = function () { return opt.save ? saveCloud.apply(this, arguments) : Promise.resolve({ ok: true, mode: "local" }); };
-    C.saveLocal = function () { if (opt.save) return saveLocal.apply(this, arguments); };
+    C.saveToCloud = function () { return opt.save && trusted ? saveCloud.apply(this, arguments) : Promise.resolve({ ok: true, mode: "local" }); };
+    C.saveLocal = function () { if (opt.save && trusted) return saveLocal.apply(this, arguments); };
   }
 
   /* ------------------------------------------------------------------ the panel */
@@ -81,16 +82,21 @@ FRG.Tester = (function () {
     const playing = !!(st() && st().shopName && FRG.World.map());
     el.innerHTML = `<div class="t-head"><b>Tester</b><button class="t-x" id="t-close">Close (F2)</button></div>
       <div class="t-safe">
-        <label><input type="checkbox" id="t-grade" ${opt.grade ? "checked" : ""}> Count answers in grades</label>
-        <label><input type="checkbox" id="t-save" ${opt.save ? "checked" : ""}> Save progress</label>
+        ${trusted ? `<label><input type="checkbox" id="t-grade" ${opt.grade ? "checked" : ""}> Count answers in grades</label>
+        <label><input type="checkbox" id="t-save" ${opt.save ? "checked" : ""}> Save progress</label>`
+        : `<span class="t-dim">Nothing is graded or saved.</span> <button class="t-b" id="t-pin">Teacher PIN to save</button>`}
       </div>
       ${!playing ? `<p class="t-note">Sign in first (any name), or <button class="t-b" id="t-quick">Quick start as "Tester"</button></p>` : ""}
       <div class="t-tabs">${TABS.map(([k, n]) => `<button class="${k === tab ? "on" : ""}" data-tab="${k}">${n}</button>`).join("")}</div>
       <div class="t-body" id="t-body"></div>
       <div class="t-log"><b>Answers while testing</b> <span class="t-dim">(${opt.grade ? "graded" : "not graded"})</span><div id="t-log"></div></div>`;
     $("t-close").onclick = () => toggle(false);
-    $("t-grade").onchange = (e) => { opt.grade = e.target.checked; render(); };
-    $("t-save").onchange = (e) => { opt.save = e.target.checked; };
+    if ($("t-grade")) $("t-grade").onchange = (e) => { opt.grade = e.target.checked; render(); };
+    if ($("t-save")) $("t-save").onchange = (e) => { opt.save = e.target.checked; };
+    if ($("t-pin")) $("t-pin").onclick = () => {
+      if (!st() || !st().classCode) { G().toast("Sign in with a class code first.", "bad"); return; }
+      toggle(false); askPin();
+    };
     if ($("t-quick")) $("t-quick").onclick = quickStart;
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
     renderLog();
@@ -678,8 +684,9 @@ FRG.Tester = (function () {
       let r; try { r = await FRG.CloudSync.teacherCheck(code, inp.value); } catch (e) { r = { ok: false, error: e.message }; }
       if (!$("tp-pin")) return;                       // the window was closed while checking
       if (!r.ok) { askPin(r.error || "That didn't work."); return; }
-      G().closeModal(); enable(); toggle(true);
-      G().toast("Test panel on. Nothing you do is graded or saved until you reload the page.", "good");
+      const was = on;
+      trusted = true; G().closeModal(); enable(); toggle(true);
+      G().toast(was ? "PIN checked. The panel can save and count grades now." : "Test panel on. Nothing you do is graded or saved until you reload the page.", "good");
     };
     go.onclick = submit;
     ["keydown", "keyup"].forEach((t) => inp.addEventListener(t, (e) => { e.stopPropagation(); if (t === "keydown" && e.key === "Enter") { e.preventDefault(); submit(); } }));

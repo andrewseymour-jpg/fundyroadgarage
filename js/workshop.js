@@ -283,7 +283,7 @@ FRG.Workshop = (function () {
       { tool: "hands", part: "boot", say: "Pull the wire's boot off the plug.", done: "Wire off. Pull on the boot, not the wire." },
       { tool: "socket", part: "plug", say: "Take the old plug out with the plug socket.", done: "Old plug out: black and wet with soot.", before: "Take the wire off first." },
       { tool: "gap", part: "newPlug", say: "Set the gap on the new plug.", game: "gap", done: "Gap set to 0.76 mm.", before: "Take the old plug out first." },
-      { tool: "socket", part: "hole", say: "Put the new plug in.", done: "Started by hand so it can't cross-thread, then snugged with the socket.", before: "Set the gap on the new plug first." },
+      { tool: "socket", altTool: ["hands"], part: "hole", say: "Put the new plug in.", done: "Started by hand so it can't cross-thread, then snugged with the socket.", before: "Set the gap on the new plug first." },
       { tool: "hands", part: "bootAside", say: "Push the wire's boot back on.", done: "Wire on. It clicked.", before: "Put the new plug in first." },
       { tool: "hands", part: "cord", say: "Pull the cord.", done: "It starts!", before: "Put the wire back on the plug first." }
     ],
@@ -414,6 +414,7 @@ FRG.Workshop = (function () {
   function hands(el, cv, id, opts, onDone) {
     const S = SCENES[id];
     opts = opts || {};
+    const MAX_MISS = 5;
     let st = 0, tool = null, mistakes = 0, stepMiss = 0, anim = 1, animMs = 450, hover = null, busy = false, gaming = false, raf = 0, msg = "", msgCls = "";
     const stepOf = () => S.steps[st];
     const toolName = (tid) => (S.tools.find((x) => x[0] === tid) || [tid, tid])[1];
@@ -422,7 +423,8 @@ FRG.Workshop = (function () {
       const showSay = step && (opts.show || stepMiss >= 2);
       el.innerHTML = `
         <p><b>${esc(S.title)}</b> <span class="item-meta">step ${Math.min(st + 1, S.steps.length)} of ${S.steps.length}</span></p>
-        <p class="hands-ask">${step ? (showSay ? `Next: <b>${esc(step.say)}</b>` : "What's next? Pick a tool, then click the part on the drawing.") : ""}</p>
+        <p class="hands-ask">${step ? (showSay ? `Next: <b>${esc(step.say)}</b> ` : "What's next? ") + "Pick a tool, then click the part on the drawing." : ""}</p>
+        ${step ? `<p class="item-meta">Wrong clicks: ${mistakes}. More than ${MAX_MISS} and the job may come back.</p>` : ""}
         <div class="tool-tray">${S.tools.map(([tid, name]) => `<button class="chip ${tool === tid ? "on" : ""} ${stepMiss >= 2 && step && step.tool === tid ? "hinted" : ""}" data-tool="${tid}">${esc(name)}</button>`).join("")}</div>
         <p class="wo-feedback ${msgCls}" id="h-fb">${esc(msg)}</p>`;
       el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { tool = b.dataset.tool; msg = ""; render(); }));
@@ -458,7 +460,7 @@ FRG.Workshop = (function () {
       const p = partAt(e); if (!p) return;
       const step = stepOf();
       if (!tool) { say("Pick a tool first.", "bad"); return; }
-      if (tool === step.tool && (p.id === step.part || (step.alt && step.alt.includes(p.id)))) return success(step);
+      if ((tool === step.tool || (step.altTool && step.altTool.includes(tool))) && (p.id === step.part || (step.alt && step.alt.includes(p.id)))) return success(step);
       // a wrong try: say why, as specifically as we can
       mistakes++; stepMiss++;
       if (FRG.Audio) FRG.Audio.sfx("bad");
@@ -478,7 +480,7 @@ FRG.Workshop = (function () {
         msg = typeof step.done === "function" ? step.done(opts) : step.done || "Done."; msgCls = "good";
         if (st >= S.steps.length) {
           busy = true; render();
-          const score = mistakes === 0 ? 1 : mistakes <= 2 ? 0.8 : mistakes <= 5 ? 0.6 : 0.4;
+          const score = mistakes === 0 ? 1 : mistakes <= 2 ? 0.8 : mistakes <= MAX_MISS ? 0.6 : 0.4;   // under 0.5 books a comeback
           const fin = document.createElement("div"); fin.className = "dialog-actions"; fin.innerHTML = `<button class="btn btn-primary" id="h-next">Next</button>`;
           el.appendChild(fin); el.querySelector("#h-next").onclick = () => { cancelAnimationFrame(raf); onDone(score); };
           return;

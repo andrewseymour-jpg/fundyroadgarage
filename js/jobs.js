@@ -262,7 +262,7 @@ FRG.Jobs = (function () {
   }
 
   function stepDiagnose() {
-    const opts = o.t.diagnose.options;
+    const opts = shuffled(o.t.diagnose.options, (parseInt(String(o.id).replace(/\D/g, ""), 10) || 1) * 11 + 5);
     const removed = o.hints.diagnose ? opts.filter((x) => x.id !== o.v.cause).slice(0, 2).map((x) => x.id) : [];
     frame(`
       <p><b>What's wrong?</b></p>
@@ -333,6 +333,8 @@ FRG.Jobs = (function () {
     }
     return out;
   }
+  // "The brake pads were", "The belt was"
+  const be = (part) => /[^su]s$/.test(part || "") && part !== "gas" ? "were" : "was";
   function stepWriteup() {
     const W = wordsFor(o), ans = o.v.writeup;
     const sel = (id, list, hintVal) => `<select id="${id}"><option value="">choose...</option>${list.map((x) => `<option ${o.hints.writeup && x === hintVal ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
@@ -340,13 +342,14 @@ FRG.Jobs = (function () {
       <p><b>Write it up</b> on the work order: the 3 Cs.</p>
       <div class="threec">
         <div><span class="c">Concern</span> ${esc(said(o))}</div>
-        <div><span class="c">Cause</span> The ${sel("w-part", W.part, ans.part)} was ${sel("w-cond", W.cond, ans.cond)}.</div>
+        <div><span class="c">Cause</span> The ${sel("w-part", W.part, ans.part)} <span id="w-be">${be(o.hints.writeup ? ans.part : "")}</span> ${sel("w-cond", W.cond, ans.cond)}.</div>
         <div><span class="c">Correction</span> I ${sel("w-act", W.action, ans.action)}.</div>
       </div>
       <label class="wo-note">Anything else to add? (you can skip this)<textarea id="w-note" maxlength="200" rows="2"></textarea></label>
       <p class="wo-feedback" id="s-fb"></p>
       <div class="dialog-actions"><button class="btn btn-primary" id="s-next">Sign the work order</button></div>`, "writeup",
       { tip: "Write what was wrong (the cause) and what you did about it (the correction). Keep it short." });
+    $("w-part").onchange = () => { $("w-be").textContent = be($("w-part").value); };
     $("s-next").onclick = () => {
       const p = $("w-part").value, c = $("w-cond").value, a = $("w-act").value;
       if (!p || !c || !a) { $("s-fb").textContent = "Fill in all three blanks."; return; }
@@ -355,10 +358,10 @@ FRG.Jobs = (function () {
       rec(o.t.tags.writeup, cause, 1, "writeup");
       rec(o.t.tags.writeup, corr, 1, "writeup");
       const A = jobsState().active;
-      A.writeup = `The ${p} was ${c}. I ${a}.`;
+      A.writeup = `The ${p} ${be(p)} ${c}. I ${a}.`;
       A.wscore = Math.round((cause + corr) * 50);
       A.extra = ($("w-note").value || "").replace(/\s+/g, " ").trim().slice(0, 200);
-      if (cause + corr < 2) G().toast(`The work order should say: the ${ans.part} was ${ans.cond}, and I ${ans.action}.`);
+      if (cause + corr < 2) G().toast(`The work order should say: the ${ans.part} ${be(ans.part)} ${ans.cond}, and I ${ans.action}.`);
       go("question");
     };
   }
@@ -378,7 +381,8 @@ FRG.Jobs = (function () {
     // a comeback pays nothing: the shop fixes its own mistake (FRG.Rep). Reputation can raise the labour.
     const billed = a.back ? 0 : Math.round(partCost * 1.3), labour = FRG.Rep ? FRG.Rep.pay(o.t.pay, a) : a.back ? 0 : o.t.pay;
     let pay = labour + billed;
-    if (a.guessed) pay = Math.round(pay * 0.8);
+    let cut = 0;
+    if (a.guessed) { cut = pay - Math.round(pay * 0.8); pay -= cut; }
     // a regular's machine: the service history, comebacks, tips and perks
     const reg = FRG.Regulars ? FRG.Regulars.finish(o, a, pay) : null;
     if (reg) pay = reg.pay;
@@ -393,7 +397,8 @@ FRG.Jobs = (function () {
     if (fb) pay += fb.cash;
     s.cash += pay + (reg ? reg.tip : 0);
     let paid = 0;
-    if (s.owed > 0) { paid = Math.min(s.owed, s.cash); s.cash -= paid; s.owed -= paid; }
+    // the account takes what it can, but always leaves bus fare ($3)
+    if (s.owed > 0) { paid = Math.max(0, Math.min(s.owed, s.cash - 3)); s.cash -= paid; s.owed -= paid; }
     J.done += 1; J.active = null;
     if (FRG.Cast) FRG.Cast.jobDone(a.customer);
     if (FRG.Shop) FRG.Shop.jobDone(o);
@@ -414,7 +419,7 @@ FRG.Jobs = (function () {
     const bookNew = FRG.Book ? FRG.Book.jobDone(o) : [];
     const libNew = L ? L.ENTRIES.filter((e) => L.unlocked(e) && !libBefore.includes(e.id)).map((e) => e.name) : [];
     G().openModal("Job done", `
-      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""})` : ""}.`}${a.guessed && !a.back ? " (Less, because the fix was a guess.)" : ""}</p>
+      <p>${a.back ? `<b>${esc(o.cust.name)}</b> pays nothing: it was a comeback.` : `<b>${esc(o.cust.name)}</b> pays <b>$${pay}</b>${billed || cut || tip.amount || ut.amount || (fb && fb.cash) || labour !== o.t.pay ? ` ($${labour} labour${billed ? ` + $${billed} parts` : ""}${tip.amount + ut.amount ? ` + $${tip.amount + ut.amount} tip` : ""}${fb && fb.cash ? ` + $${fb.cash} bonus` : ""}${cut ? ` - $${cut} for guessing` : ""})` : ""}.`}${a.guessed && !a.back ? " You get less when the fix is a guess." : ""}</p>
       ${labour > o.t.pay && !a.back ? `<p class="item-meta">${a.special ? "A special request pays more" : "Your stars mean better pay"}: $${labour} instead of $${o.t.pay}.</p>` : ""}
       ${ut.amount ? `<p class="item-meta">Tip from ${esc(ut.why.join(" and "))}: $${ut.amount}.</p>` : ""}
       ${reg ? reg.html : ""}

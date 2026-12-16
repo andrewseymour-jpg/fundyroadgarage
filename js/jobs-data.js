@@ -116,13 +116,13 @@ FRG.JobData = (function () {
           repair: { type: "hands", scene: "plug", tip: "Pull the boot, not the wire. Gap the new plug to 0.76 mm (0.030 inch). Start it by hand so it can't cross-thread." },
           writeup: { part: "spark plug", cond: "fouled", action: "replaced it" },
           question: { outcome: "4.5", explore: "spark", q: "Why does the mower need a spark?",
-            options: ["The spark lights the fuel and air, and the burning gas pushes the piston down.", "The spark charges up the mower's battery.", "The spark keeps the oil warm so it flows."], answer: 0,
+            options: ["The spark lights the fuel and air. The burning gas pushes the piston.", "The spark charges the battery, and the battery turns the blade.", "The spark keeps the oil warm, so the engine can turn over when it's cold out."], answer: 0,
             why: "Burning fuel turns chemical energy into heat. The hot gas expands and pushes the piston: heat becomes motion." } },
         { id: "B", cause: "fuel", part: null, waste: { gas: 1 },
           repair: { type: "hands", scene: "fuel", tip: "Old fuel has to come out of the tank and the carburetor bowl, or the engine still gets the bad gas." },
           writeup: { part: "fuel", cond: "stale", action: "drained and refilled it" },
           question: { outcome: "4.4", explore: "spark", q: "Where does the mower's energy come from?",
-            options: ["Chemical energy stored in the gas", "The spark plug makes it", "The pull cord stores it"], answer: 0,
+            options: ["Chemical energy stored in the gas", "The spark plug makes it each time it fires", "The pull cord stores it when you pull"], answer: 0,
             why: "Gas stores chemical energy. When it burns, that energy is released as heat, then motion." } }
       ]
     },
@@ -165,13 +165,13 @@ FRG.JobData = (function () {
           repair: { type: "hands", scene: "brake", tip: "Loosen the lug nuts on the ground. Lift, then a jack stand before the wheel comes off. Push the piston back before the new pads go in. Pump the pedal before you drive." },
           writeup: { part: "brake pads", cond: "worn out", action: "replaced it" },
           question: { outcome: "5.4", explore: "hydraulics", q: "How does a light push on the pedal squeeze the brakes so hard?",
-            options: ["The pedal pushes brake fluid. Fluid can't be squeezed, so the push moves to a bigger piston at the wheel and gets stronger.", "A motor in each wheel does the squeezing.", "The tires grip the road harder."], answer: 0,
+            options: ["The pedal pushes fluid, which can't be squeezed, onto a bigger piston at the wheel. That makes the push stronger.", "A small electric motor at each wheel does the squeezing for you, so your foot only turns it on.", "The tires grip the road harder, and that pushes the pads in."], answer: 0,
             why: "That's hydraulics: a small piston pushes fluid, and a bigger piston at the wheel turns it into a bigger force." } },
         { id: "B", cause: "pads", part: "brakePads", side: "front right", mm: 2,
           repair: null,
           writeup: { part: "brake pads", cond: "worn out", action: "replaced it" },
           question: { outcome: "4.4", pic: "brakeHeat", q: "Where does the car's moving energy go when you brake?",
-            options: ["It turns into heat in the pads and rotors.", "It goes back into the gas tank.", "It disappears."], answer: 0,
+            options: ["It turns into heat in the pads and rotors.", "It goes back into the engine as extra power.", "It disappears once the car stops."], answer: 0,
             why: "Energy doesn't disappear. Friction turns the car's motion energy into heat. That's why brakes get hot." } }
       ]
     },
@@ -218,13 +218,13 @@ FRG.JobData = (function () {
           repair: { type: "hands", scene: "charge", tip: "Red clamp to positive first. Black clamp to bare metal on the engine. Plug in last, and unplug first." },
           writeup: { part: "battery", cond: "drained", action: "charged it" },
           question: { outcome: "1.1", explore: "circuit", q: "Why does a flat battery just click instead of starting the car?",
-            options: ["The starter needs a lot of current. A flat battery can't push enough, so only the small click switch works.", "The battery is full of gas.", "The click means the engine is too cold."], answer: 0,
+            options: ["The starter needs lots of current. A flat battery can only work the small click switch.", "The battery has gas in it, and the gas has to warm up first before it can push the starter around.", "The click means the engine is too cold to turn, so it waits."], answer: 0,
             why: "Voltage pushes current through the circuit. Low voltage means not enough current for the big starter motor." } },
         { id: "B", cause: "corroded", part: "terminalKit",
           repair: { type: "hands", scene: "terminals", tip: "Negative (black) cable off first, and back on last. That way your wrench can't make a short." },
           writeup: { part: "battery terminal", cond: "corroded", action: "cleaned it" },
           question: { outcome: "1.2", explore: "circuit", q: "The battery was full. Why did the crust on the terminal stop the car?",
-            options: ["The crust adds resistance, so less current gets through the circuit.", "The crust drains the gas tank.", "The crust makes the battery heavier."], answer: 0,
+            options: ["The crust adds resistance, so less current gets through.", "The crust slowly drains the gas out of the fuel line.", "The crust makes the battery heavy, so it can't push hard enough to start it."], answer: 0,
             why: "Current needs a complete, clean path. Crust is a bad conductor: it adds resistance and blocks the current." } }
       ]
     }

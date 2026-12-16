@@ -38,24 +38,24 @@ FRG.Assess = (function () {
   const POOL = [
     Q("e1", "engine", "3.12", "fourStroke", { quiz: true }, "An engine has four strokes. Which one makes the engine turn?", ["Power", "Intake", "Compression", "Exhaust"]),
     Q("e2", "engine", "3.11", "airPump", null, "What three things does an engine need to run?", ["Fuel, air and a spark", "Oil, water and a battery", "Gas, coolant and a belt"]),
-    Q("e3", "engine", "3.12", "fourStroke", { quiz: true }, "On which stroke are both valves shut while the piston squeezes the fuel and air?", ["Compression", "Intake", "Exhaust", "Power"]),
+    Q("e3", "engine", "3.12", "fourStroke", { quiz: true }, "On which stroke are both valves shut while the piston squeezes the fuel and air?", ["Compression stroke", "Intake stroke", "Exhaust stroke", "Power stroke"]),
     Q("e4", "engine", "4.5", "airPump", null, "When fuel burns in an engine, its energy turns into...", ["Heat, then motion", "Light, then sound", "Electricity, then oil"]),
-    Q("p1", "power", "3.14", "chainDrive", null, "This chain hangs too loose. What can happen?", ["It can jump off the sprocket", "The bike goes faster", "Nothing: loose is better"]),
+    Q("p1", "power", "3.14", "chainDrive", null, "This chain hangs too loose. What can happen?", ["It can jump off the sprocket", "The bike rides smoother and faster", "Nothing: a loose chain lasts longer"]),
     Q("p2", "power", "3.14", "beltDrive", null, "A belt squeals when the engine speeds up. What is most likely wrong?", ["It is slipping: loose or worn", "It is too new", "The engine has too much oil"]),
     Q("p3", "power", "3.4", "finalDrive", null, "The small gear has 10 teeth. The big gear has 40. How many times does the small gear turn for one turn of the big gear?", ["4", "10", "40", "Once"]),
     Q("p4", "power", "3.14", "chainRead", { mm: 60 }, "The chain moves 60 mm. The spec is 25 to 35 mm. The chain is...", ["Too loose", "Just right", "Too tight"]),
     Q("l1", "elec", "1.1", "fuseRead", { blown: true }, "This fuse is blown. What makes a fuse blow?", ["Too much current", "It got wet", "The battery is full"]),
     Q("l2", "elec", "1.28", "meter", { dial: "OFF" }, "To check a car battery's voltage, turn the dial to...", ["V DC", "V AC", "A (amps)", "OHM"]),
-    Q("l3", "elec", "1.2", "lightCircuit", null, "Someone turns the switch off. Why does the bulb go dark?", ["The loop is broken, so no current flows", "The battery is empty", "The fuse got too cold"]),
+    Q("l3", "elec", "1.2", "lightCircuit", null, "Someone turns the switch off. Why does the bulb go dark?", ["The loop is broken, so no current flows", "The switch drains the battery empty", "The switch makes the fuse too cold"]),
     Q("l4", "elec", "4.4", "genset", null, "A generator changes...", ["Motion into electricity", "Electricity into gas", "Heat into water"]),
     Q("f1", "fluid", "5.6", "dipRead", { level: 0.1, what: "Engine oil" }, "Read the dipstick. What should you do?", ["Add oil", "Nothing: it's full", "Drain some oil out"]),
-    Q("f2", "fluid", "5.4", "brake", null, "Why do brakes use fluid in the lines?", ["Fluid can't be squeezed, so the push gets through", "Fluid keeps the brakes quiet", "Fluid makes the car lighter"]),
+    Q("f2", "fluid", "5.4", "brake", null, "Why do brakes use fluid in the lines?", ["Fluid can't be squeezed, so the push gets through", "Fluid keeps the brakes cool and quiet when you stop hard", "Fluid is lighter than steel rods, so the car uses less gas"]),
     Q("f3", "fluid", "5.5", "oilCold", { quiz: true }, "It's -20 C outside. Which oil lets the engine turn over easiest?", ["5W-30", "SAE 30", "They're the same"]),
-    Q("f4", "fluid", "5.4", "splitter", null, "How can a small engine split a big log?", ["Its pump pushes fluid on a big piston, so the force adds up", "The engine hits the log hard", "The wedge is magnetic"]),
-    Q("s1", "safe", "6.6", "recycle", { quiz: true }, "Where does used engine oil go?", ["To a depot to be recycled", "Down the drain", "In the garbage"]),
-    Q("s2", "safe", "6.6", "recycle", { quiz: true }, "Where does an old car battery go?", ["Back to a depot or parts store to be recycled", "In the garbage", "Out in the woods"]),
-    Q("s3", "safe", null, "lift", null, "The hoist lifts a car. Before you walk under it, you...", ["Check the safety locks are on", "Leave the motor running", "Shake the car to test it"]),
-    Q("s4", "safe", null, "terminalCrust", null, "You clean crusty battery terminals. What do you wear?", ["Safety glasses and gloves", "Nothing special", "Sunglasses"])
+    Q("f4", "fluid", "5.4", "splitter", null, "How can a small engine split a big log?", ["Its pump pushes fluid on a big piston, so the force adds up", "The engine swings a big hammer at the log again and again", "The wedge is sharp enough to slide in with hardly any push"]),
+    Q("s1", "safe", "6.6", "recycle", { quiz: true }, "Where does used engine oil go?", ["To a depot to be recycled", "Down the drain with lots of water", "In the garbage, in a closed jug"]),
+    Q("s2", "safe", "6.6", "recycle", { quiz: true }, "Where does an old car battery go?", ["Back to a depot or parts store to be recycled", "In the garbage, with the lid taped shut", "Buried out back, far away from the well"]),
+    Q("s3", "safe", null, "lift", null, "The hoist lifts a car. Before you walk under it, you...", ["Check the safety locks are on", "Leave the motor running to hold it up", "Shake the car to see if it's steady"]),
+    Q("s4", "safe", null, "terminalCrust", null, "You clean crusty battery terminals. What do you wear?", ["Safety glasses and gloves", "Nothing special, just be careful", "Sunglasses and a jacket"])
   ];
   const byId = (id) => POOL.find((q) => q.id === id);
 

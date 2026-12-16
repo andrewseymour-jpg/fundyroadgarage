@@ -94,6 +94,7 @@ FRG.Places = (function () {
       : rb && rb.engine === "dirtBike" && rb.phase === "wait" && !has("pistonRings") ? "pistonRings"
       : f0.dirtEngine && !f0.dirtChassis ? (!has("chainLube") ? "chainLube" : !has("sparkPlug") ? "sparkPlug" : null) : null;
     const needPart = [jobPart, storyPart, ownPart].find((id) => id && D.PARTS[id]) || null;
+    const ACCOUNT_MAX = 250;
     const off = FRG.Regulars ? FRG.Regulars.partPrice(FRG.Cast.perk("dot") ? 0.9 : 1) : FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
     // the part for the job in bay 1 first, then what's on the shelf; the rest of the catalogue folds away
     const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? (id === jobPart ? " &middot; needed for the job in bay 1" : " &middot; needed for your project") : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
@@ -117,7 +118,7 @@ FRG.Places = (function () {
       ${FRG.Race ? FRG.Race.offerRow() : ""}
       ${rows}
       ${gas}
-      <p class="item-meta">Garage account owed: <b>$${Math.round((s.owed || 0) * 100) / 100}</b></p>
+      <p class="item-meta">Garage account owed: <b>$${Math.round((s.owed || 0) * 100) / 100}</b> (limit $${ACCOUNT_MAX})</p>
       <div class="dialog-actions"><button class="btn" id="p-talk">Talk to Dot</button><button class="btn" id="p-ok">Done</button></div>`);
     if ($("p-talk")) $("p-talk").onclick = () => FRG.Cast.talk("dot", parts);
     if ($("p-race")) $("p-race").onclick = () => FRG.Race.offer(parts);
@@ -135,6 +136,8 @@ FRG.Places = (function () {
     };
     document.querySelectorAll("[data-p]").forEach((b) => (b.onclick = () => {
       const id = b.dataset.p;
+      // the account has a limit: past it, only the part a job or project needs goes on it
+      if (id !== needPart && (s.owed || 0) + cost(id) > ACCOUNT_MAX) { G().toast(`Dot: "The account is at its limit ($${ACCOUNT_MAX}). Pay some off first."`, "bad"); return; }
       inv[id] = (inv[id] || 0) + 1; s.owed = Math.round(((s.owed || 0) + cost(id)) * 100) / 100;
       if (FRG.Regulars && off <= 0.7) FRG.Regulars.usePartPrice();
       if (FRG.Audio) FRG.Audio.sfx("coin");

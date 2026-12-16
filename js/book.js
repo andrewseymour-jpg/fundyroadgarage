@@ -154,7 +154,7 @@ FRG.Book = (function () {
         else if (v.question && v.question.pic) pic = v.question.pic;
         const w = v.writeup;
         put({ id, sec: "f", name: opt ? opt.label : cap(v.cause), job: t.title, pic, opts,
-          fix: w ? `The ${w.part} was ${w.cond}. I ${w.action}.` : "", text: (v.question && v.question.why) || "",
+          fix: w ? `The ${w.part} ${/[^su]s$/.test(w.part) ? "were" : "was"} ${w.cond}. I ${w.action}.` : "", text: (v.question && v.question.why) || "",
           hint: `Turns up on "${t.title}" jobs${lv ? ` at ${lvName(lv)}` : ""}.` });
       });
     });
@@ -229,7 +229,7 @@ FRG.Book = (function () {
     (s.log || []).forEach((l) => {
       const t = (l.tpl && D.get(l.tpl)) || T.find((x) => x.title === l.job); if (!t) return;
       let v = l.v && t.variants.find((x) => x.id === l.v);
-      if (!v) v = t.variants.find((x) => x.writeup && l.note && l.note.includes(`The ${x.writeup.part} was ${x.writeup.cond}`));
+      if (!v) v = t.variants.find((x) => x.writeup && l.note && (l.note.includes(`The ${x.writeup.part} was ${x.writeup.cond}`) || l.note.includes(`The ${x.writeup.part} were ${x.writeup.cond}`)));
       if (!v && new Set(t.variants.map((x) => x.cause)).size === 1) v = t.variants[0];
       // old entries don't say which car: work it out the way the board picked it
       let sp = l.sp;
