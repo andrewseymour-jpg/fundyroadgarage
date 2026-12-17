@@ -97,7 +97,7 @@ FRG.Places = (function () {
     const ACCOUNT_MAX = 250;
     const off = FRG.Regulars ? FRG.Regulars.partPrice(FRG.Cast.perk("dot") ? 0.9 : 1) : FRG.Cast.perk("dot") ? 0.9 : 1, cost = (id) => Math.round(D.PARTS[id].cost * off * 100) / 100;
     // the part for the job in bay 1 first, then what's on the shelf; the rest of the catalogue folds away
-    const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? (id === jobPart ? " &middot; needed for the job in bay 1" : " &middot; needed for your project") : ""}</div></div><button class="btn btn-sm" data-p="${id}">$${cost(id)}</button></div>`;
+    const row = ([id, p]) => `<div class="shop-row ${id === needPart ? "need" : ""}"><div><b>${esc(p.name)}</b><div class="item-meta">On the shelf at the garage: ${inv[id] || 0}${id === needPart ? (id === jobPart ? " &middot; needed for the job in bay 1" : " &middot; needed for your project") : ""}</div></div><button class="btn btn-sm" data-p="${id}">Buy $${cost(id)}</button></div>`;
     const all = Object.entries(D.PARTS), top = all.filter(([id]) => id === needPart || inv[id]).sort(([a], [b]) => (a === needPart ? -1 : b === needPart ? 1 : 0));
     const rest = all.filter((e) => !top.includes(e));
     const rows = top.map(row).join("") + `<details class="catalog"${top.length ? "" : " open"}><summary>All parts (${rest.length})</summary>${rest.map(row).join("")}</details>`;
@@ -141,8 +141,9 @@ FRG.Places = (function () {
       inv[id] = (inv[id] || 0) + 1; s.owed = Math.round(((s.owed || 0) + cost(id)) * 100) / 100;
       if (FRG.Regulars && off <= 0.7) FRG.Regulars.usePartPrice();
       if (FRG.Audio) FRG.Audio.sfx("coin");
-      G().toast(`${D.PARTS[id].name}: on the account.`, "good");
-      if (FRG.Book) FRG.Book.saw("p:" + id);
+      // one toast: the purchase, and the collection book if it's new there
+      const isNew = FRG.Book ? FRG.Book.saw("p:" + id, true).length > 0 : false;
+      G().toast(`Bought: ${D.PARTS[id].name}, on the account.${isNew ? " New in your collection book." : ""}`, "good");
       G().objectiveChanged();
       parts();
     }));

@@ -3,7 +3,8 @@ window.FRG = window.FRG || {};
 /**
  * FRG.Tester: a panel for the teacher (and for development) to jump around the game and try any question or
  * mission. There when the page is opened as index.html?test, or after clicking your name (top left) 5 times and
- * typing the class's teacher PIN. It does nothing otherwise.
+ * typing the class's teacher PIN. It does nothing otherwise. With ?test, once a game is signed in to a class the
+ * panel asks for the teacher PIN before it opens, and the Questions tab (every answer) always needs it.
  *
  *   Safety: by default answers are NOT graded and nothing is saved (local or cloud), so a test never changes a
  *     student's record. Two switches at the top turn grading and saving back on. Answers given while testing are
@@ -72,13 +73,17 @@ FRG.Tester = (function () {
     el.addEventListener("click", () => { lastClick = Date.now(); }, true);
     watchModal();
   }
+  // signed in to a class without the teacher PIN: the panel would show that student's save (and today's answers), so ask first
+  const needPin = () => !trusted && !!(st() && st().classCode);
   function toggle(force) {
     const show = force == null ? !panelOpen() : force;
+    if (show && needPin()) { if (!(G().modalOpen && G().modalOpen())) askPin(); return; }
     el.classList.toggle("hidden", !show);
     document.body.classList.toggle("tester-open", show);
     if (show) render();
   }
   function render() {
+    if (needPin()) { toggle(false); return; }   // signed in to a class while the panel was open
     const playing = !!(st() && st().shopName && FRG.World.map());
     el.innerHTML = `<div class="t-head"><b>Tester</b><button class="t-x" id="t-close">Close (F2)</button></div>
       <div class="t-safe">
@@ -100,7 +105,7 @@ FRG.Tester = (function () {
     if ($("t-quick")) $("t-quick").onclick = quickStart;
     el.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; render(); }));
     renderLog();
-    if (!playing && tab !== "questions") { $("t-body").innerHTML = `<p class="t-dim">Most tools need a game running. The Questions tab works now.</p>`; return; }
+    if (!playing) { $("t-body").innerHTML = `<p class="t-dim">The tools need a game running.</p>`; return; }
     ({ go: tabGo, world: tabWorld, progress: tabProgress, jobs: tabJobs, regulars: tabRegulars, shop: tabShop, questions: tabQuestions, rides: tabRides, phone: tabPhone, skills: tabSkills, race: tabRace, state: tabState })[tab]($("t-body"));
   }
   function renderLog() {
@@ -597,6 +602,8 @@ FRG.Tester = (function () {
     return out;
   }
   function tabQuestions(b) {
+    // the question banks hold every answer: teachers only
+    if (!trusted) { b.innerHTML = `<p class="t-dim">The question banks and their answers need the teacher PIN. Sign in with your class code, then press "Teacher PIN to save".</p>`; return; }
     const srcs = [["jobs", "Jobs"]].concat(Object.keys(FRG.Blocks.BANKS).map((k) => ["block" + k, `Training block ${k}`]), [["assess", "Skills check"], ["cast", "Townsfolk"], ["race", "Racing"], ["events", "Town events"], ["errands", "Neighbours' errands"], ["bus", "Bus rides"], ["flip", "Fix and flip"]]);
     const list = questions(qSrc);
     b.innerHTML = `<label class="t-lab">From <select id="t-src">${srcs.map(([k, n]) => `<option value="${k}" ${k === qSrc ? "selected" : ""}>${n}</option>`).join("")}</select></label>

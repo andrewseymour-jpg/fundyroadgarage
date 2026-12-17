@@ -158,7 +158,7 @@ FRG.Jobs = (function () {
   // a regular's machine: its service history (FRG.Regulars), folded away after the complaint step
   const hist = (closed) => (FRG.Regulars && o && o.mach ? FRG.Regulars.historyHtml(o, closed) : "");
   function picture(key, extra, cap) { const cv = $("bp"); if (cv) FRG.Blueprint.draw(cv, key, extra); if ($("bp-cap")) $("bp-cap").textContent = cap || ""; }
-  function save() { Object.assign(jobsState().active, { step: o.step, think: o.think, tests: o.tests, hints: o.hints, tries: o.tries, diag: o.diag, repaired: o.repaired }); }
+  function save() { Object.assign(jobsState().active, { step: o.step, think: o.think, thinkMsg: o.thinkMsg, thinkGood: o.thinkGood, tests: o.tests, hints: o.hints, tries: o.tries, diag: o.diag, repaired: o.repaired }); }
   function go(step) { o.step = step; save(); show(); }
 
   function work() {
@@ -213,7 +213,9 @@ FRG.Jobs = (function () {
       const score = Math.max(0, Math.min(1, (o.think.includes(want) ? 1 : 0.4) - 0.3 * unlikely));
       rec(o.t.tags.think, score, o.feat === "mystery" ? 0.5 : 1, "think");   // a mystery's complaint says little
       const bad = o.think.filter((id) => (T.options.find((x) => x.id === id) || {}).likely === false).map((id) => T.options.find((x) => x.id === id).label);
-      G().toast(score >= 0.99 ? "Good thinking." : bad.length ? `${bad.join(" and ")} probably isn't it. ${T.tip}` : "Keep those in mind while you test.", score >= 0.99 ? "good" : "");
+      // shown at the top of the test step (a toast is easy to miss)
+      o.thinkMsg = score >= 0.99 ? "Good thinking. Now test them." : bad.length ? `${bad.join(" and ")} probably isn't it. ${T.tip}` : "Keep those in mind while you test.";
+      o.thinkGood = score >= 0.99;
       go("test");
     };
   }
@@ -225,6 +227,7 @@ FRG.Jobs = (function () {
     const need = FRG.Featured ? FRG.Featured.minTests(o) : 1;
     const lastPic = [...o.tests].reverse().map((id) => tests.find((x) => x.id === id)).find((t) => t && t.picture);
     frame(`
+      ${o.thinkMsg && !o.tests.length ? `<p class="wo-feedback ${o.thinkGood ? "good" : ""}">${esc(o.thinkMsg)}</p>` : ""}
       <p><b>Run tests.</b> Each one takes shop time.</p>
       <div class="test-list">${tests.map((t) => `<button class="test-btn ${done.has(t.id) ? "done" : ""} ${o.hints.test && t.finds && t.finds.includes(o.v.cause) ? "hinted" : ""}" data-t="${t.id}" ${done.has(t.id) ? "disabled" : ""}><span>${esc(t.label)}</span><span class="mins">${t.min} min</span></button>`).join("")}</div>
       <ul class="test-log">${log || `<li class="item-meta">No tests yet.</li>`}</ul>
@@ -304,6 +307,7 @@ FRG.Jobs = (function () {
     const done = (score) => {
       if (part) { inv[part] -= 1; if (!inv[part]) delete inv[part]; }
       jobsState().active.rscore = score;
+      if (R.type !== "hands") G().toast(`Repair score: ${Math.round(score * 100)}%.`, score >= 0.8 ? "good" : score < 0.5 ? "bad" : "");
       rec(o.t.tags.repair, score, 0.5, "repair");
       G().addMinutes(FRG.Upgrades ? FRG.Upgrades.repairMin() : 20);
       G().useEnergy(4);
@@ -433,7 +437,7 @@ FRG.Jobs = (function () {
       ${bookNew.length || libNew.length ? `<p class="item-meta">New: ${[bookNew.length ? `${bookNew.length} in your collection book` : "", libNew.length ? `${esc(libNew.join(", "))} in the library` : ""].filter(Boolean).join(", ")}.</p>` : ""}
       ${rw}
       ${FRG.Rewards ? FRG.Rewards.nextUp() : ""}
-      <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">Great</button></div>`);
+      <div class="dialog-actions"><button class="btn btn-primary" id="s-ok">${a.guessed || (a.rscore != null && a.rscore < 0.5) ? "OK" : "Great"}</button></div>`);
     $("s-ok").onclick = () => { G().closeModal(); G().objectiveChanged(); };
     if (reg && FRG.Regulars.bind) FRG.Regulars.bind();
     if (FRG.Audio) FRG.Audio.sfx("coin");
@@ -462,7 +466,9 @@ FRG.Jobs = (function () {
   // set the gap: pry the side electrode open or tap it closed until the 0.76 mm feeler gauge slides in with a light drag
   function gapGame(el, R, onDone) {
     const target = (R && R.target) || 0.76;
-    let mm = 0.5, checks = 0, seen = false;   // seen: the gauge just went in, so the drawing can show what it found
+    // checking is how you measure, so checks are free; only turning the wrong way after the gauge told you counts
+    let mm = 0.5, checks = 0, seen = false, told = 0, wrongWay = 0;
+    // told: the way the gauge said to go (1 open, -1 closed), until the next turn; seen: the gauge just went in, so the drawing shows what it found
     const LO = target - 0.05, HI = target + 0.05;
     const draw = () => {
       picture("gap", { mm, target, blind: !seen });
@@ -476,13 +482,13 @@ FRG.Jobs = (function () {
       </div>
       <div class="dialog-actions"><button class="btn btn-primary" id="g-check">Check with the feeler gauge</button></div>
       <p class="wo-feedback" id="g-fb"></p>`;
-    const set = (d) => { mm = Math.max(0.3, Math.min(1.2, Math.round((mm + d) * 100) / 100)); seen = false; draw(); el.querySelector("#g-fb").textContent = ""; };
+    const set = (d) => { if (told && Math.sign(d) === -told) wrongWay++; told = 0; mm = Math.max(0.3, Math.min(1.2, Math.round((mm + d) * 100) / 100)); seen = false; draw(); el.querySelector("#g-fb").textContent = ""; };
     el.querySelector("#g-in").onclick = () => set(-0.05);
     el.querySelector("#g-out").onclick = () => set(0.05);
     el.querySelector("#g-check").onclick = () => {
       checks++; seen = true; draw();
-      if (mm >= LO && mm <= HI) { if (FRG.Audio) FRG.Audio.sfx("good"); onDone(checks === 1 ? 1 : checks === 2 ? 0.7 : 0.5); }
-      else { if (FRG.Audio) FRG.Audio.sfx("bad"); el.querySelector("#g-fb").textContent = mm < LO ? "The gauge won't go in. The gap is too small: pry it open." : "The gauge flops around. The gap is too wide: tap it closed."; }
+      if (mm >= LO && mm <= HI) { if (FRG.Audio) FRG.Audio.sfx("good"); onDone(wrongWay === 0 ? 1 : wrongWay <= 2 ? 0.7 : 0.5); }
+      else { told = mm < LO ? 1 : -1; if (FRG.Audio) FRG.Audio.sfx("bad"); el.querySelector("#g-fb").textContent = mm < LO ? "The gauge won't go in. The gap is too small: pry it open." : "The gauge flops around. The gap is too wide: tap it closed."; }
     };
     setTimeout(draw, 0);
   }
@@ -534,7 +540,7 @@ FRG.Jobs = (function () {
       <p class="wo-quote big">"${esc(Q.q)}"</p>
       <div class="pick-list">${opts.map((x) => `<button class="pick" data-a="${x.i}" ${x.i === drop ? "disabled" : ""}>${esc(x.t)}</button>`).join("")}</div>
       <p class="wo-feedback" id="q-fb"></p>`;
-    if (explore) FRG.Workshop.explore(cv, Q.explore, el.querySelector("#xp"));
+    if (explore) FRG.Workshop.explore(cv, Q.explore, el.querySelector("#xp"), true);
     else if (Q.pic && cv) FRG.Blueprint.draw(cv, Q.pic, Q.picOpts || {});
     el.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => {
       const right = Number(b.dataset.a) === Q.answer;

@@ -181,6 +181,15 @@ FRG.Maps.garage = (function () {
       { id: "mentor", name: "Mr. Ainsley", x: 4.6, y: 5.2, dir: 3, look: { skin: "#d9a27c", hair: "#c9c9c9", shirt: "#5a6b3a", pants: "#3a3a3a" },
         when: () => { const h = ((S().timeMin || 0) / 60) % 24; return h >= 6 && h < 19; } }
     ],
+    // the goal arrow goes round the office partition (x 9 to 9.25, y 4.6 to 7), by whichever end is nearer
+    guideVia: (p, t) => {
+      if ((p.x < 9.125) === (t.x < 9.125)) return null;
+      const y = p.y + (t.y - p.y) * (9.125 - p.x) / (t.x - p.x);   // where the straight way meets the partition's line
+      if (y < 4.4 || y > 7.2) return null;
+      const left = p.x < 9.125, endY = p.y < 5.8 ? 3.9 : 7.7;
+      if (p.y > 7.05 || p.y < 4.55) return [left ? 9.7 : 8.55, endY];   // past its end: now cross over
+      return [left ? 8.75 : 9.5, endY];
+    },
     // the office door, the same one you came in by
     exits: [{ x: 10.1, y: 8.75, r: 0.9, to: "fundy", at: [9.05, 26.8], label: "Outside", verb: "go outside" }],
     spawn: [10.1, 8.1]

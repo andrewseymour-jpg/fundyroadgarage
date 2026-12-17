@@ -57,7 +57,7 @@ FRG.Rep = (function () {
   // why it came back: plain words for the student
   function whyBack(a) {
     if (a.guessed) return "Last time the fault was guessed, not found with a test. The real fault was still there.";
-    return "Last time the repair wasn't done right: steps out of order, or the wrong part. It didn't hold.";
+    return "Last time the repair had too many wrong clicks: wrong tools or wrong parts. It didn't hold.";
   }
   function list() { const s = st(); if (!Array.isArray(s.comebacks)) s.comebacks = []; return s.comebacks; }
   function book(o, why) {
@@ -81,7 +81,7 @@ FRG.Rep = (function () {
     } else if (q === "poor") {
       d = -2;
       // a regular's machine books its own comeback (FRG.Regulars)
-      if (!a.mach) { book(a, whyBack(a)); lines.push(`If it isn't fixed right, ${esc(callName(o.cust.name))} will be back. A comeback pays nothing.`); }
+      if (!a.mach) { book(a, whyBack(a)); lines.push(`${a.guessed ? "You guessed instead of testing" : "The repair had too many wrong clicks"}, so ${esc(callName(o.cust.name))} will be back. A comeback pays nothing.`); }
     } else d = gain(q === "good" && !hinted);
     const ch = add(d);
     const word = ch > 0 ? "goes up" : ch < 0 ? "goes down" : d > 0 ? "is building" : "slips a little";

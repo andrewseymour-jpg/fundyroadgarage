@@ -9,12 +9,12 @@ window.FRG = window.FRG || {};
  *                                                 game(name, el, done): runs an embedded minigame (the spark plug gap),
  *                                                 mm: pad thickness for the brake job }
  *                                         onDone(score 0..1)
- *   explore(cv, id, el)                   an interactive picture (gears, hydraulics, circuit, diesel, spark) with
+ *   explore(cv, id, el, quiz)             an interactive picture (gears, hydraulics, circuit, diesel, spark) with
  *                                         its controls in el. Returns a stop() function.
  *   SCENES, EXPLORERS                     the content (each scene: title, tools, steps, parts(stage), draw(c, stage, t))
  *
  * Also adds the "read it yourself" test pictures to FRG.Blueprint: plugRead, fuelRead, padRead, voltRead,
- * terminalsRead, sparkTest. These show what a tech would see, with a reference chart, and no answer.
+ * terminalsRead, sparkRead, rotorRead. These show what a tech would see, with a reference chart, and no answer.
  */
 FRG.Workshop = (function () {
   const B = FRG.Blueprint, K = B.kit;
@@ -43,18 +43,18 @@ FRG.Workshop = (function () {
     title: "Replace the brake pads",
     tools: [["lug", "Lug wrench"], ["jack", "Floor jack"], ["stand", "Jack stand"], ["hands", "Hands"], ["wrench", "Wrench"], ["clamp", "C-clamp"], ["pads", "New pads"], ["torque", "Torque wrench"]],
     steps: [
-      { tool: "lug", part: "nuts", say: "Loosen the lug nuts (don't take them off yet).", done: "Lug nuts loose. They stay on for now." },
+      { tool: "lug", part: "nuts", alt: ["wheel"], say: "Loosen the lug nuts (don't take them off yet).", done: "Lug nuts loose. They stay on for now." },
       { tool: "jack", part: "jackPoint", say: "Lift the car with the floor jack at the jack point.", done: "The car is up.", before: "Loosen the lug nuts first, while the tire is on the ground. In the air, the wheel just spins." },
       { tool: "stand", part: "standPoint", say: "Put a jack stand under the frame.", done: "Jack stand set. Now it's safe to take the wheel off.", before: "Lift the car with the jack first." },
-      { tool: "hands", part: "wheel", alt: ["nuts"], say: "Take the lug nuts off and pull the wheel.", done: "Wheel off. There's the rotor and the caliper.", before: "Put a jack stand under the car first. Never trust a jack alone." },
+      { tool: "hands", altTool: ["lug"], part: "wheel", alt: ["nuts"], say: "Take the lug nuts off and pull the wheel.", done: "Wheel off. There's the rotor and the caliper.", before: "Put a jack stand under the car first. Never trust a jack alone." },
       { tool: "wrench", part: "caliper", say: "Unbolt the caliper and swing it up.", done: "Caliper swung up. Hang it, don't let it pull on the brake hose.", before: "Take the wheel off first." },
       { tool: "hands", part: "pads", say: "Take out the old pads.", done: (o) => `Old pads out. Only ${o.mm || 1} mm left: metal was grinding on the rotor.`, before: "Unbolt the caliper and swing it up first." },
-      { tool: "clamp", part: "piston", say: "Push the caliper piston back in with the C-clamp.", done: "Piston pushed back. Now there's room for thick new pads.", before: "Take the old pads out first." },
+      { tool: "clamp", part: "piston", alt: ["caliper"], say: "Push the caliper piston back in with the C-clamp.", done: "Piston pushed back. Now there's room for thick new pads.", before: "Take the old pads out first." },
       { tool: "pads", part: "pads", say: "Put in the new pads.", done: "New pads in: 10 mm thick.", before: "Push the caliper piston back first, or the thick new pads won't fit." },
       { tool: "wrench", part: "caliper", say: "Swing the caliper down and bolt it on.", done: "Caliper bolted on.", before: "Put the new pads in first." },
-      { tool: "hands", part: "wheelOff", say: "Put the wheel back on and snug the nuts.", done: "Wheel on, nuts snug.", before: "Bolt the caliper back on first." },
+      { tool: "hands", altTool: ["lug"], part: "wheelOff", alt: ["rotor"], say: "Put the wheel back on and snug the nuts.", done: "Wheel on, nuts snug.", before: "Bolt the caliper back on first." },
       { tool: "jack", part: "jackPoint", say: "Take the stand out and lower the car.", done: "Car down on its wheels.", before: "Finish the brakes and put the wheel back on first." },
-      { tool: "torque", part: "nuts", say: "Tighten the lug nuts with the torque wrench.", done: "Tightened to spec, in a star pattern.", before: "Lower the car first. On the ground the wheel can't spin while you tighten." },
+      { tool: "torque", part: "nuts", alt: ["wheel"], say: "Tighten the lug nuts with the torque wrench.", done: "Tightened to spec, in a star pattern.", before: "Lower the car first. On the ground the wheel can't spin while you tighten." },
       { tool: "hands", part: "pedal", say: "Pump the brake pedal until it's firm.", done: "The pedal is firm. Always do this before you drive.", before: "Tighten the lug nuts first." }
     ],
     geo(st, t) {
@@ -69,10 +69,10 @@ FRG.Workshop = (function () {
       const g = this.geo(st, 1), P = [];
       if (g.wheelOn) { P.push({ id: "nuts", name: "Lug nuts", x: g.wc[0], y: g.wc[1], r: 16 }); P.push({ id: "wheel", name: "Wheel", x: g.wc[0], y: g.wc[1], r: 40 }); }
       else {
-        P.push({ id: "wheelOff", name: "Wheel", x: 50, y: 188, r: 26 });
+        P.push({ id: "wheelOff", name: "Wheel (off the car)", x: 50, y: 188, r: 26 });
         P.push({ id: "caliper", name: "Caliper", x: g.cal[0], y: g.cal[1], r: 15 });
         P.push({ id: "rotor", name: "Rotor", x: g.wc[0] - 10, y: g.wc[1] + 10, r: 22 });
-        if (g.calUp) { P.push({ id: "pads", name: "Pad slots in the bracket", x: g.wc[0] + 24, y: g.wc[1] - 18, r: 10 }); P.push({ id: "piston", name: "Caliper piston", x: g.cal[0], y: g.cal[1] + 15, r: 8 }); }
+        if (g.calUp) { P.push({ id: "pads", name: "Pad slots in the bracket", x: g.wc[0] + 24, y: g.wc[1] - 18, r: 10 }); P.push({ id: "piston", name: "Caliper piston", x: g.cal[0], y: g.cal[1] + 17, r: 10 }); }
       }
       P.push({ id: "jackPoint", name: "Jack point", x: 212, y: 147 - g.L, r: 11 });
       P.push({ id: "standPoint", name: "Frame (for a jack stand)", x: 248, y: 147 - g.L, r: 11 });
@@ -283,7 +283,7 @@ FRG.Workshop = (function () {
       { tool: "hands", part: "boot", say: "Pull the wire's boot off the plug.", done: "Wire off. Pull on the boot, not the wire." },
       { tool: "socket", part: "plug", say: "Take the old plug out with the plug socket.", done: "Old plug out: black and wet with soot.", before: "Take the wire off first." },
       { tool: "gap", part: "newPlug", say: "Set the gap on the new plug.", game: "gap", done: "Gap set to 0.76 mm.", before: "Take the old plug out first." },
-      { tool: "socket", altTool: ["hands"], part: "hole", say: "Put the new plug in.", done: "Started by hand so it can't cross-thread, then snugged with the socket.", before: "Set the gap on the new plug first." },
+      { tool: "socket", altTool: ["hands"], part: "hole", alt: ["newPlug"], say: "Put the new plug in.", done: "Started by hand so it can't cross-thread, then snugged with the socket.", before: "Set the gap on the new plug first." },
       { tool: "hands", part: "bootAside", say: "Push the wire's boot back on.", done: "Wire on. It clicked.", before: "Put the new plug in first." },
       { tool: "hands", part: "cord", say: "Pull the cord.", done: "It starts!", before: "Put the wire back on the plug first." }
     ],
@@ -415,7 +415,7 @@ FRG.Workshop = (function () {
     const S = SCENES[id];
     opts = opts || {};
     const MAX_MISS = 5;
-    let st = 0, tool = null, mistakes = opts.miss0 || 0, stepMiss = 0, anim = 1, animMs = 450, hover = null, busy = false, gaming = false, raf = 0, msg = "", msgCls = "";
+    let st = 0, tool = null, mistakes = opts.miss0 || 0, stepMiss = 0, anim = 1, animMs = 450, hover = null, mouse = null, busy = false, gaming = false, raf = 0, msg = "", msgCls = "";
     const stepOf = () => S.steps[st];
     const toolName = (tid) => (S.tools.find((x) => x[0] === tid) || [tid, tid])[1];
     function render() {
@@ -435,10 +435,11 @@ FRG.Workshop = (function () {
       const c = K.base(cv);
       S.draw(c, st, anim, opts);
       // hover: show the part's name, so students learn what things are called
+      hover = mouse ? partAtXY(mouse[0], mouse[1]) : null;
       if (hover) {
         c.save(); c.setLineDash([4, 3]); c.strokeStyle = HOT; c.lineWidth = 1.5; c.beginPath(); c.arc(hover.x, hover.y, hover.r + 2, 0, 7); c.stroke(); c.restore();
-        const right = hover.x < 260;
-        c.save(); c.font = "700 11px Archivo, Arial"; const w = c.measureText(hover.name).width + 10; const lx = right ? hover.x + hover.r + 6 : hover.x - hover.r - 6 - w;
+        c.save(); c.font = "700 11px Archivo, Arial"; const w = c.measureText(hover.name).width + 10;
+        let lx = hover.x + hover.r + 6; if (lx + w > 356) lx = hover.x - hover.r - 6 - w; lx = Math.max(4, lx);
         c.fillStyle = "rgba(15,40,70,.9)"; c.fillRect(lx, hover.y - 9, w, 18); c.fillStyle = HOT; c.textBaseline = "middle"; c.fillText(hover.name, lx + 5, hover.y); c.restore();
       }
       // after two misses on a step, the part pulses
@@ -447,14 +448,17 @@ FRG.Workshop = (function () {
       if (anim < 1) anim = Math.min(1, anim + 16 / animMs);
       raf = requestAnimationFrame(paint);
     }
-    function partAt(e) {
+    function toXY(e) {
       const r = cv.getBoundingClientRect();
-      const [x, y] = B.toDrawing(cv, (e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height);
+      return B.toDrawing(cv, (e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height);
+    }
+    function partAt(e) { const [x, y] = toXY(e); return partAtXY(x, y); }
+    function partAtXY(x, y) {
       const hits = S.parts(st).filter((p) => Math.hypot(p.x - x, p.y - y) <= p.r + 2).sort((a, b) => a.r - b.r);
       return hits[0] || null;
     }
-    cv.onmousemove = (e) => { hover = partAt(e); cv.style.cursor = hover ? "pointer" : "default"; };
-    cv.onmouseleave = () => { hover = null; };
+    cv.onmousemove = (e) => { mouse = toXY(e); hover = partAtXY(mouse[0], mouse[1]); cv.style.cursor = hover ? "pointer" : "default"; };
+    cv.onmouseleave = () => { mouse = null; hover = null; };
     cv.onclick = (e) => {
       if (busy || st >= S.steps.length) return;
       const p = partAt(e); if (!p) return;
@@ -481,7 +485,9 @@ FRG.Workshop = (function () {
         if (st >= S.steps.length) {
           busy = true; render();
           const score = mistakes === 0 ? 1 : mistakes <= 2 ? 0.8 : mistakes <= MAX_MISS ? 0.6 : 0.4;   // under 0.5 books a comeback
-          const fin = document.createElement("div"); fin.className = "dialog-actions"; fin.innerHTML = `<button class="btn btn-primary" id="h-next">Next</button>`;
+          const fin = document.createElement("div");
+          fin.innerHTML = `<p class="wo-score ${score < 0.5 ? "bad" : score >= 0.8 ? "good" : ""}">Repair score: <b>${Math.round(score * 100)}%</b> (${mistakes} wrong click${mistakes === 1 ? "" : "s"}).${score < 0.5 ? " Too many wrong clicks: this one may come back." : ""}</p>
+            <div class="dialog-actions"><button class="btn btn-primary" id="h-next">Next</button></div>`;
           el.appendChild(fin); el.querySelector("#h-next").onclick = () => { cancelAnimationFrame(raf); onDone(score); };
           return;
         }
@@ -490,7 +496,7 @@ FRG.Workshop = (function () {
       if (step.game && opts.game) {
         busy = true; gaming = true;
         const box = document.createElement("div"); box.className = "hands-game"; el.innerHTML = ""; el.appendChild(box);
-        opts.game(step.game, box, (gs) => { busy = false; gaming = false; if (gs < 1) mistakes += gs >= 0.7 ? 1 : 2; go(); });
+        opts.game(step.game, box, (gs) => { busy = false; gaming = false; if (gs < 1) { mistakes += gs >= 0.7 ? 1 : 2; if (opts.onMiss) opts.onMiss(mistakes); } go(); });
         return;
       }
       go();
@@ -552,8 +558,8 @@ FRG.Workshop = (function () {
       txt(c, "Your push", sx - 26, y - 22, { size: 10 }); txt(c, s.p > 0 ? `${Math.round(10 * s.p)} N` : "0 N", sx - 26, y + 22, { size: 10, col: HOT });
       const out = Math.round(10 * s.p * (bigW * bigW) / (smallW * smallW));
       txt(c, "Squeeze on the pads", 292, 82, { size: 10 }); txt(c, `${out} N`, 304, 182, { size: 12, w: 800, col: OK });
-      txt(c, "Fluid can't be squeezed, so the push travels through it.", 180, 204, { size: 10, col: SOFT });
-      txt(c, "The big piston moves less, but pushes 9 times harder.", 180, 64, { size: 10, col: SOFT });
+      if (!s.quiz) txt(c, "Fluid can't be squeezed, so the push travels through it.", 180, 204, { size: 10, col: SOFT });
+      if (!s.quiz) txt(c, "The big piston moves less, but pushes 9 times harder.", 180, 64, { size: 10, col: SOFT });
     }
   };
 
@@ -614,17 +620,18 @@ FRG.Workshop = (function () {
         else { fillRect(c, 164, top - 16, 12, 16, null, INK); txt(c, "spark plug", 230, top - 6, { size: 10, align: "left", col: SOFT }); if (t > 0.5 && t < 0.56) { c.save(); c.strokeStyle = "#bfe3ff"; c.lineWidth = 2; c.beginPath(); c.moveTo(166, top + 2); c.lineTo(172, top + 8); c.lineTo(168, top + 12); c.stroke(); c.restore(); } }
         const temp = Math.round(20 + (diesel ? 530 : 300) * up);
         txt(c, `air: ${t > 0.5 && t < 0.75 ? (diesel ? "fuel lights itself!" : "spark lights the fuel!") : temp + " \u00b0C"}`, 290, 110, { size: 12, w: 800, col: hot ? BAD : HOT });
-        if (t > 0.6) txt(c, "the hot gas pushes the piston down: POWER", 180, 206, { size: 11, w: 800, col: OK });
-        else txt(c, diesel ? "Squeezing air very hard makes it very hot." : "Squeezed fuel and air need a spark to burn.", 180, 206, { size: 11, col: SOFT });
+        if (t > 0.6) txt(c, s.quiz ? "POWER" : "the hot gas pushes the piston down: POWER", 180, 206, { size: 11, w: 800, col: OK });
+        else if (!s.quiz) txt(c, diesel ? "Squeezing air very hard makes it very hot." : "Squeezed fuel and air need a spark to burn.", 180, 206, { size: 11, col: SOFT });
       }
     };
   }
   EXPLORERS.diesel = engineExplorer(true);
   EXPLORERS.spark = engineExplorer(false);
 
-  function explore(cv, id, el) {
+  // quiz: it sits beside a question, so leave out the words that would answer it
+  function explore(cv, id, el, quiz) {
     const X = EXPLORERS[id]; if (!X) return () => {};
-    const s = X.init();
+    const s = X.init(); s.quiz = !!quiz;
     el.innerHTML = `<div class="explore-ctrl">${X.controls}</div>`;
     el.querySelectorAll("[data-x]").forEach((b) => {
       const ev = b.tagName === "INPUT" ? "input" : "click";
@@ -690,6 +697,39 @@ FRG.Workshop = (function () {
     fillRect(c, 126, 70, 28, 10, "rgba(234,242,251,.15)", INK); fillRect(c, 206, 70, 28, 10, "rgba(234,242,251,.15)", INK);
     line(c, [[126, 75], [70, 75], [60, 60]], "#ff8f7a", 3); line(c, [[234, 75], [290, 75], [300, 60]], INK, 3);
     if (o.crust) { c.save(); c.fillStyle = "rgba(190,255,220,.75)"; for (let k = 0; k < 14; k++) { c.beginPath(); c.arc(126 + (k * 11) % 30, 68 + (k * 7) % 22, 3 + (k % 3), 0, 7); c.fill(); } c.restore(); }
+  });
+  B.add("sparkRead", (c, o) => {
+    title(c, "Spark tester, and the chart");
+    // the plug wire, the tester's window, and the plug
+    line(c, [[30, 70], [70, 96]], SOFT, 3); fillRect(c, 62, 90, 22, 14, "rgba(26,26,30,.9)", INK);
+    rect(c, 84, 84, 50, 26); line(c, [[134, 97], [150, 97]], INK, 3); fillRect(c, 150, 88, 12, 18, null, INK);
+    if (o.spark) { c.save(); c.strokeStyle = "#bfe3ff"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(94, 97); c.lineTo(104, 90); c.lineTo(112, 102); c.lineTo(124, 94); c.stroke(); c.restore(); c.save(); c.fillStyle = "rgba(150,200,255,.25)"; c.fillRect(85, 85, 48, 24); c.restore(); }
+    txt(c, "tester window", 109, 122, { size: 10, col: SOFT });
+    txt(c, "this mower, pulling the cord", 96, 160, { size: 11, w: 800, col: HOT });
+    line(c, [[200, 40], [200, 206]], SOFT, 1);
+    txt(c, "CHART", 280, 44, { size: 10, w: 800, col: SOFT });
+    [["Bright blue", "good spark", "#bfe3ff"], ["Weak orange", "weak spark", "#ffb070"], ["Dark", "no spark", null]].forEach(([n, d, col], i) => {
+      const y = 78 + i * 46; rect(c, 214, y - 10, 30, 20, SOFT);
+      if (col) { c.save(); c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(218, y); c.lineTo(226, y - 6); c.lineTo(232, y + 5); c.lineTo(240, y - 3); c.stroke(); c.restore(); }
+      txt(c, n, 252, y - 7, { align: "left", w: 800 }); txt(c, d, 252, y + 9, { align: "left", size: 11, col: SOFT });
+    });
+  });
+  B.add("rotorRead", (c, o) => {
+    title(c, "This rotor, and the chart");
+    const disc = (x, y, r, kind) => {
+      circ(c, x, y, r); circ(c, x, y, r * 0.4);
+      if (kind === "light") for (let k = 0; k < 3; k++) { c.save(); c.strokeStyle = "rgba(234,242,251,.25)"; c.beginPath(); c.arc(x, y, r * (0.6 + k * 0.12), 0, 7); c.stroke(); c.restore(); }
+      if (kind === "grooves") for (let k = 0; k < 4; k++) circ(c, x, y, r * (0.55 + k * 0.11), INK);
+      if (kind === "crack") line(c, [[x + r * 0.42, y - 2], [x + r * 0.7, y - 8], [x + r * 0.98, y - 4]], BAD, 2);
+    };
+    disc(92, 118, 56, o.kind || "light");
+    txt(c, "from this car", 92, 196, { size: 11, w: 800, col: HOT });
+    line(c, [[176, 40], [176, 206]], SOFT, 1);
+    txt(c, "CHART", 262, 44, { size: 10, w: 800, col: SOFT });
+    [["Smooth, light marks", "reuse it", "light"], ["Deep grooves", "replace it", "grooves"], ["Cracked", "replace it", "crack"]].forEach(([n, d, k], i) => {
+      const y = 78 + i * 46; disc(204, y, 18, k);
+      txt(c, n, 230, y - 7, { align: "left", w: 800 }); txt(c, d, 230, y + 9, { align: "left", size: 11, col: SOFT });
+    });
   });
 
   return { hands, explore, SCENES, EXPLORERS };

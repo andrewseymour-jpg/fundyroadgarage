@@ -1144,7 +1144,7 @@ FRG.Game = (function () {
       if (!shopName) { fail("Type your name (the one you'll use all year).", "input-name"); return; }
       const remembered = Mem.find(classCode, shopName);
       // a real name: letters, spaces, - ' . and numbers (no emoji or symbols). A name already saved on this computer still works.
-      if (!remembered && !/^[\p{L}\p{M}0-9 .'\u2019-]{2,30}$/u.test(shopName)) { fail("Use your real name: letters only, like Sam B.", "input-name"); return; }
+      if (!remembered && !/^[\p{L}\p{M}0-9 .'\u2019-]{2,20}$/u.test(shopName)) { fail("Use your real name: letters only, like Sam B.", "input-name"); return; }
       const pinHash = !pin && remembered && remembered.pinHash ? remembered.pinHash : null;
       if (!pin && !pinHash) { fail("Enter your 4-digit PIN.", "input-pin"); return; }
       say("Opening the garage...");

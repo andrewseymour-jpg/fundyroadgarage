@@ -101,8 +101,15 @@ FRG.Guide = (function () {
     return ex(exitTo(M, "city") || exitTo(M, "fundy") || M.exits[0]);
   }
 
-  let cacheKey = "", cacheT = null;
+  // a map can steer the arrow round a wall on the way to a place on the same map: guideVia(player, target) -> [x, y] or null
   function target() {
+    const T = rawTarget(), M = FRG.World.map();
+    if (!T || !M || !M.guideVia) return T;
+    const v = M.guideVia(FRG.Game.player, T);
+    return v ? { x: v[0], y: v[1], r: 0.6, via: true } : T;
+  }
+  let cacheKey = "", cacheT = null;
+  function rawTarget() {
     const s = st();
     if (!s || (s.phone && s.phone.arrows === false)) return null;
     const goal = FRG.Game.objective(), cur = FRG.World.map().id;
@@ -140,7 +147,7 @@ FRG.Guide = (function () {
     const T = target();
     if (!T) return;
     const p = FRG.Game.player, ctx = FRG.World.ctx(), [VW, VH] = FRG.World.size();
-    if (Math.hypot(p.x - T.x, p.y - T.y) < (T.r || 1.2) * 0.9) return;   // you're there: the prompt takes over
+    if (!T.via && Math.hypot(p.x - T.x, p.y - T.y) < (T.r || 1.2) * 0.9) return;   // you're there: the prompt takes over
     t0 += dt || 16;
     const img = sprite(), z = FRG.World.zoom();
     const [sx, sy] = FRG.World.pix(T.x, T.y, 46);

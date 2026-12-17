@@ -258,7 +258,10 @@ FRG.World = (function () {
     if (dy && floats(p.x, p.y + dy, R)) { p.y += dy; moved = true; }
     return moved;
   }
-  const fits = (x, y, R) => !blocked(x - R, y - R) && !blocked(x + R, y - R) && !blocked(x - R, y + R) && !blocked(x + R, y + R);
+  // the corners, the edge midpoints and the centre: samples closer than one grid cell (1/4 tile), so a thin wall
+  // (like the office partition) can't slip between them
+  const fits = (x, y, R) => !blocked(x - R, y - R) && !blocked(x + R, y - R) && !blocked(x - R, y + R) && !blocked(x + R, y + R)
+    && !blocked(x, y - R) && !blocked(x, y + R) && !blocked(x - R, y) && !blocked(x + R, y) && !blocked(x, y);
   function move(p, dx, dy, r) {
     const R = r || 0.22;
     let moved = false;

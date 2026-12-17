@@ -132,6 +132,7 @@ FRG.Featured = (function () {
     if (f.wo === a.id) f.done = true;
     let cash = b, text = `${TWISTS[a.feat].name} bonus: $${b}.`;
     if (a.feat === "rush" && !(s.dayCount === a.featDay && s.timeMin / 60 < a.due)) { cash = 0; text = "Not in time for the rush bonus, but it still pays the normal amount."; }
+    if (!a.guessed && a.rscore != null && a.rscore < 0.5) { cash = 0; text = `No ${TWISTS[a.feat].name.toLowerCase()} bonus: the repair had too many wrong clicks.`; }
     if (a.guessed) { cash = 0; text = a.feat === "mystery" ? "No mystery bonus: your tests didn't show the fault." : `No ${TWISTS[a.feat].name.toLowerCase()} bonus: the fix was a guess.`; }
     if (cash) {
       if (FRG.Cast) FRG.Cast.add(a.customer, 4);
