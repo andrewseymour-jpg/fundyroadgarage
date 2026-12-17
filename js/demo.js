@@ -41,7 +41,7 @@ FRG.Demo = (function () {
     const nameLabel = $("input-name").closest("label");
     if (nameLabel && nameLabel.firstChild) nameLabel.firstChild.textContent = "Your name";
     $("recent-logins").classList.add("hidden");
-    const teacher = document.querySelector(".login-teacher"); if (teacher) teacher.style.display = "none";
+    document.querySelectorAll(".login-teacher, .login-demo").forEach((a) => (a.style.display = "none"));
     const kick = document.querySelector(".login-kicker"); if (kick) kick.textContent += " (Demo)";
     const btn = $("btn-start");
     btn.textContent = "Play the demo";
